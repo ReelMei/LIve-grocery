@@ -22,3 +22,9 @@ npm-debug.log*
 .DS_Store
 Thumbs.db
 
+# Local BMad files
+/_bmad/
+/_bmad-output/
+/.agents/skills/
+/.claude/skills/
+/skills-lock.json
