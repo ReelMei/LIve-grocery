@@ -1,5 +1,3 @@
-import { User,  DeliveryPartner } from "../../generated/prisma/client.ts"
-
 declare global {
     namespace Express {
         interface Request {
@@ -7,7 +5,7 @@ declare global {
                 id: string,
                 isAdmin?: boolean;
             }
-            partner?: DeliveryPartner
+            courierSession?: { id: string; version: number }
         }
     }
 }

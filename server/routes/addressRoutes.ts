@@ -3,11 +3,11 @@ import { createHash } from "node:crypto"
 import { z } from "zod"
 import { prisma } from "../config/prisma.js"
 import { Prisma } from "../generated/prisma/client.js"
-import auth from "../middleware/auth.js"
+import auth, { customer } from "../middleware/auth.js"
 import { invalidFields } from "../middleware/validation.js"
 
 const addressRouter = Router()
-addressRouter.use(auth)
+addressRouter.use(auth, customer)
 
 const addressFields = {
     id: true, label: true, address: true, city: true, state: true, zip: true, isDefault: true,

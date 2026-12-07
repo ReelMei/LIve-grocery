@@ -52,25 +52,24 @@ const App = () => {
         </Route>
 
         {/* Admin Pages  */}
-        <Route path='/admin' element={<AdminLayout />} >
-          <Route index element={<AdminDashboard />} />
-           <Route path='products' element={<AdminProducts />} />
+        <Route element={<ProtectedRoutes role="admin" />}>
+          <Route path='/admin' element={<AdminLayout />}>
+            <Route index element={<AdminDashboard />} />
+            <Route path='products' element={<AdminProducts />} />
             <Route path='products/new' element={<AdminProductForm />} />
-             <Route path='products/:id/edit' element={<AdminProductForm />} />
-              <Route path='orders' element={<AdminOrders />} />
-               <Route path='delivery-partners' element={<AdminDeliveryPartners />} />
+            <Route path='products/:id/edit' element={<AdminProductForm />} />
+            <Route path='orders' element={<AdminOrders />} />
+            <Route path='delivery-partners' element={<AdminDeliveryPartners />} />
+          </Route>
         </Route>
 
-
-           {/* Delivery Partner Pages  */}
-           <Route path='/delivery/login' element={<DeliveryLogin />} />
-           <Route path='/delivery' element={<DeliveryLayout />} >
-           <Route index element={<DeliveryDashboard />}/>
-
-           </Route>
-
-
-
+        {/* Delivery Partner Pages */}
+        <Route path='/delivery/login' element={<DeliveryLogin />} />
+        <Route element={<ProtectedRoutes role="courier" />}>
+          <Route path='/delivery' element={<DeliveryLayout />}>
+            <Route index element={<DeliveryDashboard />} />
+          </Route>
+        </Route>
       </Routes>
     </>
   )

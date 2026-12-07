@@ -1,22 +1,17 @@
 import { Outlet, useNavigate } from "react-router-dom";
 import { BikeIcon, LogOutIcon } from "lucide-react";
-import { useEffect, useState } from "react";
-import type { DeliveryPartner } from "../../Types";
-import { dummyDeliveryPartnerData } from "../../assets/assets";
+import { useAuth } from "../../Context/AuthContext";
 
 export default function DeliveryLayout() {
     const navigate = useNavigate();
-    const [partner, setPartner] = useState<DeliveryPartner | null>(null);
-
-    useEffect(() => {
-        setPartner(dummyDeliveryPartnerData[0] as DeliveryPartner);
-    }, [navigate]);
+    const { state, logout } = useAuth();
 
     const handleLogout = () => {
-        navigate("/delivery/login");
+        logout();
+        navigate("/delivery/login", { replace: true });
     };
 
-    if (!partner) return null;
+    if (state.status !== "authenticated") return null;
 
     return (
         <div className="min-h-screen bg-app-cream">
@@ -28,8 +23,8 @@ export default function DeliveryLayout() {
                         <span className="text-lg font-semibold text-app-green">EnzoCart Delivery</span>
                     </div>
                     <div className="flex items-center gap-3">
-                        <span className="text-sm font-medium text-zinc-600">{partner.name}</span>
-                        <button onClick={handleLogout} className="p-2 text-zinc-500 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors">
+                        <span className="text-sm font-medium text-zinc-600">{state.session.user.name}</span>
+                        <button aria-label="Sign out" onClick={handleLogout} className="p-2 text-zinc-500 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors">
                             <LogOutIcon className="size-4" />
                         </button>
                     </div>

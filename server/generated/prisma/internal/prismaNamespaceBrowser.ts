@@ -169,6 +169,7 @@ export const DeliveryPartnerScalarFieldEnum = {
   avatar: 'avatar',
   vehicleType: 'vehicleType',
   isActive: 'isActive',
+  sessionVersion: 'sessionVersion',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const

@@ -6,6 +6,7 @@ interface SessionUser {
   name: string
   email: string
   isAdmin: boolean
+  role?: "courier"
 }
 
 type Session = { user: SessionUser; token: string }
@@ -15,7 +16,9 @@ type AuthState =
 
 interface AuthContextValue {
   state: AuthState
-  authenticate: (credentials: { email: string; password: string; name?: string }) => Promise<void>
+  authenticate: (credentials: { email: string; password: string } & (
+    { name?: string; role?: never } | { name?: never; role: "courier" }
+  )) => Promise<void>
   logout: () => void
   retry: () => void
   expireSession: (token: string) => void

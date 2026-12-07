@@ -2,7 +2,7 @@ import { Navigate, Outlet, useLocation } from "react-router-dom"
 import { useAuth } from "../Context/AuthContext"
 import Loading from "./Loading"
 
-const ProtectedRoutes = () => {
+const ProtectedRoutes = ({ role = "customer" }: { role?: "customer" | "admin" | "courier" }) => {
   const { state, retry } = useAuth()
   const { pathname, search, hash } = useLocation()
   if (state.status === "restoring") return <Loading />
@@ -14,8 +14,15 @@ const ProtectedRoutes = () => {
       </div>
     )
   }
-  if (state.status === "anonymous") {
-    return <Navigate to="/login" replace state={{ from: pathname + search + hash }} />
+  const loginPath = role === "courier" ? "/delivery/login" : "/login"
+  if (state.status !== "authenticated") {
+    return <Navigate to={loginPath} replace state={{ from: pathname + search + hash }} />
+  }
+  const { user } = state.session
+  const currentRole = user.role ?? (user.isAdmin ? "admin" : "customer")
+  if (currentRole !== role) {
+    const home = currentRole === "admin" ? "/admin" : currentRole === "courier" ? "/delivery" : "/"
+    return <Navigate to={home} replace />
   }
   return <Outlet />
 }

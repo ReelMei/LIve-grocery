@@ -20,8 +20,18 @@ export type DeliveryPartnerModel = runtime.Types.Result.DefaultSelection<Prisma.
 
 export type AggregateDeliveryPartner = {
   _count: DeliveryPartnerCountAggregateOutputType | null
+  _avg: DeliveryPartnerAvgAggregateOutputType | null
+  _sum: DeliveryPartnerSumAggregateOutputType | null
   _min: DeliveryPartnerMinAggregateOutputType | null
   _max: DeliveryPartnerMaxAggregateOutputType | null
+}
+
+export type DeliveryPartnerAvgAggregateOutputType = {
+  sessionVersion: number | null
+}
+
+export type DeliveryPartnerSumAggregateOutputType = {
+  sessionVersion: number | null
 }
 
 export type DeliveryPartnerMinAggregateOutputType = {
@@ -33,6 +43,7 @@ export type DeliveryPartnerMinAggregateOutputType = {
   avatar: string | null
   vehicleType: string | null
   isActive: boolean | null
+  sessionVersion: number | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -46,6 +57,7 @@ export type DeliveryPartnerMaxAggregateOutputType = {
   avatar: string | null
   vehicleType: string | null
   isActive: boolean | null
+  sessionVersion: number | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -59,11 +71,20 @@ export type DeliveryPartnerCountAggregateOutputType = {
   avatar: number
   vehicleType: number
   isActive: number
+  sessionVersion: number
   createdAt: number
   updatedAt: number
   _all: number
 }
 
+
+export type DeliveryPartnerAvgAggregateInputType = {
+  sessionVersion?: true
+}
+
+export type DeliveryPartnerSumAggregateInputType = {
+  sessionVersion?: true
+}
 
 export type DeliveryPartnerMinAggregateInputType = {
   id?: true
@@ -74,6 +95,7 @@ export type DeliveryPartnerMinAggregateInputType = {
   avatar?: true
   vehicleType?: true
   isActive?: true
+  sessionVersion?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -87,6 +109,7 @@ export type DeliveryPartnerMaxAggregateInputType = {
   avatar?: true
   vehicleType?: true
   isActive?: true
+  sessionVersion?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -100,6 +123,7 @@ export type DeliveryPartnerCountAggregateInputType = {
   avatar?: true
   vehicleType?: true
   isActive?: true
+  sessionVersion?: true
   createdAt?: true
   updatedAt?: true
   _all?: true
@@ -143,6 +167,18 @@ export type DeliveryPartnerAggregateArgs<ExtArgs extends runtime.Types.Extension
   /**
    * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
    * 
+   * Select which fields to average
+  **/
+  _avg?: DeliveryPartnerAvgAggregateInputType
+  /**
+   * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+   *
+   * Select which fields to sum
+  **/
+  _sum?: DeliveryPartnerSumAggregateInputType
+  /**
+   * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+   *
    * Select which fields to find the minimum value
   **/
   _min?: DeliveryPartnerMinAggregateInputType
@@ -173,6 +209,8 @@ export type DeliveryPartnerGroupByArgs<ExtArgs extends runtime.Types.Extensions.
   take?: number
   skip?: number
   _count?: DeliveryPartnerCountAggregateInputType | true
+  _avg?: DeliveryPartnerAvgAggregateInputType
+  _sum?: DeliveryPartnerSumAggregateInputType
   _min?: DeliveryPartnerMinAggregateInputType
   _max?: DeliveryPartnerMaxAggregateInputType
 }
@@ -185,10 +223,13 @@ export type DeliveryPartnerGroupByOutputType = {
   phone: string
   avatar: string | null
   vehicleType: string | null
-  isActive: boolean | null
+  isActive: boolean
+  sessionVersion: number
   createdAt: Date
   updatedAt: Date
   _count: DeliveryPartnerCountAggregateOutputType | null
+  _avg: DeliveryPartnerAvgAggregateOutputType | null
+  _sum: DeliveryPartnerSumAggregateOutputType | null
   _min: DeliveryPartnerMinAggregateOutputType | null
   _max: DeliveryPartnerMaxAggregateOutputType | null
 }
@@ -219,7 +260,8 @@ export type DeliveryPartnerWhereInput = {
   phone?: Prisma.StringFilter<"DeliveryPartner"> | string
   avatar?: Prisma.StringNullableFilter<"DeliveryPartner"> | string | null
   vehicleType?: Prisma.StringNullableFilter<"DeliveryPartner"> | string | null
-  isActive?: Prisma.BoolNullableFilter<"DeliveryPartner"> | boolean | null
+  isActive?: Prisma.BoolFilter<"DeliveryPartner"> | boolean
+  sessionVersion?: Prisma.IntFilter<"DeliveryPartner"> | number
   createdAt?: Prisma.DateTimeFilter<"DeliveryPartner"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"DeliveryPartner"> | Date | string
   orders?: Prisma.OrderListRelationFilter
@@ -233,7 +275,8 @@ export type DeliveryPartnerOrderByWithRelationInput = {
   phone?: Prisma.SortOrder
   avatar?: Prisma.SortOrderInput | Prisma.SortOrder
   vehicleType?: Prisma.SortOrderInput | Prisma.SortOrder
-  isActive?: Prisma.SortOrderInput | Prisma.SortOrder
+  isActive?: Prisma.SortOrder
+  sessionVersion?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   orders?: Prisma.OrderOrderByRelationAggregateInput
@@ -250,7 +293,8 @@ export type DeliveryPartnerWhereUniqueInput = Prisma.AtLeast<{
   phone?: Prisma.StringFilter<"DeliveryPartner"> | string
   avatar?: Prisma.StringNullableFilter<"DeliveryPartner"> | string | null
   vehicleType?: Prisma.StringNullableFilter<"DeliveryPartner"> | string | null
-  isActive?: Prisma.BoolNullableFilter<"DeliveryPartner"> | boolean | null
+  isActive?: Prisma.BoolFilter<"DeliveryPartner"> | boolean
+  sessionVersion?: Prisma.IntFilter<"DeliveryPartner"> | number
   createdAt?: Prisma.DateTimeFilter<"DeliveryPartner"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"DeliveryPartner"> | Date | string
   orders?: Prisma.OrderListRelationFilter
@@ -264,12 +308,15 @@ export type DeliveryPartnerOrderByWithAggregationInput = {
   phone?: Prisma.SortOrder
   avatar?: Prisma.SortOrderInput | Prisma.SortOrder
   vehicleType?: Prisma.SortOrderInput | Prisma.SortOrder
-  isActive?: Prisma.SortOrderInput | Prisma.SortOrder
+  isActive?: Prisma.SortOrder
+  sessionVersion?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   _count?: Prisma.DeliveryPartnerCountOrderByAggregateInput
+  _avg?: Prisma.DeliveryPartnerAvgOrderByAggregateInput
   _max?: Prisma.DeliveryPartnerMaxOrderByAggregateInput
   _min?: Prisma.DeliveryPartnerMinOrderByAggregateInput
+  _sum?: Prisma.DeliveryPartnerSumOrderByAggregateInput
 }
 
 export type DeliveryPartnerScalarWhereWithAggregatesInput = {
@@ -283,7 +330,8 @@ export type DeliveryPartnerScalarWhereWithAggregatesInput = {
   phone?: Prisma.StringWithAggregatesFilter<"DeliveryPartner"> | string
   avatar?: Prisma.StringNullableWithAggregatesFilter<"DeliveryPartner"> | string | null
   vehicleType?: Prisma.StringNullableWithAggregatesFilter<"DeliveryPartner"> | string | null
-  isActive?: Prisma.BoolNullableWithAggregatesFilter<"DeliveryPartner"> | boolean | null
+  isActive?: Prisma.BoolWithAggregatesFilter<"DeliveryPartner"> | boolean
+  sessionVersion?: Prisma.IntWithAggregatesFilter<"DeliveryPartner"> | number
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"DeliveryPartner"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"DeliveryPartner"> | Date | string
 }
@@ -296,7 +344,8 @@ export type DeliveryPartnerCreateInput = {
   phone: string
   avatar?: string | null
   vehicleType?: string | null
-  isActive?: boolean | null
+  isActive?: boolean
+  sessionVersion?: number
   createdAt?: Date | string
   updatedAt?: Date | string
   orders?: Prisma.OrderCreateNestedManyWithoutDeliveryPartnerInput
@@ -310,7 +359,8 @@ export type DeliveryPartnerUncheckedCreateInput = {
   phone: string
   avatar?: string | null
   vehicleType?: string | null
-  isActive?: boolean | null
+  isActive?: boolean
+  sessionVersion?: number
   createdAt?: Date | string
   updatedAt?: Date | string
   orders?: Prisma.OrderUncheckedCreateNestedManyWithoutDeliveryPartnerInput
@@ -324,7 +374,8 @@ export type DeliveryPartnerUpdateInput = {
   phone?: Prisma.StringFieldUpdateOperationsInput | string
   avatar?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   vehicleType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  isActive?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  sessionVersion?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   orders?: Prisma.OrderUpdateManyWithoutDeliveryPartnerNestedInput
@@ -338,7 +389,8 @@ export type DeliveryPartnerUncheckedUpdateInput = {
   phone?: Prisma.StringFieldUpdateOperationsInput | string
   avatar?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   vehicleType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  isActive?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  sessionVersion?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   orders?: Prisma.OrderUncheckedUpdateManyWithoutDeliveryPartnerNestedInput
@@ -352,7 +404,8 @@ export type DeliveryPartnerCreateManyInput = {
   phone: string
   avatar?: string | null
   vehicleType?: string | null
-  isActive?: boolean | null
+  isActive?: boolean
+  sessionVersion?: number
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -365,7 +418,8 @@ export type DeliveryPartnerUpdateManyMutationInput = {
   phone?: Prisma.StringFieldUpdateOperationsInput | string
   avatar?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   vehicleType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  isActive?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  sessionVersion?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -378,7 +432,8 @@ export type DeliveryPartnerUncheckedUpdateManyInput = {
   phone?: Prisma.StringFieldUpdateOperationsInput | string
   avatar?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   vehicleType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  isActive?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  sessionVersion?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -397,8 +452,13 @@ export type DeliveryPartnerCountOrderByAggregateInput = {
   avatar?: Prisma.SortOrder
   vehicleType?: Prisma.SortOrder
   isActive?: Prisma.SortOrder
+  sessionVersion?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+}
+
+export type DeliveryPartnerAvgOrderByAggregateInput = {
+  sessionVersion?: Prisma.SortOrder
 }
 
 export type DeliveryPartnerMaxOrderByAggregateInput = {
@@ -410,6 +470,7 @@ export type DeliveryPartnerMaxOrderByAggregateInput = {
   avatar?: Prisma.SortOrder
   vehicleType?: Prisma.SortOrder
   isActive?: Prisma.SortOrder
+  sessionVersion?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -423,8 +484,13 @@ export type DeliveryPartnerMinOrderByAggregateInput = {
   avatar?: Prisma.SortOrder
   vehicleType?: Prisma.SortOrder
   isActive?: Prisma.SortOrder
+  sessionVersion?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+}
+
+export type DeliveryPartnerSumOrderByAggregateInput = {
+  sessionVersion?: Prisma.SortOrder
 }
 
 export type DeliveryPartnerCreateNestedOneWithoutOrdersInput = {
@@ -443,6 +509,14 @@ export type DeliveryPartnerUpdateOneWithoutOrdersNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.DeliveryPartnerUpdateToOneWithWhereWithoutOrdersInput, Prisma.DeliveryPartnerUpdateWithoutOrdersInput>, Prisma.DeliveryPartnerUncheckedUpdateWithoutOrdersInput>
 }
 
+export type IntFieldUpdateOperationsInput = {
+  set?: number
+  increment?: number
+  decrement?: number
+  multiply?: number
+  divide?: number
+}
+
 export type DeliveryPartnerCreateWithoutOrdersInput = {
   id?: string
   name: string
@@ -451,7 +525,8 @@ export type DeliveryPartnerCreateWithoutOrdersInput = {
   phone: string
   avatar?: string | null
   vehicleType?: string | null
-  isActive?: boolean | null
+  isActive?: boolean
+  sessionVersion?: number
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -464,7 +539,8 @@ export type DeliveryPartnerUncheckedCreateWithoutOrdersInput = {
   phone: string
   avatar?: string | null
   vehicleType?: string | null
-  isActive?: boolean | null
+  isActive?: boolean
+  sessionVersion?: number
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -493,7 +569,8 @@ export type DeliveryPartnerUpdateWithoutOrdersInput = {
   phone?: Prisma.StringFieldUpdateOperationsInput | string
   avatar?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   vehicleType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  isActive?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  sessionVersion?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -506,7 +583,8 @@ export type DeliveryPartnerUncheckedUpdateWithoutOrdersInput = {
   phone?: Prisma.StringFieldUpdateOperationsInput | string
   avatar?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   vehicleType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  isActive?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  sessionVersion?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -551,6 +629,7 @@ export type DeliveryPartnerSelect<ExtArgs extends runtime.Types.Extensions.Inter
   avatar?: boolean
   vehicleType?: boolean
   isActive?: boolean
+  sessionVersion?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   orders?: boolean | Prisma.DeliveryPartner$ordersArgs<ExtArgs>
@@ -566,6 +645,7 @@ export type DeliveryPartnerSelectCreateManyAndReturn<ExtArgs extends runtime.Typ
   avatar?: boolean
   vehicleType?: boolean
   isActive?: boolean
+  sessionVersion?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }, ExtArgs["result"]["deliveryPartner"]>
@@ -579,6 +659,7 @@ export type DeliveryPartnerSelectUpdateManyAndReturn<ExtArgs extends runtime.Typ
   avatar?: boolean
   vehicleType?: boolean
   isActive?: boolean
+  sessionVersion?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }, ExtArgs["result"]["deliveryPartner"]>
@@ -592,11 +673,12 @@ export type DeliveryPartnerSelectScalar = {
   avatar?: boolean
   vehicleType?: boolean
   isActive?: boolean
+  sessionVersion?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type DeliveryPartnerOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "name" | "email" | "password" | "phone" | "avatar" | "vehicleType" | "isActive" | "createdAt" | "updatedAt", ExtArgs["result"]["deliveryPartner"]>
+export type DeliveryPartnerOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "name" | "email" | "password" | "phone" | "avatar" | "vehicleType" | "isActive" | "sessionVersion" | "createdAt" | "updatedAt", ExtArgs["result"]["deliveryPartner"]>
 export type DeliveryPartnerInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   orders?: boolean | Prisma.DeliveryPartner$ordersArgs<ExtArgs>
   _count?: boolean | Prisma.DeliveryPartnerCountOutputTypeDefaultArgs<ExtArgs>
@@ -617,7 +699,8 @@ export type $DeliveryPartnerPayload<ExtArgs extends runtime.Types.Extensions.Int
     phone: string
     avatar: string | null
     vehicleType: string | null
-    isActive: boolean | null
+    isActive: boolean
+    sessionVersion: number
     createdAt: Date
     updatedAt: Date
   }, ExtArgs["result"]["deliveryPartner"]>
@@ -1052,6 +1135,7 @@ export interface DeliveryPartnerFieldRefs {
   readonly avatar: Prisma.FieldRef<"DeliveryPartner", 'String'>
   readonly vehicleType: Prisma.FieldRef<"DeliveryPartner", 'String'>
   readonly isActive: Prisma.FieldRef<"DeliveryPartner", 'Boolean'>
+  readonly sessionVersion: Prisma.FieldRef<"DeliveryPartner", 'Int'>
   readonly createdAt: Prisma.FieldRef<"DeliveryPartner", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"DeliveryPartner", 'DateTime'>
 }

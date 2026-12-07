@@ -1,7 +1,9 @@
 import { NextFunction, Request, Response } from "express";
 import jwt from "jsonwebtoken";
+import { prisma } from "../config/prisma.js";
+import { isAdminEmail } from "../config/adminEmails.js";
 
-const auth = (req: Request, res: Response, next: NextFunction) => {
+const authenticate = (allowCourier: boolean) => (req: Request, res: Response, next: NextFunction) => {
     try {
         const authHeader = req.headers.authorization;
 
@@ -17,11 +19,27 @@ const auth = (req: Request, res: Response, next: NextFunction) => {
             return res.status(401).json({message: "Unverified Token"})
         }
 
-        req.user = {id: decoded.id}
-        next();
+        if (decoded.role === "courier" && Number.isInteger(decoded.version) && decoded.version >= 0) {
+            if (!allowCourier) return res.status(403).json({ message: "User account access is required" })
+            req.courierSession = { id: decoded.id, version: decoded.version }
+        } else if (decoded.role === undefined) {
+            req.user = { id: decoded.id }
+        } else {
+            return res.status(401).json({ message: "Unverified Token" })
+        }
     } catch (error) {
-        res.status(401).json({message: "Unverified Token"})
+        return res.status(401).json({message: "Unverified Token"})
     }
+    next();
 };
 
-export default auth;
+export const sessionAuth = authenticate(true)
+
+export const customer = async (req: Request, res: Response, next: NextFunction) => {
+    const user = await prisma.user.findUnique({ where: { id: req.user!.id }, select: { email: true } })
+    if (!user) return res.status(401).json({ message: "Session expired" })
+    if (isAdminEmail(user.email)) return res.status(403).json({ message: "Customer access is required" })
+    next()
+}
+
+export default authenticate(false);

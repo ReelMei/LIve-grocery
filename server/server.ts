@@ -7,6 +7,7 @@ import addressRouter from "./routes/addressRoutes.js";
 import productRouter from "./routes/productRoutes.js";
 import uploadRouter from "./routes/uploadRoutes.js";
 import orderRouter from "./routes/orderRoutes.js";
+import courierRouter from "./routes/courierRoutes.js";
 import { serve } from "inngest/express";
 import { inngest, functions } from "./inngest/index.js"
 
@@ -26,6 +27,7 @@ app.use('/api/addresses', addressRouter)
 app.use('/api/products', productRouter)
 app.use('api/upload', uploadRouter)
 app.use('/api/orders', orderRouter)
+app.use('/api/admin/couriers', courierRouter)
 app.use("/api/inngest", serve({ client: inngest, functions }));
 
 // Error Handle

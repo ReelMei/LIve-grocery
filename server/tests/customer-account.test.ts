@@ -14,7 +14,8 @@ process.env.JWT_SECRET = secret
 const runId = randomUUID()
 const email = (name: string) => `${name}-${runId}@example.com`
 const reserved = email("staff")
-process.env.ADMIN_EMAILS = ` ${reserved.toUpperCase()} , `
+const courierAdmin = email("courier-admin")
+process.env.ADMIN_EMAILS = ` ${reserved.toUpperCase()} , ${courierAdmin} `
 
 const { app } = await import("../server.js")
 const { prisma } = await import("../config/prisma.js")
@@ -32,6 +33,7 @@ before(async () => {
 
 after(async () => {
     try {
+        await prisma.deliveryPartner.deleteMany({ where: { email: { contains: `-${runId}@example.com` } } })
         await prisma.user.deleteMany({ where: { email: { contains: `-${runId}@example.com` } } })
     } finally {
         await Promise.all([
@@ -39,6 +41,83 @@ after(async () => {
             new Promise<void>((resolve, reject) => server.close((error) => error ? reject(error) : resolve())),
         ])
     }
+})
+
+test("admins provision couriers and deactivation permanently revokes their sessions", async () => {
+    const route = "/admin/couriers"
+    const courierEmail = email("courier")
+    const details = {
+        name: "Courier", email: ` ${courierEmail.toUpperCase()} `, phone: "+2348000000000",
+        vehicleType: "bike", password: "courier-password",
+    }
+    await prisma.user.create({ data: { name: "Admin", email: courierAdmin, password: await bcrypt.hash(password, 10) } })
+    const staff = await request("/auth/login", "POST", { email: courierAdmin, password })
+    assert.equal(staff.status, 200)
+    const adminToken = staff.body.token
+    const shopper = await customer("courier")
+
+    assert.equal((await request(route)).status, 401)
+    assert.equal((await request(route, "GET", undefined, shopper.token)).status, 403)
+    assert.equal((await request(route, "POST", details, shopper.token)).status, 403)
+    assert.equal((await request(route, "POST", { ...details, role: "admin" }, adminToken)).status, 400)
+    assert.equal((await request(route, "POST", { ...details, isActive: false }, adminToken)).status, 400)
+    assert.equal((await request(route, "POST", { ...details, password: "😀".repeat(19) }, adminToken)).status, 400)
+    const created = await request(route, "POST", details, adminToken)
+    assert.equal(created.status, 201)
+    const courier = created.body.courier
+    assert.equal(courier.email, courierEmail)
+    assert.equal(courier.isActive, true)
+    assert.equal("password" in courier, false)
+    assert.equal("sessionVersion" in courier, false)
+    const stored = await prisma.deliveryPartner.findUniqueOrThrow({ where: { id: courier.id } })
+    assert.notEqual(stored.password, details.password)
+    assert.equal(await bcrypt.compare(details.password, stored.password), true)
+    const duplicate = await request(route, "POST", { ...details, email: courierEmail }, adminToken)
+    assert.equal(duplicate.status, 409)
+    assert.ok(duplicate.body.fieldErrors.email.length)
+    const listed = await request(route, "GET", undefined, adminToken)
+    assert.equal(listed.status, 200)
+    assert.deepEqual(listed.body.couriers.find((entry: { id: string }) => entry.id === courier.id), courier)
+
+    const courierLogin = () => request("/auth/login", "POST", {
+        email: details.email, password: details.password, role: "courier",
+    })
+    assert.equal((await request("/auth/login", "POST", { email: courierEmail, password: details.password })).status, 401)
+    assert.equal((await request("/auth/login", "POST", { email: courierEmail, password, role: "courier" })).status, 401)
+    assert.equal((await request("/auth/login", "POST", { email: courierAdmin, password, role: "courier" })).status, 401)
+    assert.equal((await request("/addresses", "GET", undefined, adminToken)).status, 403)
+    const login = await courierLogin()
+    assert.equal(login.status, 200)
+    assert.deepEqual(login.body.user, { id: courier.id, name: details.name, email: courierEmail, role: "courier", isAdmin: false })
+    const token = login.body.token
+    const session = await request("/auth/me", "GET", undefined, token)
+    assert.equal(session.status, 200)
+    assert.deepEqual(session.body.user, login.body.user)
+
+    const path = `${route}/${courier.id}`
+    const changeStatus = (isActive: boolean, authToken = adminToken) =>
+        request(path, "PATCH", { isActive }, authToken)
+    assert.equal((await request(route, "GET", undefined, token)).status, 403)
+    assert.equal((await request(route, "POST", details, token)).status, 403)
+    assert.equal((await request("/addresses", "GET", undefined, token)).status, 403)
+    assert.equal((await request("/orders", "GET", undefined, token)).status, 403)
+    assert.equal((await request("/orders/all", "GET", undefined, token)).status, 403)
+    assert.equal((await changeStatus(false, token)).status, 403)
+    assert.equal((await changeStatus(false, shopper.token)).status, 403)
+    assert.equal((await request(path, "PATCH", { isActive: "false" }, adminToken)).status, 400)
+    assert.equal((await request(`${route}/${randomUUID()}`, "PATCH", { isActive: false }, adminToken)).status, 404)
+
+    const disabled = await changeStatus(false)
+    assert.equal(disabled.status, 200)
+    assert.equal(disabled.body.courier.isActive, false)
+    assert.equal((await request("/auth/me", "GET", undefined, token)).status, 401)
+    assert.equal((await courierLogin()).status, 401)
+    assert.equal((await changeStatus(true)).body.courier.isActive, true)
+    assert.equal((await request("/auth/me", "GET", undefined, token)).status, 401)
+    const fresh = await courierLogin()
+    assert.equal(fresh.status, 200)
+    assert.equal((await request("/auth/me", "GET", undefined, fresh.body.token)).status, 200)
+    assert.equal((await request("/auth/me", "GET", undefined, shopper.token)).status, 200)
 })
 
 async function request(path: string, method = "GET", body?: unknown, token?: string, headers?: Record<string, string>) {
