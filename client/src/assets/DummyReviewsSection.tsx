@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import type { Product } from "../types";
+import type { Product } from "../Types";
 import { StarIcon, ThumbsUpIcon } from "lucide-react";
 
 /* ─── Dummy Reviews Section ─── */

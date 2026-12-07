@@ -1,7 +1,9 @@
 import React, { useState } from "react"
 import { heroSectionData } from "../assets/assets"
-import { Link } from "react-router-dom"
+import { Link, useLocation, useNavigate } from "react-router-dom"
 import { BikeIcon, Loader2Icon, Lock, MailIcon, UserIcon } from "lucide-react"
+import { useAuth } from "../Context/AuthContext"
+import { ApiError, type FieldErrors } from "../api"
 
 const Login = () => {
     const [isLoginState, setIsLoginState] = useState(true)
@@ -9,11 +11,30 @@ const Login = () => {
     const [email, setEmail] = useState("")
     const [password, setPassword] = useState("")
     const [loading, setLoading] = useState(false)
+    const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
+    const [error, setError] = useState("")
+    const { authenticate } = useAuth()
+    const navigate = useNavigate()
+    const location = useLocation()
 
     const handleSubmit = async (e: React.SubmitEvent)=> {
         e.preventDefault()
-        setLoading(true);
-        setTimeout(() => window.location.href = "/", 1000)
+        setLoading(true)
+        setFieldErrors({})
+        setError("")
+        try {
+            await authenticate({ email, password, ...(isLoginState ? {} : { name }) })
+            const from: unknown = location.state?.from
+            const destination = typeof from === "string" && from.startsWith("/") && !from.startsWith("//")
+                ? from
+                : "/"
+            navigate(destination, { replace: true })
+        } catch (error) {
+            if (error instanceof ApiError) setFieldErrors(error.fieldErrors)
+            setError(error instanceof Error ? error.message : "Unable to sign in.")
+        } finally {
+            setLoading(false)
+        }
     }
 
 
@@ -44,7 +65,11 @@ const Login = () => {
                 </h1>
                 <p className="text-sm text-app-text-light"> 
                     {isLoginState ? "Don't have an account?" : "Already have an account?"} 
-                    <button onClick={() => setIsLoginState(!isLoginState)} className="text-orange-500 ml-1 font-semibold hover:text-orange-700 transistion-colors">
+                    <button disabled={loading} onClick={() => {
+                        setIsLoginState(!isLoginState)
+                        setFieldErrors({})
+                        setError("")
+                    }} className="text-orange-500 ml-1 font-semibold hover:text-orange-700 transistion-colors">
                         {isLoginState ? "Create An Account" : "Login "}
                     </button>
                 </p>
@@ -62,9 +87,12 @@ const Login = () => {
                             type="text" 
                             value={name} onChange={(e) => setName(e.target.value)} 
                             required
+                            autoComplete="name"
+                            aria-invalid={Boolean(fieldErrors.name)}
                             placeholder="Name"
                             className="w-full pl-11 pr-4 py-3 text-sm bg-white rounded-xl border not-focus:border-app-border transistion-all" />
                         </div>
+                        {fieldErrors.name && <span className="text-app-error">{fieldErrors.name.join(" ")}</span>}
                     </label>
                 )}
                 <label className="text-sm flex flex-col gap-1">
@@ -75,9 +103,12 @@ const Login = () => {
                             type="email" 
                             value={email} onChange={(e) => setEmail(e.target.value)} 
                             required
+                            autoComplete="email"
+                            aria-invalid={Boolean(fieldErrors.email)}
                             placeholder="Email"
                             className="w-full pl-11 pr-4 py-3 text-sm bg-white rounded-xl border not-focus:border-app-border transistion-all" />
                         </div>
+                        {fieldErrors.email && <span className="text-app-error">{fieldErrors.email.join(" ")}</span>}
                     </label>
                     <label className="text-sm flex flex-col gap-1">
                         Password
@@ -87,11 +118,15 @@ const Login = () => {
                             type="password" 
                             value={password} onChange={(e) => setPassword(e.target.value)} 
                             required
+                            autoComplete={isLoginState ? "current-password" : "new-password"}
+                            aria-invalid={Boolean(fieldErrors.password)}
                             placeholder="Password"
                             className="w-full pl-11 pr-4 py-3 text-sm bg-white rounded-xl border not-focus:border-app-border transistion-all" />
                         </div>
+                        {fieldErrors.password && <span className="text-app-error">{fieldErrors.password.join(" ")}</span>}
                     </label>
 
+                    {error && <p role="alert" className="text-sm text-app-error">{fieldErrors.form?.join(" ") || error}</p>}
                     <button type="submit" disabled={loading} className="flex-center w-full py-3 bg-green-950 text-white font-semibold rounded-xl hover:bg-green-700 transition-colors disabled:opacity-50">
                         {loading ? <Loader2Icon className="animate-spin" /> : isLoginState ? "Login" : "Create Account"}
                     </button>

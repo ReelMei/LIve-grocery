@@ -16,7 +16,7 @@ const OrderTracking = () => {
   const navigate = useNavigate()
   const [order, setOrder] = useState<Order | null>(null)
   const [loading, setLoading] = useState(true)
-  const [liveLocation, setLiveLocation] = useState<{lat: number; lng: number}>(null)
+  const [liveLocation] = useState<{lat: number; lng: number} | null>(null)
 
 
   useEffect(() => {
@@ -26,7 +26,7 @@ const OrderTracking = () => {
 
 
   if(loading) return <Loading />
-  if(!order)  null
+  if(!order) return null
 
   return (
     <div className="min-h-screen mb-20 bg-app-cream">

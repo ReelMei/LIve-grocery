@@ -1,12 +1,14 @@
 import { BikeIcon, ChevronDown, Handshake, LogOutIcon, MapPinIcon, Menu, PackageIcon, Search, ShieldIcon, ShoppingBasket, ShoppingCartIcon, UserIcon, X } from "lucide-react";
-import React, { useState } from "react";
+import React, { startTransition, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useCart } from "../Context/CartContext";
+import { useAuth } from "../Context/AuthContext";
 import { dummyProducts } from "../assets/assets";
 
 const Navbar = () => {
 
-  const user: any = { name: "Enzo", email: "enzo@example.com", isAdmin: true };
+  const { state, logout } = useAuth()
+  const user = state.status === "authenticated" ? state.session.user : null
   const { cartCount, setIsCartOpen } = useCart()
 
   const [searchQuery, setSearchQuery] = useState("");
@@ -42,7 +44,10 @@ const Navbar = () => {
 
   const handleLogout = () => {
     setUserMenuOpen(false);
-    navigate("/")
+    startTransition(() => {
+      logout();
+      navigate("/", { replace: true });
+    });
   } 
 
   return (
@@ -138,13 +143,13 @@ const Navbar = () => {
             {/* User */}
             <div className="relative">
               {user ? (
-                <button onClick={() => setUserMenuOpen(!userMenuOpen)} className="flex items-center gap-2 p-2">
+                <button aria-label="Account menu" aria-expanded={userMenuOpen} onClick={() => setUserMenuOpen(!userMenuOpen)} className="flex items-center gap-2 p-2">
                   <div className="size-7 rounded-full bg-green-950 text-white flex-center">
                     {user.name.charAt(0).toUpperCase()}
                   </div>
                   <ChevronDown className="size-3 text-zinc-500" />
                 </button>
-              ) : (
+              ) : state.status !== "restoring" && (
                 <div className="flex-center gap-2">
                   <Link to='/login' className="hidden md:flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-green-950 rounded-full hover:bg-green-800 transition-colors">
                     <UserIcon /> Login

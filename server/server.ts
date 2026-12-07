@@ -1,14 +1,16 @@
 import "dotenv/config";
+import { pathToFileURL } from "node:url";
 import express, { NextFunction, Request, Response } from 'express';
 import cors from "cors";
 import authRouter from "./routes/authRoutes.js";
+import addressRouter from "./routes/addressRoutes.js";
 import productRouter from "./routes/productRoutes.js";
 import uploadRouter from "./routes/uploadRoutes.js";
 import orderRouter from "./routes/orderRoutes.js";
 import { serve } from "inngest/express";
 import { inngest, functions } from "./inngest/index.js"
 
-const app = express();
+export const app = express();
 
 // Middleware
 app.use(cors())
@@ -20,17 +22,26 @@ app.get('/', (req: Request, res: Response) => {
     res.send('Server is Ready!');
 });
 app.use('/api/auth', authRouter)
+app.use('/api/addresses', addressRouter)
 app.use('/api/products', productRouter)
 app.use('api/upload', uploadRouter)
 app.use('/api/orders', orderRouter)
 app.use("/api/inngest", serve({ client: inngest, functions }));
 
 // Error Handle
-app.use((error: any, rereq: Request, res: Response, next: NextFunction) => {
+app.use((error: any, _req: Request, res: Response, _next: NextFunction) => {
+    if (error.type === "entity.parse.failed") {
+        return res.status(400).json({
+            message: "Invalid request body",
+            fieldErrors: { form: ["Send a valid JSON object."] },
+        })
+    }
     console.error(error)
     res.status(500).json({message: error.message})
 })
 
-app.listen(port, () => {
-    console.log(`Server is running at http://localhost:${port}`);
-});
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+    app.listen(port, () => {
+        console.log(`Server is running at http://localhost:${port}`);
+    });
+}

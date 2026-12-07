@@ -12,8 +12,11 @@ const auth = (req: Request, res: Response, next: NextFunction) => {
         }
 
         const token = authHeader.split(" ")[1];
-        const decoded = jwt.verify(token, process.env.JWT_SECRET as string) as {id: string}
-           
+        const decoded = jwt.verify(token, process.env.JWT_SECRET as string)
+        if (typeof decoded === "string" || typeof decoded.id !== "string" || !decoded.id) {
+            return res.status(401).json({message: "Unverified Token"})
+        }
+
         req.user = {id: decoded.id}
         next();
     } catch (error) {

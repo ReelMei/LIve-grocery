@@ -1,20 +1,20 @@
 import { Check, MapPin, Pencil, Trash } from "lucide-react"
 import type { Address } from "../Types"
 
+export type SavedAddress = Omit<Address, "lat" | "lng">
+
 interface AddressCardProps{
-    addr: Address
-    onEditHandler: (addr: Address)=> void
-    setAddresses: (addresses: Address[]) => void
+    addr: SavedAddress
+    disabled: boolean
+    onEdit: () => void
+    onDelete: () => void
+    onDefault: () => void
 }
 
-const AddressCard = ({addr, onEditHandler, setAddresses} : AddressCardProps) => {
-
-    const handleDelete = async (id: string) =>  {
-        console.log(id)
-    }
+const AddressCard = ({ addr, disabled, onEdit, onDelete, onDefault }: AddressCardProps) => {
 
   return (
-    <div key={addr._id} className="max-w-3xl bg-white rounded-2xl p-6 flex items-start justify-between">
+    <div className="max-w-3xl bg-white rounded-2xl p-6 flex flex-wrap gap-2 items-start justify-between">
       {/* Left - Address Data */}
       <div className="flex gap-4">
         <div className="size-10 rounded-xl bg-app-cream flex-center shrink-0">
@@ -39,14 +39,24 @@ const AddressCard = ({addr, onEditHandler, setAddresses} : AddressCardProps) => 
 
        {/* Right - Address Data */}
        <div className="flex items-center gap-1 ">
+        {!addr.isDefault && (
+          <button disabled={disabled} onClick={onDefault}
+            className="px-2 py-1 text-sm text-app-green hover:bg-app-cream rounded-lg disabled:opacity-50">
+            Set as default
+          </button>
+        )}
         <button
-        onClick={() => onEditHandler(addr)}
+        disabled={disabled}
+        aria-label={`Edit ${addr.label}`}
+        onClick={onEdit}
         className="p-2 text-app-text-light hover:text-app-green hover:bg-app-cream rounded-lg transition-colors">
           <Pencil className="size-4"/>
         </button>
 
         <button
-        onClick={() => handleDelete(addr._id)}
+        disabled={disabled}
+        aria-label={`Delete ${addr.label}`}
+        onClick={onDelete}
         className="p-2 text-app-text-light hover:text-app-error hover:bg-red-50 rounded-lg transition-colors">
           <Trash className="size-4"/>
         </button>
