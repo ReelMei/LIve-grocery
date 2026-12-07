@@ -36,6 +36,10 @@ app.use((error: any, _req: Request, res: Response, _next: NextFunction) => {
             fieldErrors: { form: ["Send a valid JSON object."] },
         })
     }
+    if (error.status === 413 || error.status === 415) {
+        const message = error.status === 413 ? "Request body is too large" : "Unsupported request encoding"
+        return res.status(error.status).json({ message, fieldErrors: { form: [message] } })
+    }
     console.error(error)
     res.status(500).json({message: error.message})
 })

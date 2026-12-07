@@ -23,6 +23,7 @@ const Addreses = () => {
   const [editingId, setEditingId] = useState<string | null>(null)
   const [form, setForm] = useState<AddressInput>(blankAddress)
   const originalForm = useRef<AddressInput>(blankAddress)
+  const submissionKeys = useRef(new Map<string, string>())
 
   const reload = () => {
     setLoading(true)
@@ -56,6 +57,7 @@ const Addreses = () => {
   }
 
   const openForm = (address?: SavedAddress) => {
+    submissionKeys.current.clear()
     setActionError("")
     setFieldErrors({})
     setEditingId(address?._id ?? null)
@@ -77,9 +79,20 @@ const Addreses = () => {
     setActionError("")
     setFieldErrors({})
     try {
+      const body = data ? JSON.stringify(data) : undefined
+      let headers: HeadersInit | undefined
+      if (method === "POST" && body !== undefined) {
+        let key = submissionKeys.current.get(body)
+        if (!key) {
+          key = crypto.randomUUID()
+          submissionKeys.current.set(body, key)
+        }
+        headers = { "Idempotency-Key": key }
+      }
       await apiRequest(`/addresses${id ? `/${encodeURIComponent(id)}` : ""}`, {
         method,
-        body: data ? JSON.stringify(data) : undefined,
+        body,
+        headers,
       }, token)
       closeForm()
       reload()

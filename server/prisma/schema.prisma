@@ -15,6 +15,7 @@ model User {
   phone     String?   @default("")
   avatar    String?   @default("")
   addresses Address[]
+  addressCreations AddressCreation[]
   orders    Order[]
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
@@ -34,6 +35,21 @@ model Address {
   lng       Float?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+  creations AddressCreation[]
+
+  @@index([userId])
+}
+
+model AddressCreation {
+  userId      String
+  user        User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  key         String
+  fingerprint String
+  addressId   String?
+  address     Address? @relation(fields: [addressId], references: [id], onDelete: SetNull)
+
+  @@id([userId, key])
+  @@index([addressId])
 }
 
 model Product {

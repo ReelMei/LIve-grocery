@@ -53,6 +53,7 @@ export const AnyNull = runtime.AnyNull
 export const ModelName = {
   User: 'User',
   Address: 'Address',
+  AddressCreation: 'AddressCreation',
   Product: 'Product',
   Order: 'Order',
   DeliveryPartner: 'DeliveryPartner'
@@ -104,6 +105,16 @@ export const AddressScalarFieldEnum = {
 } as const
 
 export type AddressScalarFieldEnum = (typeof AddressScalarFieldEnum)[keyof typeof AddressScalarFieldEnum]
+
+
+export const AddressCreationScalarFieldEnum = {
+  userId: 'userId',
+  key: 'key',
+  fingerprint: 'fingerprint',
+  addressId: 'addressId'
+} as const
+
+export type AddressCreationScalarFieldEnum = (typeof AddressCreationScalarFieldEnum)[keyof typeof AddressCreationScalarFieldEnum]
 
 
 export const ProductScalarFieldEnum = {

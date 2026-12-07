@@ -399,6 +399,7 @@ type FieldRefInputType<Model, FieldType> = Model extends never ? never : FieldRe
 export const ModelName = {
   User: 'User',
   Address: 'Address',
+  AddressCreation: 'AddressCreation',
   Product: 'Product',
   Order: 'Order',
   DeliveryPartner: 'DeliveryPartner'
@@ -417,7 +418,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "address" | "product" | "order" | "deliveryPartner"
+    modelProps: "user" | "address" | "addressCreation" | "product" | "order" | "deliveryPartner"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -566,6 +567,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         count: {
           args: Prisma.AddressCountArgs<ExtArgs>
           result: runtime.Types.Utils.Optional<Prisma.AddressCountAggregateOutputType> | number
+        }
+      }
+    }
+    AddressCreation: {
+      payload: Prisma.$AddressCreationPayload<ExtArgs>
+      fields: Prisma.AddressCreationFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.AddressCreationFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AddressCreationPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.AddressCreationFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AddressCreationPayload>
+        }
+        findFirst: {
+          args: Prisma.AddressCreationFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AddressCreationPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.AddressCreationFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AddressCreationPayload>
+        }
+        findMany: {
+          args: Prisma.AddressCreationFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AddressCreationPayload>[]
+        }
+        create: {
+          args: Prisma.AddressCreationCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AddressCreationPayload>
+        }
+        createMany: {
+          args: Prisma.AddressCreationCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.AddressCreationCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AddressCreationPayload>[]
+        }
+        delete: {
+          args: Prisma.AddressCreationDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AddressCreationPayload>
+        }
+        update: {
+          args: Prisma.AddressCreationUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AddressCreationPayload>
+        }
+        deleteMany: {
+          args: Prisma.AddressCreationDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.AddressCreationUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.AddressCreationUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AddressCreationPayload>[]
+        }
+        upsert: {
+          args: Prisma.AddressCreationUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AddressCreationPayload>
+        }
+        aggregate: {
+          args: Prisma.AddressCreationAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateAddressCreation>
+        }
+        groupBy: {
+          args: Prisma.AddressCreationGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AddressCreationGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.AddressCreationCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AddressCreationCountAggregateOutputType> | number
         }
       }
     }
@@ -860,6 +935,16 @@ export const AddressScalarFieldEnum = {
 } as const
 
 export type AddressScalarFieldEnum = (typeof AddressScalarFieldEnum)[keyof typeof AddressScalarFieldEnum]
+
+
+export const AddressCreationScalarFieldEnum = {
+  userId: 'userId',
+  key: 'key',
+  fingerprint: 'fingerprint',
+  addressId: 'addressId'
+} as const
+
+export type AddressCreationScalarFieldEnum = (typeof AddressCreationScalarFieldEnum)[keyof typeof AddressCreationScalarFieldEnum]
 
 
 export const ProductScalarFieldEnum = {
@@ -1204,6 +1289,7 @@ export type PrismaClientOptions = PrismaClientOptionsWithAccelerateUrl | PrismaC
 export type GlobalOmitConfig = {
   user?: Prisma.UserOmit
   address?: Prisma.AddressOmit
+  addressCreation?: Prisma.AddressCreationOmit
   product?: Prisma.ProductOmit
   order?: Prisma.OrderOmit
   deliveryPartner?: Prisma.DeliveryPartnerOmit

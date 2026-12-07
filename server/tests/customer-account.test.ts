@@ -1,6 +1,7 @@
 import assert from "node:assert/strict"
 import { randomUUID } from "node:crypto"
 import { once } from "node:events"
+import { readFile } from "node:fs/promises"
 import { after, before, test } from "node:test"
 import bcrypt from "bcrypt"
 import jwt from "jsonwebtoken"
@@ -40,12 +41,13 @@ after(async () => {
     }
 })
 
-async function request(path: string, method = "GET", body?: unknown, token?: string) {
+async function request(path: string, method = "GET", body?: unknown, token?: string, headers?: Record<string, string>) {
     const response = await fetch(baseUrl + path, {
         method,
         headers: {
             ...(body === undefined ? {} : { "Content-Type": "application/json" }),
             ...(token === undefined ? {} : { Authorization: `Bearer ${token}` }),
+            ...headers,
         },
         body: body === undefined ? undefined : JSON.stringify(body),
     })
@@ -101,27 +103,14 @@ test("reserved and racing duplicate emails return the same email field error", a
     assert.equal(await prisma.user.count({ where: { email: duplicate } }), 1)
 })
 
-test("legacy padded emails can sign in, block duplicate signup and do not gain staff access", async () => {
-    const legacy = email("legacy")
-    const hash = await bcrypt.hash(password, 10)
-    await prisma.user.createMany({ data: [
-        { name: "Legacy", email: `\t${legacy} \u00a0`, password: hash },
-        { name: "Padded staff address", email: ` ${reserved} `, password: hash },
-    ] })
-    const login = await request("/auth/login", "POST", { email: legacy, password })
-    assert.equal(login.status, 200)
-    assert.equal(login.body.user.name, "Legacy")
-
-    const duplicate = await register(legacy)
-    assert.equal(duplicate.status, 400)
-    assert.ok(duplicate.body.fieldErrors.email.length)
-
-    const paddedStaff = await request("/auth/login", "POST", { email: ` ${reserved} `, password })
-    assert.equal(paddedStaff.status, 200)
-    assert.equal(paddedStaff.body.user.isAdmin, false)
-    const restored = await request("/auth/me", "GET", undefined, paddedStaff.body.token)
-    assert.equal(restored.status, 200)
-    assert.equal(restored.body.user.isAdmin, false)
+test("the database rejects duplicate and non-normalized customer emails", async () => {
+    const canonical = email("db-unique")
+    const data = { name: "Shopper", email: canonical, password: await bcrypt.hash(password, 10) }
+    await prisma.user.create({ data })
+    await assert.rejects(prisma.user.create({ data }), { code: "P2002" })
+    await assert.rejects(prisma.user.create({ data: { ...data, email: canonical.toUpperCase() } }))
+    await assert.rejects(prisma.user.create({ data: { ...data, email: ` ${canonical} ` } }))
+    assert.equal(await prisma.user.count({ where: { email: canonical } }), 1)
 })
 
 test("invalid forms return field errors and do not write", async () => {
@@ -202,6 +191,7 @@ test("addresses persist, stay owner-scoped and support clearing or deleting the 
     const updatedHome = { ...home, isDefault: false }
     assert.deepEqual(edited.body.address, updatedWork)
     assert.deepEqual((await request("/addresses", "GET", undefined, token)).body.addresses, [updatedWork, updatedHome])
+    assert.deepEqual((await request("/addresses", "GET", undefined, stranger)).body.addresses, [ownAddress.body.address])
     assert.equal((await request(workPath, "PATCH", { isDefault: false }, token)).status, 200)
     assert.ok((await request("/addresses", "GET", undefined, token)).body.addresses.every(
         (address: { isDefault: boolean }) => !address.isDefault,
@@ -209,6 +199,70 @@ test("addresses persist, stay owner-scoped and support clearing or deleting the 
     assert.equal((await request(workPath, "PATCH", { isDefault: true }, token)).status, 200)
     assert.equal((await request(workPath, "DELETE", undefined, token)).status, 204)
     assert.deepEqual((await request("/addresses", "GET", undefined, token)).body.addresses, [updatedHome])
+})
+
+test("address creation retries are scoped, survive deletion, and reject payload changes", async () => {
+    const [{ token }, other] = await Promise.all([customer("retry"), customer("retry-other")])
+    const headers = { "Idempotency-Key": randomUUID() }
+    const create = () => request("/addresses", "POST", address, token, headers)
+    const [first, retry] = await Promise.all([create(), create()])
+    assert.equal(first.status, 201)
+    assert.deepEqual(retry, first)
+    assert.equal((await request("/addresses", "POST", { ...address, label: "Different" }, token, headers)).status, 409)
+    const distinct = await request("/addresses", "POST", address, token, { "Idempotency-Key": randomUUID() })
+    assert.notEqual(distinct.body.address.id, first.body.address.id)
+    const unrelated = await request("/addresses", "POST", address, other.token, headers)
+    assert.equal(unrelated.status, 201)
+    assert.notEqual(unrelated.body.address.id, first.body.address.id)
+    assert.equal((await request(`/addresses/${first.body.address.id}`, "DELETE", undefined, token)).status, 204)
+    assert.equal((await create()).status, 410)
+    assert.deepEqual((await request("/addresses", "GET", undefined, token)).body.addresses, [distinct.body.address])
+})
+
+test("invalid address text and HTTP request bodies return field errors", async () => {
+    const { token } = await customer("invalid-text")
+    const invalid = await request("/addresses", "POST", { ...address, label: "Home\u0000" }, token)
+    assert.equal(invalid.status, 400)
+    assert.ok(invalid.body.fieldErrors.label.length)
+    const oversized = await request("/auth/login", "POST", { password: "a".repeat(110_000) })
+    assert.equal(oversized.status, 413)
+    assert.ok(oversized.body.fieldErrors.form.length)
+    const encoded = await request("/auth/login", "POST", {}, undefined, { "Content-Encoding": "unsupported" })
+    assert.equal(encoded.status, 415)
+    assert.ok(encoded.body.fieldErrors.form.length)
+})
+
+test("address migrations retain legacy coordinates and the newest default per owner", async () => {
+    const migrations = await Promise.all([
+        "20261206000100_nullable_address_coordinates",
+        "20261206000200_one_default_address",
+    ].map((name) => readFile(new URL(`../prisma/migrations/${name}/migration.sql`, import.meta.url), "utf8")))
+    await prisma.$transaction(async (tx) => {
+        await tx.$executeRawUnsafe(`
+            CREATE TEMP TABLE "Address" (
+                "id" text PRIMARY KEY, "userId" text, "isDefault" boolean,
+                "lat" double precision NOT NULL, "lng" double precision NOT NULL,
+                "createdAt" integer, "updatedAt" integer
+            ) ON COMMIT DROP`)
+        await tx.$executeRaw`INSERT INTO "Address" VALUES
+            ('older', 'owner', true, 1, 2, 1, 1),
+            ('newer', 'owner', true, 3, 4, 2, 2),
+            ('other', 'other-owner', true, 5, 6, 3, 3)`
+        for (const migration of migrations) {
+            for (const statement of migration.split(";").map((part) => part.trim())) {
+                if (statement && statement !== "BEGIN" && statement !== "COMMIT") {
+                    await tx.$executeRawUnsafe(statement)
+                }
+            }
+        }
+        await tx.$executeRaw`INSERT INTO "Address" VALUES ('unknown', 'owner', false, NULL, NULL, 4, 4)`
+        assert.deepEqual(await tx.$queryRaw`SELECT "id", "isDefault", "lat", "lng" FROM "Address" ORDER BY "createdAt"`, [
+            { id: "older", isDefault: false, lat: 1, lng: 2 },
+            { id: "newer", isDefault: true, lat: 3, lng: 4 },
+            { id: "other", isDefault: true, lat: 5, lng: 6 },
+            { id: "unknown", isDefault: false, lat: null, lng: null },
+        ])
+    })
 })
 
 test("concurrent default creates and updates leave exactly one default", async () => {

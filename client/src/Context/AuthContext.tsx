@@ -24,16 +24,35 @@ interface AuthContextValue {
 const tokenKey = "grocery.session"
 const AuthContext = createContext<AuthContextValue | null>(null)
 
+function storedToken() {
+  try {
+    return localStorage.getItem(tokenKey)
+  } catch {
+    return null
+  }
+}
+
+function persistToken(token: string | null) {
+  try {
+    if (token === null) localStorage.removeItem(tokenKey)
+    else localStorage.setItem(tokenKey, token)
+  } catch {
+    // The current tab can still use its in-memory session.
+  }
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<AuthState>(() => ({
-    status: localStorage.getItem(tokenKey) ? "restoring" : "anonymous",
+    status: storedToken() ? "restoring" : "anonymous",
   }))
   const [attempt, setAttempt] = useState(0)
   const restoration = useRef<AbortController | null>(null)
+  const activeToken = useRef(storedToken())
 
   const logout = useCallback(() => {
     restoration.current?.abort()
-    localStorage.removeItem(tokenKey)
+    if (storedToken() === activeToken.current) persistToken(null)
+    activeToken.current = null
     setState({ status: "anonymous" })
   }, [])
 
@@ -44,12 +63,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       body: JSON.stringify(credentials),
     })
     restoration.current?.abort()
-    localStorage.setItem(tokenKey, session.token)
+    persistToken(session.token)
+    activeToken.current = session.token
     setState({ status: "authenticated", session })
   }
 
   useEffect(() => {
-    const token = localStorage.getItem(tokenKey)
+    const token = storedToken()
+    activeToken.current = token
     if (!token) {
       setState({ status: "anonymous" })
       return
@@ -59,7 +80,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     restoration.current = controller
     const isCurrentAttempt = () => {
       if (controller.signal.aborted) return false
-      if (localStorage.getItem(tokenKey) === token) return true
+      if (storedToken() === token) return true
       setAttempt((previous) => previous + 1)
       return false
     }
@@ -71,7 +92,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .catch((error: unknown) => {
         if (!isCurrentAttempt()) return
         if (error instanceof ApiError && error.status === 401) {
-          localStorage.removeItem(tokenKey)
+          persistToken(null)
+          activeToken.current = null
           setState({ status: "anonymous" })
         } else {
           setState({ status: "unavailable" })
@@ -80,9 +102,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => controller.abort()
   }, [attempt])
 
+  useEffect(() => {
+    const syncSession = (event: StorageEvent) => {
+      if (event.key !== null && event.key !== tokenKey) return
+      const token = storedToken()
+      if (token === activeToken.current) return
+      restoration.current?.abort()
+      activeToken.current = token
+      setState({ status: token ? "restoring" : "anonymous" })
+      setAttempt((previous) => previous + 1)
+    }
+    window.addEventListener("storage", syncSession)
+    return () => window.removeEventListener("storage", syncSession)
+  }, [])
+
   const retry = () => {
     restoration.current?.abort()
-    if (!localStorage.getItem(tokenKey)) {
+    if (!storedToken()) {
       setState({ status: "anonymous" })
       return
     }
@@ -91,7 +127,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   const expireSession = useCallback((token: string) => {
-    if (localStorage.getItem(tokenKey) === token) logout()
+    if (activeToken.current === token) logout()
   }, [logout])
 
   return (

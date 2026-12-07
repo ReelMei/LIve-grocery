@@ -20,14 +20,22 @@ const CartContext = createContext<CartContextType | undefined>(undefined)
 export function CartProvider({children} : {children : ReactNode}) {
 
     const [items, setItems] = useState<CartItem[]>(() => {
-        const saved = localStorage.getItem("app_cart")
-        return saved ? JSON.parse(saved) : []
+        try {
+            const saved = localStorage.getItem("app_cart")
+            return saved ? JSON.parse(saved) : []
+        } catch {
+            return []
+        }
     })
 
     const [isCartOpen, setIsCartOpen] = useState(false)
 
     useEffect(() => {
-        localStorage.setItem("app_cart", JSON.stringify(items))
+        try {
+            localStorage.setItem("app_cart", JSON.stringify(items))
+        } catch {
+            // The cart is still usable until the tab closes.
+        }
     },[items])
 
     const addToCart = (product: Product, quantity = 1)=> {

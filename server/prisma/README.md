@@ -27,4 +27,7 @@ Public signup reserves the comma-separated addresses in `ADMIN_EMAILS`.
 
 To run the HTTP integration suite, apply the migrations to a disposable
 PostgreSQL database and supply that connection string as `TEST_DATABASE_URL`.
-From `server`, run `npx tsx --test tests/customer-account.test.ts`.
+From `server`, run `npm test`. For browser coverage, install Chromium with
+`npx playwright install chromium` from `client`, then run `npm run test:e2e`
+from that directory with the same disposable database. The browser suite
+starts its own API and storefront and creates a test shopper.

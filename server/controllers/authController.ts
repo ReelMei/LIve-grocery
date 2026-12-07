@@ -57,27 +57,13 @@ const emailUnavailable = (res: Response) =>
         fieldErrors: { email: ["This email cannot be used to register."] },
     })
 
-// Use the same trim characters as JavaScript for older rows stored before normalization.
-const emailWhitespace = " \t\n\r\v\f\u00a0\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200a\u2028\u2029\u202f\u205f\u3000\ufeff"
-
-const findCanonicalUser = async (email: string) => {
-    const canonical = normalizeEmail(email)
-    const [user] = await prisma.$queryRaw<{ id: string }[]>`
-        SELECT "id" FROM "User"
-        WHERE lower(btrim("email", ${emailWhitespace})) = ${canonical}
-        ORDER BY (lower("email") = ${email.toLowerCase()}) DESC, ("email" = ${canonical}) DESC, "createdAt", "id"
-        LIMIT 1
-    `
-    return user
-}
-
 export const register = async (req: Request, res: Response) => {
     const input = registration.safeParse(req.body)
     if (!input.success) return invalidFields(res, input.error)
 
     const { name, password } = input.data
     const email = normalizeEmail(input.data.email)
-    if (isAdminEmail(email) || await findCanonicalUser(email)) return emailUnavailable(res)
+    if (isAdminEmail(email)) return emailUnavailable(res)
 
     try {
         const user = await prisma.user.create({
@@ -97,9 +83,8 @@ export const login = async (req: Request, res: Response) => {
     const input = credentials.safeParse(req.body)
     if (!input.success) return invalidFields(res, input.error)
 
-    const account = await findCanonicalUser(input.data.email)
-    const user = account && await prisma.user.findUnique({
-        where: { id: account.id },
+    const user = await prisma.user.findUnique({
+        where: { email: normalizeEmail(input.data.email) },
         select: { ...sessionUserFields, password: true },
     })
     if (!user || !await bcrypt.compare(input.data.password, user.password)) {
