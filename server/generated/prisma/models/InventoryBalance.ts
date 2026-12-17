@@ -229,6 +229,7 @@ export type InventoryBalanceWhereInput = {
   createdAt?: Prisma.DateTimeFilter<"InventoryBalance"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"InventoryBalance"> | Date | string
   product?: Prisma.XOR<Prisma.ProductScalarRelationFilter, Prisma.ProductWhereInput>
+  stockReservations?: Prisma.StockReservationListRelationFilter
 }
 
 export type InventoryBalanceOrderByWithRelationInput = {
@@ -239,6 +240,7 @@ export type InventoryBalanceOrderByWithRelationInput = {
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   product?: Prisma.ProductOrderByWithRelationInput
+  stockReservations?: Prisma.StockReservationOrderByRelationAggregateInput
 }
 
 export type InventoryBalanceWhereUniqueInput = Prisma.AtLeast<{
@@ -252,6 +254,7 @@ export type InventoryBalanceWhereUniqueInput = Prisma.AtLeast<{
   createdAt?: Prisma.DateTimeFilter<"InventoryBalance"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"InventoryBalance"> | Date | string
   product?: Prisma.XOR<Prisma.ProductScalarRelationFilter, Prisma.ProductWhereInput>
+  stockReservations?: Prisma.StockReservationListRelationFilter
 }, "id" | "productId">
 
 export type InventoryBalanceOrderByWithAggregationInput = {
@@ -287,6 +290,7 @@ export type InventoryBalanceCreateInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   product: Prisma.ProductCreateNestedOneWithoutInventoryBalanceInput
+  stockReservations?: Prisma.StockReservationCreateNestedManyWithoutInventoryBalanceInput
 }
 
 export type InventoryBalanceUncheckedCreateInput = {
@@ -296,6 +300,7 @@ export type InventoryBalanceUncheckedCreateInput = {
   reserved?: number
   createdAt?: Date | string
   updatedAt?: Date | string
+  stockReservations?: Prisma.StockReservationUncheckedCreateNestedManyWithoutInventoryBalanceInput
 }
 
 export type InventoryBalanceUpdateInput = {
@@ -305,6 +310,7 @@ export type InventoryBalanceUpdateInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   product?: Prisma.ProductUpdateOneRequiredWithoutInventoryBalanceNestedInput
+  stockReservations?: Prisma.StockReservationUpdateManyWithoutInventoryBalanceNestedInput
 }
 
 export type InventoryBalanceUncheckedUpdateInput = {
@@ -314,6 +320,7 @@ export type InventoryBalanceUncheckedUpdateInput = {
   reserved?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  stockReservations?: Prisma.StockReservationUncheckedUpdateManyWithoutInventoryBalanceNestedInput
 }
 
 export type InventoryBalanceCreateManyInput = {
@@ -384,6 +391,11 @@ export type InventoryBalanceSumOrderByAggregateInput = {
   reserved?: Prisma.SortOrder
 }
 
+export type InventoryBalanceScalarRelationFilter = {
+  is?: Prisma.InventoryBalanceWhereInput
+  isNot?: Prisma.InventoryBalanceWhereInput
+}
+
 export type InventoryBalanceCreateNestedOneWithoutProductInput = {
   create?: Prisma.XOR<Prisma.InventoryBalanceCreateWithoutProductInput, Prisma.InventoryBalanceUncheckedCreateWithoutProductInput>
   connectOrCreate?: Prisma.InventoryBalanceCreateOrConnectWithoutProductInput
@@ -416,12 +428,27 @@ export type InventoryBalanceUncheckedUpdateOneWithoutProductNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.InventoryBalanceUpdateToOneWithWhereWithoutProductInput, Prisma.InventoryBalanceUpdateWithoutProductInput>, Prisma.InventoryBalanceUncheckedUpdateWithoutProductInput>
 }
 
+export type InventoryBalanceCreateNestedOneWithoutStockReservationsInput = {
+  create?: Prisma.XOR<Prisma.InventoryBalanceCreateWithoutStockReservationsInput, Prisma.InventoryBalanceUncheckedCreateWithoutStockReservationsInput>
+  connectOrCreate?: Prisma.InventoryBalanceCreateOrConnectWithoutStockReservationsInput
+  connect?: Prisma.InventoryBalanceWhereUniqueInput
+}
+
+export type InventoryBalanceUpdateOneRequiredWithoutStockReservationsNestedInput = {
+  create?: Prisma.XOR<Prisma.InventoryBalanceCreateWithoutStockReservationsInput, Prisma.InventoryBalanceUncheckedCreateWithoutStockReservationsInput>
+  connectOrCreate?: Prisma.InventoryBalanceCreateOrConnectWithoutStockReservationsInput
+  upsert?: Prisma.InventoryBalanceUpsertWithoutStockReservationsInput
+  connect?: Prisma.InventoryBalanceWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.InventoryBalanceUpdateToOneWithWhereWithoutStockReservationsInput, Prisma.InventoryBalanceUpdateWithoutStockReservationsInput>, Prisma.InventoryBalanceUncheckedUpdateWithoutStockReservationsInput>
+}
+
 export type InventoryBalanceCreateWithoutProductInput = {
   id?: string
   onHand?: number
   reserved?: number
   createdAt?: Date | string
   updatedAt?: Date | string
+  stockReservations?: Prisma.StockReservationCreateNestedManyWithoutInventoryBalanceInput
 }
 
 export type InventoryBalanceUncheckedCreateWithoutProductInput = {
@@ -430,6 +457,7 @@ export type InventoryBalanceUncheckedCreateWithoutProductInput = {
   reserved?: number
   createdAt?: Date | string
   updatedAt?: Date | string
+  stockReservations?: Prisma.StockReservationUncheckedCreateNestedManyWithoutInventoryBalanceInput
 }
 
 export type InventoryBalanceCreateOrConnectWithoutProductInput = {
@@ -454,6 +482,7 @@ export type InventoryBalanceUpdateWithoutProductInput = {
   reserved?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  stockReservations?: Prisma.StockReservationUpdateManyWithoutInventoryBalanceNestedInput
 }
 
 export type InventoryBalanceUncheckedUpdateWithoutProductInput = {
@@ -462,8 +491,90 @@ export type InventoryBalanceUncheckedUpdateWithoutProductInput = {
   reserved?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  stockReservations?: Prisma.StockReservationUncheckedUpdateManyWithoutInventoryBalanceNestedInput
 }
 
+export type InventoryBalanceCreateWithoutStockReservationsInput = {
+  id?: string
+  onHand?: number
+  reserved?: number
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  product: Prisma.ProductCreateNestedOneWithoutInventoryBalanceInput
+}
+
+export type InventoryBalanceUncheckedCreateWithoutStockReservationsInput = {
+  id?: string
+  productId: string
+  onHand?: number
+  reserved?: number
+  createdAt?: Date | string
+  updatedAt?: Date | string
+}
+
+export type InventoryBalanceCreateOrConnectWithoutStockReservationsInput = {
+  where: Prisma.InventoryBalanceWhereUniqueInput
+  create: Prisma.XOR<Prisma.InventoryBalanceCreateWithoutStockReservationsInput, Prisma.InventoryBalanceUncheckedCreateWithoutStockReservationsInput>
+}
+
+export type InventoryBalanceUpsertWithoutStockReservationsInput = {
+  update: Prisma.XOR<Prisma.InventoryBalanceUpdateWithoutStockReservationsInput, Prisma.InventoryBalanceUncheckedUpdateWithoutStockReservationsInput>
+  create: Prisma.XOR<Prisma.InventoryBalanceCreateWithoutStockReservationsInput, Prisma.InventoryBalanceUncheckedCreateWithoutStockReservationsInput>
+  where?: Prisma.InventoryBalanceWhereInput
+}
+
+export type InventoryBalanceUpdateToOneWithWhereWithoutStockReservationsInput = {
+  where?: Prisma.InventoryBalanceWhereInput
+  data: Prisma.XOR<Prisma.InventoryBalanceUpdateWithoutStockReservationsInput, Prisma.InventoryBalanceUncheckedUpdateWithoutStockReservationsInput>
+}
+
+export type InventoryBalanceUpdateWithoutStockReservationsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  onHand?: Prisma.IntFieldUpdateOperationsInput | number
+  reserved?: Prisma.IntFieldUpdateOperationsInput | number
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  product?: Prisma.ProductUpdateOneRequiredWithoutInventoryBalanceNestedInput
+}
+
+export type InventoryBalanceUncheckedUpdateWithoutStockReservationsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  productId?: Prisma.StringFieldUpdateOperationsInput | string
+  onHand?: Prisma.IntFieldUpdateOperationsInput | number
+  reserved?: Prisma.IntFieldUpdateOperationsInput | number
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+}
+
+
+/**
+ * Count Type InventoryBalanceCountOutputType
+ */
+
+export type InventoryBalanceCountOutputType = {
+  stockReservations: number
+}
+
+export type InventoryBalanceCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  stockReservations?: boolean | InventoryBalanceCountOutputTypeCountStockReservationsArgs
+}
+
+/**
+ * InventoryBalanceCountOutputType without action
+ */
+export type InventoryBalanceCountOutputTypeDefaultArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the InventoryBalanceCountOutputType
+   */
+  select?: Prisma.InventoryBalanceCountOutputTypeSelect<ExtArgs> | null
+}
+
+/**
+ * InventoryBalanceCountOutputType without action
+ */
+export type InventoryBalanceCountOutputTypeCountStockReservationsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.StockReservationWhereInput
+}
 
 
 export type InventoryBalanceSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -474,6 +585,8 @@ export type InventoryBalanceSelect<ExtArgs extends runtime.Types.Extensions.Inte
   createdAt?: boolean
   updatedAt?: boolean
   product?: boolean | Prisma.ProductDefaultArgs<ExtArgs>
+  stockReservations?: boolean | Prisma.InventoryBalance$stockReservationsArgs<ExtArgs>
+  _count?: boolean | Prisma.InventoryBalanceCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["inventoryBalance"]>
 
 export type InventoryBalanceSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -508,6 +621,8 @@ export type InventoryBalanceSelectScalar = {
 export type InventoryBalanceOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "productId" | "onHand" | "reserved" | "createdAt" | "updatedAt", ExtArgs["result"]["inventoryBalance"]>
 export type InventoryBalanceInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   product?: boolean | Prisma.ProductDefaultArgs<ExtArgs>
+  stockReservations?: boolean | Prisma.InventoryBalance$stockReservationsArgs<ExtArgs>
+  _count?: boolean | Prisma.InventoryBalanceCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type InventoryBalanceIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   product?: boolean | Prisma.ProductDefaultArgs<ExtArgs>
@@ -520,6 +635,7 @@ export type $InventoryBalancePayload<ExtArgs extends runtime.Types.Extensions.In
   name: "InventoryBalance"
   objects: {
     product: Prisma.$ProductPayload<ExtArgs>
+    stockReservations: Prisma.$StockReservationPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -923,6 +1039,7 @@ readonly fields: InventoryBalanceFieldRefs;
 export interface Prisma__InventoryBalanceClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
   product<T extends Prisma.ProductDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.ProductDefaultArgs<ExtArgs>>): Prisma.Prisma__ProductClient<runtime.Types.Result.GetResult<Prisma.$ProductPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+  stockReservations<T extends Prisma.InventoryBalance$stockReservationsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.InventoryBalance$stockReservationsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$StockReservationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1356,6 +1473,30 @@ export type InventoryBalanceDeleteManyArgs<ExtArgs extends runtime.Types.Extensi
    * Limit how many InventoryBalances to delete.
    */
   limit?: number
+}
+
+/**
+ * InventoryBalance.stockReservations
+ */
+export type InventoryBalance$stockReservationsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the StockReservation
+   */
+  select?: Prisma.StockReservationSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the StockReservation
+   */
+  omit?: Prisma.StockReservationOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.StockReservationInclude<ExtArgs> | null
+  where?: Prisma.StockReservationWhereInput
+  orderBy?: Prisma.StockReservationOrderByWithRelationInput | Prisma.StockReservationOrderByWithRelationInput[]
+  cursor?: Prisma.StockReservationWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.StockReservationScalarFieldEnum | Prisma.StockReservationScalarFieldEnum[]
 }
 
 /**

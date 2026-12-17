@@ -59,6 +59,11 @@ export const ModelName = {
   InventoryBalance: 'InventoryBalance',
   StockAdjustment: 'StockAdjustment',
   Order: 'Order',
+  OrderItem: 'OrderItem',
+  StockReservation: 'StockReservation',
+  PaymentAttempt: 'PaymentAttempt',
+  PaymentEvent: 'PaymentEvent',
+  DeliverySettings: 'DeliverySettings',
   DeliveryPartner: 'DeliveryPartner'
 } as const
 
@@ -193,24 +198,120 @@ export type StockAdjustmentScalarFieldEnum = (typeof StockAdjustmentScalarFieldE
 export const OrderScalarFieldEnum = {
   id: 'id',
   userId: 'userId',
-  items: 'items',
+  addressId: 'addressId',
   shippingAddress: 'shippingAddress',
+  currency: 'currency',
   paymentMethod: 'paymentMethod',
-  subtotal: 'subtotal',
-  deliveryFee: 'deliveryFee',
-  tax: 'tax',
-  total: 'total',
-  status: 'status',
+  subtotalKobo: 'subtotalKobo',
+  deliveryFeeKobo: 'deliveryFeeKobo',
+  taxKobo: 'taxKobo',
+  totalKobo: 'totalKobo',
+  paymentStatus: 'paymentStatus',
+  fulfillmentStatus: 'fulfillmentStatus',
+  idempotencyKey: 'idempotencyKey',
+  requestFingerprint: 'requestFingerprint',
+  retryExpiresAt: 'retryExpiresAt',
+  paidAt: 'paidAt',
+  adminReviewReason: 'adminReviewReason',
   statusHistory: 'statusHistory',
   deliveryPartnerId: 'deliveryPartnerId',
   deliveryOtp: 'deliveryOtp',
   liveLocation: 'liveLocation',
-  isPaid: 'isPaid',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
 
 export type OrderScalarFieldEnum = (typeof OrderScalarFieldEnum)[keyof typeof OrderScalarFieldEnum]
+
+
+export const OrderItemScalarFieldEnum = {
+  id: 'id',
+  orderId: 'orderId',
+  productId: 'productId',
+  productName: 'productName',
+  productImage: 'productImage',
+  inventoryMode: 'inventoryMode',
+  basePortionSize: 'basePortionSize',
+  portionUnit: 'portionUnit',
+  portions: 'portions',
+  unitsRequired: 'unitsRequired',
+  unitPriceKobo: 'unitPriceKobo',
+  lineTotalKobo: 'lineTotalKobo'
+} as const
+
+export type OrderItemScalarFieldEnum = (typeof OrderItemScalarFieldEnum)[keyof typeof OrderItemScalarFieldEnum]
+
+
+export const StockReservationScalarFieldEnum = {
+  id: 'id',
+  batchId: 'batchId',
+  orderId: 'orderId',
+  inventoryBalanceId: 'inventoryBalanceId',
+  productId: 'productId',
+  quantity: 'quantity',
+  status: 'status',
+  expiresAt: 'expiresAt',
+  extendedAt: 'extendedAt',
+  committedAt: 'committedAt',
+  releasedAt: 'releasedAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type StockReservationScalarFieldEnum = (typeof StockReservationScalarFieldEnum)[keyof typeof StockReservationScalarFieldEnum]
+
+
+export const PaymentAttemptScalarFieldEnum = {
+  id: 'id',
+  orderId: 'orderId',
+  idempotencyKey: 'idempotencyKey',
+  requestFingerprint: 'requestFingerprint',
+  provider: 'provider',
+  reference: 'reference',
+  amountKobo: 'amountKobo',
+  currency: 'currency',
+  authorizationUrl: 'authorizationUrl',
+  accessCode: 'accessCode',
+  status: 'status',
+  providerStatus: 'providerStatus',
+  reconcileUntil: 'reconcileUntil',
+  verifiedAt: 'verifiedAt',
+  failureReason: 'failureReason',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type PaymentAttemptScalarFieldEnum = (typeof PaymentAttemptScalarFieldEnum)[keyof typeof PaymentAttemptScalarFieldEnum]
+
+
+export const PaymentEventScalarFieldEnum = {
+  id: 'id',
+  provider: 'provider',
+  eventType: 'eventType',
+  providerEventKey: 'providerEventKey',
+  reference: 'reference',
+  paymentAttemptId: 'paymentAttemptId',
+  signatureValid: 'signatureValid',
+  payload: 'payload',
+  processingStatus: 'processingStatus',
+  processedAt: 'processedAt',
+  lastError: 'lastError',
+  receivedAt: 'receivedAt'
+} as const
+
+export type PaymentEventScalarFieldEnum = (typeof PaymentEventScalarFieldEnum)[keyof typeof PaymentEventScalarFieldEnum]
+
+
+export const DeliverySettingsScalarFieldEnum = {
+  id: 'id',
+  flatFeeKobo: 'flatFeeKobo',
+  freeDeliveryThresholdKobo: 'freeDeliveryThresholdKobo',
+  updatedByUserId: 'updatedByUserId',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type DeliverySettingsScalarFieldEnum = (typeof DeliverySettingsScalarFieldEnum)[keyof typeof DeliverySettingsScalarFieldEnum]
 
 
 export const DeliveryPartnerScalarFieldEnum = {

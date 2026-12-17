@@ -74,6 +74,11 @@ export function CartProvider({ children }: { children: ReactNode }) {
     };
 
     const clearCart = () => {
+        try {
+            localStorage.setItem("app_cart", "[]");
+        } catch {
+            // Ignore storage write errors
+        }
         setItems([]);
         setIsCartOpen(false);
     };

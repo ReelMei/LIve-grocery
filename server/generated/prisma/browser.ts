@@ -58,6 +58,31 @@ export type StockAdjustment = Prisma.StockAdjustmentModel
  */
 export type Order = Prisma.OrderModel
 /**
+ * Model OrderItem
+ * 
+ */
+export type OrderItem = Prisma.OrderItemModel
+/**
+ * Model StockReservation
+ * 
+ */
+export type StockReservation = Prisma.StockReservationModel
+/**
+ * Model PaymentAttempt
+ * 
+ */
+export type PaymentAttempt = Prisma.PaymentAttemptModel
+/**
+ * Model PaymentEvent
+ * 
+ */
+export type PaymentEvent = Prisma.PaymentEventModel
+/**
+ * Model DeliverySettings
+ * 
+ */
+export type DeliverySettings = Prisma.DeliverySettingsModel
+/**
  * Model DeliveryPartner
  * 
  */

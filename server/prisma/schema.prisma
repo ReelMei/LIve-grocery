@@ -18,6 +18,7 @@ model User {
   addressCreations AddressCreation[]
   orders           Order[]
   stockAdjustments StockAdjustment[]
+  updatedDeliverySettings DeliverySettings[]
   createdAt        DateTime          @default(now())
   updatedAt DateTime  @updatedAt
 }
@@ -37,6 +38,7 @@ model Address {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   creations AddressCreation[]
+  orders    Order[]
 
   @@index([userId])
 }
@@ -95,6 +97,7 @@ model Product {
   reviewCount      Int?              @default(0)
   inventoryBalance InventoryBalance?
   stockAdjustments StockAdjustment[]
+  orderItems       OrderItem[]
   createdAt        DateTime          @default(now())
   updatedAt        DateTime          @updatedAt
 
@@ -107,6 +110,7 @@ model InventoryBalance {
   product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
   onHand    Int      @default(0)
   reserved  Int      @default(0)
+  stockReservations StockReservation[]
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
@@ -128,28 +132,182 @@ model StockAdjustment {
   @@index([adminUserId])
 }
 
+enum PaymentStatus {
+  PENDING
+  PAID
+  FAILED
+  EXPIRED
+}
+
+enum FulfillmentStatus {
+  AWAITING_PAYMENT
+  CONFIRMED
+  ADMIN_REVIEW
+  ASSIGNED
+  PACKED
+  OUT_FOR_DELIVERY
+  DELIVERED
+  CANCELLED
+}
+
+enum StockReservationStatus {
+  ACTIVE
+  COMMITTED
+  RELEASED
+}
+
+enum PaymentAttemptStatus {
+  INITIALIZING
+  ACTIVE
+  SUCCEEDED
+  FAILED
+  EXPIRED
+  ABANDONED
+}
+
+enum PaymentEventStatus {
+  RECEIVED
+  PROCESSED
+  IGNORED
+  FAILED
+}
+
 model Order {
-  id              String @id @default(uuid())
-  userId          String
-  user            User   @relation(fields: [userId], references: [id], onDelete: Cascade)
-  items           Json
-  shippingAddress Json
-  paymentMethod   String @default("card")
-  subtotal        Float
-  deliveryFee     Float? @default(0)
-  tax             Float? @default(0)
-  total           Float
-  status          String @default("Placed")
-  statusHistory   Json
+  id                 String            @id @default(uuid())
+  userId             String
+  user               User              @relation(fields: [userId], references: [id], onDelete: Restrict)
+  addressId          String?
+  address            Address?          @relation(fields: [addressId], references: [id], onDelete: SetNull)
+  shippingAddress    Json
+  currency           String            @default("NGN")
+  paymentMethod      String            @default("card")
+  subtotalKobo       Int
+  deliveryFeeKobo    Int
+  taxKobo            Int               @default(0)
+  totalKobo          Int
+  paymentStatus      PaymentStatus     @default(PENDING)
+  fulfillmentStatus  FulfillmentStatus @default(AWAITING_PAYMENT)
+  idempotencyKey     String
+  requestFingerprint String
+  retryExpiresAt     DateTime
+  paidAt             DateTime?
+  adminReviewReason  String?
+  statusHistory      Json
 
   deliveryPartnerId String?
   deliveryPartner   DeliveryPartner? @relation(fields: [deliveryPartnerId], references: [id], onDelete: SetNull)
   deliveryOtp       String?          @default("")
   liveLocation      Json?
-  isPaid            Boolean?         @default(false)
+
+  items             OrderItem[]
+  stockReservations StockReservation[]
+  paymentAttempts   PaymentAttempt[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  @@unique([userId, idempotencyKey])
+  @@index([userId, createdAt])
+  @@index([paymentStatus, retryExpiresAt])
+  @@index([fulfillmentStatus, createdAt])
+}
+
+model OrderItem {
+  id              String        @id @default(uuid())
+  orderId         String
+  order           Order         @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId       String
+  product         Product       @relation(fields: [productId], references: [id], onDelete: Restrict)
+  productName     String
+  productImage    String
+  inventoryMode   InventoryMode
+  basePortionSize Int
+  portionUnit     String
+  portions        Int
+  unitsRequired   Int
+  unitPriceKobo   Int
+  lineTotalKobo   Int
+
+  @@unique([orderId, productId])
+  @@index([productId])
+}
+
+model StockReservation {
+  id                 String                 @id @default(uuid())
+  batchId            String
+  orderId            String
+  order              Order                  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  inventoryBalanceId String
+  inventoryBalance   InventoryBalance       @relation(fields: [inventoryBalanceId], references: [id], onDelete: Restrict)
+  productId          String
+  quantity           Int
+  status             StockReservationStatus @default(ACTIVE)
+  expiresAt          DateTime
+  extendedAt         DateTime?
+  committedAt        DateTime?
+  releasedAt         DateTime?
+  createdAt          DateTime               @default(now())
+  updatedAt          DateTime               @updatedAt
+
+  @@index([orderId, status])
+  @@index([status, expiresAt])
+  @@index([inventoryBalanceId, status])
+}
+
+model PaymentAttempt {
+  id                 String               @id @default(uuid())
+  orderId            String
+  order              Order                @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  idempotencyKey     String
+  requestFingerprint String
+  provider           String               @default("PAYSTACK")
+  reference          String               @unique
+  amountKobo         Int
+  currency           String               @default("NGN")
+  authorizationUrl   String?
+  accessCode         String?
+  status             PaymentAttemptStatus @default(INITIALIZING)
+  providerStatus     String?
+  reconcileUntil     DateTime
+  verifiedAt         DateTime?
+  failureReason      String?
+  paymentEvents      PaymentEvent[]
+  createdAt          DateTime             @default(now())
+  updatedAt          DateTime             @updatedAt
+
+  @@unique([orderId, idempotencyKey])
+  @@index([orderId, createdAt])
+  @@index([status, reconcileUntil])
+}
+
+model PaymentEvent {
+  id               String             @id @default(uuid())
+  provider         String             @default("PAYSTACK")
+  eventType        String
+  providerEventKey String
+  reference        String?
+  paymentAttemptId String?
+  paymentAttempt   PaymentAttempt?    @relation(fields: [paymentAttemptId], references: [id], onDelete: SetNull)
+  signatureValid   Boolean
+  payload          Json
+  processingStatus PaymentEventStatus @default(RECEIVED)
+  processedAt      DateTime?
+  lastError        String?
+  receivedAt       DateTime           @default(now())
+
+  @@unique([provider, eventType, providerEventKey])
+  @@index([reference])
+  @@index([processingStatus, receivedAt])
+}
+
+model DeliverySettings {
+  id                        String   @id @default("default")
+  flatFeeKobo               Int      @default(0)
+  freeDeliveryThresholdKobo Int?
+  updatedByUserId           String?
+  updatedByUser             User?    @relation(fields: [updatedByUserId], references: [id], onDelete: SetNull)
+  createdAt                 DateTime @default(now())
+  updatedAt                 DateTime @updatedAt
 }
 
 model DeliveryPartner {

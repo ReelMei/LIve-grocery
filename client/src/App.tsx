@@ -8,6 +8,7 @@ import ProductPage from './Pages/ProductPage'
 import SearchResults from './Pages/SearchResults'
 import FlashDeals from './Pages/FlashDeals'
 import Checkout from './Pages/Checkout'
+import PaymentReturn from './Pages/PaymentReturn'
 import MyOrders from './Pages/MyOrders'
 import OrderTracking from './Pages/OrderTracking'
 import Addreses from './Pages/Addreses'
@@ -44,6 +45,7 @@ const App = () => {
 
         <Route element={<ProtectedRoutes />}>
           <Route path='checkout' element={<Checkout/>}/>
+          <Route path='checkout/return' element={<PaymentReturn/>}/>
           <Route path='orders' element={<MyOrders/>}/>
           <Route path='orders/:id' element={<OrderTracking/>}/>
           <Route path='addresses' element={<Addreses/>}/>

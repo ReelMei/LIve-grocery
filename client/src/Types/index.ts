@@ -126,3 +126,137 @@ export interface Order {
     isPaid: boolean;
     createdAt: string;
 }
+
+export type PaymentStatus = "PENDING" | "PAID" | "FAILED" | "EXPIRED";
+
+export type FulfillmentStatus =
+    | "AWAITING_PAYMENT"
+    | "CONFIRMED"
+    | "ADMIN_REVIEW"
+    | "ASSIGNED"
+    | "PACKED"
+    | "OUT_FOR_DELIVERY"
+    | "DELIVERED"
+    | "CANCELLED";
+
+export type PaymentAttemptStatus =
+    | "INITIALIZING"
+    | "ACTIVE"
+    | "SUCCEEDED"
+    | "FAILED"
+    | "EXPIRED"
+    | "ABANDONED";
+
+export type OrderNextAction =
+    | "CONTINUE_PAYMENT"
+    | "WAIT_FOR_CONFIRMATION"
+    | "RETRY_PAYMENT"
+    | "TRACK_ORDER"
+    | "AWAIT_ADMIN_REVIEW"
+    | "NONE";
+
+export interface DeliverySettings {
+    id: "default";
+    flatFeeKobo: number;
+    freeDeliveryThresholdKobo: number | null;
+    updatedAt: string;
+}
+
+export interface PaymentAttemptSummary {
+    id: string;
+    reference: string;
+    amountKobo: number;
+    currency: string;
+    status: PaymentAttemptStatus;
+    authorizationUrl: string | null;
+    verifiedAt: string | null;
+    createdAt: string;
+}
+
+export interface OrderShippingAddress {
+    label: string;
+    address: string;
+    city: string;
+    state: string;
+    zip: string;
+    lat: number | null;
+    lng: number | null;
+}
+
+export interface OrderItemDTO {
+    id: string;
+    productId: string;
+    productName: string;
+    productImage: string;
+    inventoryMode: InventoryMode;
+    basePortionSize: number;
+    portionUnit: string;
+    portions: number;
+    unitsRequired: number;
+    unitPriceKobo: number;
+    lineTotalKobo: number;
+}
+
+export interface OrderStatusHistoryEntry {
+    paymentStatus: PaymentStatus;
+    fulfillmentStatus: FulfillmentStatus;
+    note: string;
+    timestamp: string;
+}
+
+export interface OrderSummary {
+    id: string;
+    currency: string;
+    subtotalKobo: number;
+    deliveryFeeKobo: number;
+    taxKobo: number;
+    totalKobo: number;
+    paymentStatus: PaymentStatus;
+    fulfillmentStatus: FulfillmentStatus;
+    nextAction: OrderNextAction;
+    retryExpiresAt: string;
+    paidAt: string | null;
+    createdAt: string;
+    latestPaymentAttempt: PaymentAttemptSummary | null;
+    items: OrderItemDTO[];
+}
+
+export interface OrderDetail extends OrderSummary {
+    addressId: string | null;
+    shippingAddress: OrderShippingAddress;
+    adminReviewReason: string | null;
+    statusHistory: OrderStatusHistoryEntry[];
+    deliveryPartner: {
+        name: string;
+        phone: string;
+        avatar?: string | null;
+        vehicleType?: string | null;
+    } | null;
+    deliveryOtp: string | null;
+    liveLocation: { lat: number; lng: number } | null;
+}
+
+export interface InlineCheckoutAddress {
+    label: string;
+    address: string;
+    city: string;
+    state: string;
+    zip: string;
+    isDefault?: boolean;
+}
+
+export type CheckoutPayload =
+    | {
+          addressId: string;
+          items: { productId: string; portions: number }[];
+      }
+    | {
+          address: InlineCheckoutAddress;
+          saveAddress: boolean;
+          items: { productId: string; portions: number }[];
+      };
+
+export interface CheckoutResponse {
+    order: OrderDetail;
+    paymentAttempt: PaymentAttemptSummary;
+}

@@ -15,3 +15,58 @@ export const InventoryMode = {
 } as const
 
 export type InventoryMode = (typeof InventoryMode)[keyof typeof InventoryMode]
+
+
+export const PaymentStatus = {
+  PENDING: 'PENDING',
+  PAID: 'PAID',
+  FAILED: 'FAILED',
+  EXPIRED: 'EXPIRED'
+} as const
+
+export type PaymentStatus = (typeof PaymentStatus)[keyof typeof PaymentStatus]
+
+
+export const FulfillmentStatus = {
+  AWAITING_PAYMENT: 'AWAITING_PAYMENT',
+  CONFIRMED: 'CONFIRMED',
+  ADMIN_REVIEW: 'ADMIN_REVIEW',
+  ASSIGNED: 'ASSIGNED',
+  PACKED: 'PACKED',
+  OUT_FOR_DELIVERY: 'OUT_FOR_DELIVERY',
+  DELIVERED: 'DELIVERED',
+  CANCELLED: 'CANCELLED'
+} as const
+
+export type FulfillmentStatus = (typeof FulfillmentStatus)[keyof typeof FulfillmentStatus]
+
+
+export const StockReservationStatus = {
+  ACTIVE: 'ACTIVE',
+  COMMITTED: 'COMMITTED',
+  RELEASED: 'RELEASED'
+} as const
+
+export type StockReservationStatus = (typeof StockReservationStatus)[keyof typeof StockReservationStatus]
+
+
+export const PaymentAttemptStatus = {
+  INITIALIZING: 'INITIALIZING',
+  ACTIVE: 'ACTIVE',
+  SUCCEEDED: 'SUCCEEDED',
+  FAILED: 'FAILED',
+  EXPIRED: 'EXPIRED',
+  ABANDONED: 'ABANDONED'
+} as const
+
+export type PaymentAttemptStatus = (typeof PaymentAttemptStatus)[keyof typeof PaymentAttemptStatus]
+
+
+export const PaymentEventStatus = {
+  RECEIVED: 'RECEIVED',
+  PROCESSED: 'PROCESSED',
+  IGNORED: 'IGNORED',
+  FAILED: 'FAILED'
+} as const
+
+export type PaymentEventStatus = (typeof PaymentEventStatus)[keyof typeof PaymentEventStatus]

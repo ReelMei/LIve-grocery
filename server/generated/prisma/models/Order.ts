@@ -27,31 +27,38 @@ export type AggregateOrder = {
 }
 
 export type OrderAvgAggregateOutputType = {
-  subtotal: number | null
-  deliveryFee: number | null
-  tax: number | null
-  total: number | null
+  subtotalKobo: number | null
+  deliveryFeeKobo: number | null
+  taxKobo: number | null
+  totalKobo: number | null
 }
 
 export type OrderSumAggregateOutputType = {
-  subtotal: number | null
-  deliveryFee: number | null
-  tax: number | null
-  total: number | null
+  subtotalKobo: number | null
+  deliveryFeeKobo: number | null
+  taxKobo: number | null
+  totalKobo: number | null
 }
 
 export type OrderMinAggregateOutputType = {
   id: string | null
   userId: string | null
+  addressId: string | null
+  currency: string | null
   paymentMethod: string | null
-  subtotal: number | null
-  deliveryFee: number | null
-  tax: number | null
-  total: number | null
-  status: string | null
+  subtotalKobo: number | null
+  deliveryFeeKobo: number | null
+  taxKobo: number | null
+  totalKobo: number | null
+  paymentStatus: $Enums.PaymentStatus | null
+  fulfillmentStatus: $Enums.FulfillmentStatus | null
+  idempotencyKey: string | null
+  requestFingerprint: string | null
+  retryExpiresAt: Date | null
+  paidAt: Date | null
+  adminReviewReason: string | null
   deliveryPartnerId: string | null
   deliveryOtp: string | null
-  isPaid: boolean | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -59,15 +66,22 @@ export type OrderMinAggregateOutputType = {
 export type OrderMaxAggregateOutputType = {
   id: string | null
   userId: string | null
+  addressId: string | null
+  currency: string | null
   paymentMethod: string | null
-  subtotal: number | null
-  deliveryFee: number | null
-  tax: number | null
-  total: number | null
-  status: string | null
+  subtotalKobo: number | null
+  deliveryFeeKobo: number | null
+  taxKobo: number | null
+  totalKobo: number | null
+  paymentStatus: $Enums.PaymentStatus | null
+  fulfillmentStatus: $Enums.FulfillmentStatus | null
+  idempotencyKey: string | null
+  requestFingerprint: string | null
+  retryExpiresAt: Date | null
+  paidAt: Date | null
+  adminReviewReason: string | null
   deliveryPartnerId: string | null
   deliveryOtp: string | null
-  isPaid: boolean | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -75,19 +89,25 @@ export type OrderMaxAggregateOutputType = {
 export type OrderCountAggregateOutputType = {
   id: number
   userId: number
-  items: number
+  addressId: number
   shippingAddress: number
+  currency: number
   paymentMethod: number
-  subtotal: number
-  deliveryFee: number
-  tax: number
-  total: number
-  status: number
+  subtotalKobo: number
+  deliveryFeeKobo: number
+  taxKobo: number
+  totalKobo: number
+  paymentStatus: number
+  fulfillmentStatus: number
+  idempotencyKey: number
+  requestFingerprint: number
+  retryExpiresAt: number
+  paidAt: number
+  adminReviewReason: number
   statusHistory: number
   deliveryPartnerId: number
   deliveryOtp: number
   liveLocation: number
-  isPaid: number
   createdAt: number
   updatedAt: number
   _all: number
@@ -95,31 +115,38 @@ export type OrderCountAggregateOutputType = {
 
 
 export type OrderAvgAggregateInputType = {
-  subtotal?: true
-  deliveryFee?: true
-  tax?: true
-  total?: true
+  subtotalKobo?: true
+  deliveryFeeKobo?: true
+  taxKobo?: true
+  totalKobo?: true
 }
 
 export type OrderSumAggregateInputType = {
-  subtotal?: true
-  deliveryFee?: true
-  tax?: true
-  total?: true
+  subtotalKobo?: true
+  deliveryFeeKobo?: true
+  taxKobo?: true
+  totalKobo?: true
 }
 
 export type OrderMinAggregateInputType = {
   id?: true
   userId?: true
+  addressId?: true
+  currency?: true
   paymentMethod?: true
-  subtotal?: true
-  deliveryFee?: true
-  tax?: true
-  total?: true
-  status?: true
+  subtotalKobo?: true
+  deliveryFeeKobo?: true
+  taxKobo?: true
+  totalKobo?: true
+  paymentStatus?: true
+  fulfillmentStatus?: true
+  idempotencyKey?: true
+  requestFingerprint?: true
+  retryExpiresAt?: true
+  paidAt?: true
+  adminReviewReason?: true
   deliveryPartnerId?: true
   deliveryOtp?: true
-  isPaid?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -127,15 +154,22 @@ export type OrderMinAggregateInputType = {
 export type OrderMaxAggregateInputType = {
   id?: true
   userId?: true
+  addressId?: true
+  currency?: true
   paymentMethod?: true
-  subtotal?: true
-  deliveryFee?: true
-  tax?: true
-  total?: true
-  status?: true
+  subtotalKobo?: true
+  deliveryFeeKobo?: true
+  taxKobo?: true
+  totalKobo?: true
+  paymentStatus?: true
+  fulfillmentStatus?: true
+  idempotencyKey?: true
+  requestFingerprint?: true
+  retryExpiresAt?: true
+  paidAt?: true
+  adminReviewReason?: true
   deliveryPartnerId?: true
   deliveryOtp?: true
-  isPaid?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -143,19 +177,25 @@ export type OrderMaxAggregateInputType = {
 export type OrderCountAggregateInputType = {
   id?: true
   userId?: true
-  items?: true
+  addressId?: true
   shippingAddress?: true
+  currency?: true
   paymentMethod?: true
-  subtotal?: true
-  deliveryFee?: true
-  tax?: true
-  total?: true
-  status?: true
+  subtotalKobo?: true
+  deliveryFeeKobo?: true
+  taxKobo?: true
+  totalKobo?: true
+  paymentStatus?: true
+  fulfillmentStatus?: true
+  idempotencyKey?: true
+  requestFingerprint?: true
+  retryExpiresAt?: true
+  paidAt?: true
+  adminReviewReason?: true
   statusHistory?: true
   deliveryPartnerId?: true
   deliveryOtp?: true
   liveLocation?: true
-  isPaid?: true
   createdAt?: true
   updatedAt?: true
   _all?: true
@@ -250,19 +290,25 @@ export type OrderGroupByArgs<ExtArgs extends runtime.Types.Extensions.InternalAr
 export type OrderGroupByOutputType = {
   id: string
   userId: string
-  items: runtime.JsonValue
+  addressId: string | null
   shippingAddress: runtime.JsonValue
+  currency: string
   paymentMethod: string
-  subtotal: number
-  deliveryFee: number | null
-  tax: number | null
-  total: number
-  status: string
+  subtotalKobo: number
+  deliveryFeeKobo: number
+  taxKobo: number
+  totalKobo: number
+  paymentStatus: $Enums.PaymentStatus
+  fulfillmentStatus: $Enums.FulfillmentStatus
+  idempotencyKey: string
+  requestFingerprint: string
+  retryExpiresAt: Date
+  paidAt: Date | null
+  adminReviewReason: string | null
   statusHistory: runtime.JsonValue
   deliveryPartnerId: string | null
   deliveryOtp: string | null
   liveLocation: runtime.JsonValue | null
-  isPaid: boolean | null
   createdAt: Date
   updatedAt: Date
   _count: OrderCountAggregateOutputType | null
@@ -293,88 +339,125 @@ export type OrderWhereInput = {
   NOT?: Prisma.OrderWhereInput | Prisma.OrderWhereInput[]
   id?: Prisma.StringFilter<"Order"> | string
   userId?: Prisma.StringFilter<"Order"> | string
-  items?: Prisma.JsonFilter<"Order">
+  addressId?: Prisma.StringNullableFilter<"Order"> | string | null
   shippingAddress?: Prisma.JsonFilter<"Order">
+  currency?: Prisma.StringFilter<"Order"> | string
   paymentMethod?: Prisma.StringFilter<"Order"> | string
-  subtotal?: Prisma.FloatFilter<"Order"> | number
-  deliveryFee?: Prisma.FloatNullableFilter<"Order"> | number | null
-  tax?: Prisma.FloatNullableFilter<"Order"> | number | null
-  total?: Prisma.FloatFilter<"Order"> | number
-  status?: Prisma.StringFilter<"Order"> | string
+  subtotalKobo?: Prisma.IntFilter<"Order"> | number
+  deliveryFeeKobo?: Prisma.IntFilter<"Order"> | number
+  taxKobo?: Prisma.IntFilter<"Order"> | number
+  totalKobo?: Prisma.IntFilter<"Order"> | number
+  paymentStatus?: Prisma.EnumPaymentStatusFilter<"Order"> | $Enums.PaymentStatus
+  fulfillmentStatus?: Prisma.EnumFulfillmentStatusFilter<"Order"> | $Enums.FulfillmentStatus
+  idempotencyKey?: Prisma.StringFilter<"Order"> | string
+  requestFingerprint?: Prisma.StringFilter<"Order"> | string
+  retryExpiresAt?: Prisma.DateTimeFilter<"Order"> | Date | string
+  paidAt?: Prisma.DateTimeNullableFilter<"Order"> | Date | string | null
+  adminReviewReason?: Prisma.StringNullableFilter<"Order"> | string | null
   statusHistory?: Prisma.JsonFilter<"Order">
   deliveryPartnerId?: Prisma.StringNullableFilter<"Order"> | string | null
   deliveryOtp?: Prisma.StringNullableFilter<"Order"> | string | null
   liveLocation?: Prisma.JsonNullableFilter<"Order">
-  isPaid?: Prisma.BoolNullableFilter<"Order"> | boolean | null
   createdAt?: Prisma.DateTimeFilter<"Order"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Order"> | Date | string
   user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
+  address?: Prisma.XOR<Prisma.AddressNullableScalarRelationFilter, Prisma.AddressWhereInput> | null
   deliveryPartner?: Prisma.XOR<Prisma.DeliveryPartnerNullableScalarRelationFilter, Prisma.DeliveryPartnerWhereInput> | null
+  items?: Prisma.OrderItemListRelationFilter
+  stockReservations?: Prisma.StockReservationListRelationFilter
+  paymentAttempts?: Prisma.PaymentAttemptListRelationFilter
 }
 
 export type OrderOrderByWithRelationInput = {
   id?: Prisma.SortOrder
   userId?: Prisma.SortOrder
-  items?: Prisma.SortOrder
+  addressId?: Prisma.SortOrderInput | Prisma.SortOrder
   shippingAddress?: Prisma.SortOrder
+  currency?: Prisma.SortOrder
   paymentMethod?: Prisma.SortOrder
-  subtotal?: Prisma.SortOrder
-  deliveryFee?: Prisma.SortOrderInput | Prisma.SortOrder
-  tax?: Prisma.SortOrderInput | Prisma.SortOrder
-  total?: Prisma.SortOrder
-  status?: Prisma.SortOrder
+  subtotalKobo?: Prisma.SortOrder
+  deliveryFeeKobo?: Prisma.SortOrder
+  taxKobo?: Prisma.SortOrder
+  totalKobo?: Prisma.SortOrder
+  paymentStatus?: Prisma.SortOrder
+  fulfillmentStatus?: Prisma.SortOrder
+  idempotencyKey?: Prisma.SortOrder
+  requestFingerprint?: Prisma.SortOrder
+  retryExpiresAt?: Prisma.SortOrder
+  paidAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  adminReviewReason?: Prisma.SortOrderInput | Prisma.SortOrder
   statusHistory?: Prisma.SortOrder
   deliveryPartnerId?: Prisma.SortOrderInput | Prisma.SortOrder
   deliveryOtp?: Prisma.SortOrderInput | Prisma.SortOrder
   liveLocation?: Prisma.SortOrderInput | Prisma.SortOrder
-  isPaid?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   user?: Prisma.UserOrderByWithRelationInput
+  address?: Prisma.AddressOrderByWithRelationInput
   deliveryPartner?: Prisma.DeliveryPartnerOrderByWithRelationInput
+  items?: Prisma.OrderItemOrderByRelationAggregateInput
+  stockReservations?: Prisma.StockReservationOrderByRelationAggregateInput
+  paymentAttempts?: Prisma.PaymentAttemptOrderByRelationAggregateInput
 }
 
 export type OrderWhereUniqueInput = Prisma.AtLeast<{
   id?: string
+  userId_idempotencyKey?: Prisma.OrderUserIdIdempotencyKeyCompoundUniqueInput
   AND?: Prisma.OrderWhereInput | Prisma.OrderWhereInput[]
   OR?: Prisma.OrderWhereInput[]
   NOT?: Prisma.OrderWhereInput | Prisma.OrderWhereInput[]
   userId?: Prisma.StringFilter<"Order"> | string
-  items?: Prisma.JsonFilter<"Order">
+  addressId?: Prisma.StringNullableFilter<"Order"> | string | null
   shippingAddress?: Prisma.JsonFilter<"Order">
+  currency?: Prisma.StringFilter<"Order"> | string
   paymentMethod?: Prisma.StringFilter<"Order"> | string
-  subtotal?: Prisma.FloatFilter<"Order"> | number
-  deliveryFee?: Prisma.FloatNullableFilter<"Order"> | number | null
-  tax?: Prisma.FloatNullableFilter<"Order"> | number | null
-  total?: Prisma.FloatFilter<"Order"> | number
-  status?: Prisma.StringFilter<"Order"> | string
+  subtotalKobo?: Prisma.IntFilter<"Order"> | number
+  deliveryFeeKobo?: Prisma.IntFilter<"Order"> | number
+  taxKobo?: Prisma.IntFilter<"Order"> | number
+  totalKobo?: Prisma.IntFilter<"Order"> | number
+  paymentStatus?: Prisma.EnumPaymentStatusFilter<"Order"> | $Enums.PaymentStatus
+  fulfillmentStatus?: Prisma.EnumFulfillmentStatusFilter<"Order"> | $Enums.FulfillmentStatus
+  idempotencyKey?: Prisma.StringFilter<"Order"> | string
+  requestFingerprint?: Prisma.StringFilter<"Order"> | string
+  retryExpiresAt?: Prisma.DateTimeFilter<"Order"> | Date | string
+  paidAt?: Prisma.DateTimeNullableFilter<"Order"> | Date | string | null
+  adminReviewReason?: Prisma.StringNullableFilter<"Order"> | string | null
   statusHistory?: Prisma.JsonFilter<"Order">
   deliveryPartnerId?: Prisma.StringNullableFilter<"Order"> | string | null
   deliveryOtp?: Prisma.StringNullableFilter<"Order"> | string | null
   liveLocation?: Prisma.JsonNullableFilter<"Order">
-  isPaid?: Prisma.BoolNullableFilter<"Order"> | boolean | null
   createdAt?: Prisma.DateTimeFilter<"Order"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Order"> | Date | string
   user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
+  address?: Prisma.XOR<Prisma.AddressNullableScalarRelationFilter, Prisma.AddressWhereInput> | null
   deliveryPartner?: Prisma.XOR<Prisma.DeliveryPartnerNullableScalarRelationFilter, Prisma.DeliveryPartnerWhereInput> | null
-}, "id">
+  items?: Prisma.OrderItemListRelationFilter
+  stockReservations?: Prisma.StockReservationListRelationFilter
+  paymentAttempts?: Prisma.PaymentAttemptListRelationFilter
+}, "id" | "userId_idempotencyKey">
 
 export type OrderOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
   userId?: Prisma.SortOrder
-  items?: Prisma.SortOrder
+  addressId?: Prisma.SortOrderInput | Prisma.SortOrder
   shippingAddress?: Prisma.SortOrder
+  currency?: Prisma.SortOrder
   paymentMethod?: Prisma.SortOrder
-  subtotal?: Prisma.SortOrder
-  deliveryFee?: Prisma.SortOrderInput | Prisma.SortOrder
-  tax?: Prisma.SortOrderInput | Prisma.SortOrder
-  total?: Prisma.SortOrder
-  status?: Prisma.SortOrder
+  subtotalKobo?: Prisma.SortOrder
+  deliveryFeeKobo?: Prisma.SortOrder
+  taxKobo?: Prisma.SortOrder
+  totalKobo?: Prisma.SortOrder
+  paymentStatus?: Prisma.SortOrder
+  fulfillmentStatus?: Prisma.SortOrder
+  idempotencyKey?: Prisma.SortOrder
+  requestFingerprint?: Prisma.SortOrder
+  retryExpiresAt?: Prisma.SortOrder
+  paidAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  adminReviewReason?: Prisma.SortOrderInput | Prisma.SortOrder
   statusHistory?: Prisma.SortOrder
   deliveryPartnerId?: Prisma.SortOrderInput | Prisma.SortOrder
   deliveryOtp?: Prisma.SortOrderInput | Prisma.SortOrder
   liveLocation?: Prisma.SortOrderInput | Prisma.SortOrder
-  isPaid?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   _count?: Prisma.OrderCountOrderByAggregateInput
@@ -390,137 +473,190 @@ export type OrderScalarWhereWithAggregatesInput = {
   NOT?: Prisma.OrderScalarWhereWithAggregatesInput | Prisma.OrderScalarWhereWithAggregatesInput[]
   id?: Prisma.StringWithAggregatesFilter<"Order"> | string
   userId?: Prisma.StringWithAggregatesFilter<"Order"> | string
-  items?: Prisma.JsonWithAggregatesFilter<"Order">
+  addressId?: Prisma.StringNullableWithAggregatesFilter<"Order"> | string | null
   shippingAddress?: Prisma.JsonWithAggregatesFilter<"Order">
+  currency?: Prisma.StringWithAggregatesFilter<"Order"> | string
   paymentMethod?: Prisma.StringWithAggregatesFilter<"Order"> | string
-  subtotal?: Prisma.FloatWithAggregatesFilter<"Order"> | number
-  deliveryFee?: Prisma.FloatNullableWithAggregatesFilter<"Order"> | number | null
-  tax?: Prisma.FloatNullableWithAggregatesFilter<"Order"> | number | null
-  total?: Prisma.FloatWithAggregatesFilter<"Order"> | number
-  status?: Prisma.StringWithAggregatesFilter<"Order"> | string
+  subtotalKobo?: Prisma.IntWithAggregatesFilter<"Order"> | number
+  deliveryFeeKobo?: Prisma.IntWithAggregatesFilter<"Order"> | number
+  taxKobo?: Prisma.IntWithAggregatesFilter<"Order"> | number
+  totalKobo?: Prisma.IntWithAggregatesFilter<"Order"> | number
+  paymentStatus?: Prisma.EnumPaymentStatusWithAggregatesFilter<"Order"> | $Enums.PaymentStatus
+  fulfillmentStatus?: Prisma.EnumFulfillmentStatusWithAggregatesFilter<"Order"> | $Enums.FulfillmentStatus
+  idempotencyKey?: Prisma.StringWithAggregatesFilter<"Order"> | string
+  requestFingerprint?: Prisma.StringWithAggregatesFilter<"Order"> | string
+  retryExpiresAt?: Prisma.DateTimeWithAggregatesFilter<"Order"> | Date | string
+  paidAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Order"> | Date | string | null
+  adminReviewReason?: Prisma.StringNullableWithAggregatesFilter<"Order"> | string | null
   statusHistory?: Prisma.JsonWithAggregatesFilter<"Order">
   deliveryPartnerId?: Prisma.StringNullableWithAggregatesFilter<"Order"> | string | null
   deliveryOtp?: Prisma.StringNullableWithAggregatesFilter<"Order"> | string | null
   liveLocation?: Prisma.JsonNullableWithAggregatesFilter<"Order">
-  isPaid?: Prisma.BoolNullableWithAggregatesFilter<"Order"> | boolean | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"Order"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"Order"> | Date | string
 }
 
 export type OrderCreateInput = {
   id?: string
-  items: Prisma.JsonNullValueInput | runtime.InputJsonValue
   shippingAddress: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  currency?: string
   paymentMethod?: string
-  subtotal: number
-  deliveryFee?: number | null
-  tax?: number | null
-  total: number
-  status?: string
+  subtotalKobo: number
+  deliveryFeeKobo: number
+  taxKobo?: number
+  totalKobo: number
+  paymentStatus?: $Enums.PaymentStatus
+  fulfillmentStatus?: $Enums.FulfillmentStatus
+  idempotencyKey: string
+  requestFingerprint: string
+  retryExpiresAt: Date | string
+  paidAt?: Date | string | null
+  adminReviewReason?: string | null
   statusHistory: Prisma.JsonNullValueInput | runtime.InputJsonValue
   deliveryOtp?: string | null
   liveLocation?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
-  isPaid?: boolean | null
   createdAt?: Date | string
   updatedAt?: Date | string
   user: Prisma.UserCreateNestedOneWithoutOrdersInput
+  address?: Prisma.AddressCreateNestedOneWithoutOrdersInput
   deliveryPartner?: Prisma.DeliveryPartnerCreateNestedOneWithoutOrdersInput
+  items?: Prisma.OrderItemCreateNestedManyWithoutOrderInput
+  stockReservations?: Prisma.StockReservationCreateNestedManyWithoutOrderInput
+  paymentAttempts?: Prisma.PaymentAttemptCreateNestedManyWithoutOrderInput
 }
 
 export type OrderUncheckedCreateInput = {
   id?: string
   userId: string
-  items: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  addressId?: string | null
   shippingAddress: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  currency?: string
   paymentMethod?: string
-  subtotal: number
-  deliveryFee?: number | null
-  tax?: number | null
-  total: number
-  status?: string
+  subtotalKobo: number
+  deliveryFeeKobo: number
+  taxKobo?: number
+  totalKobo: number
+  paymentStatus?: $Enums.PaymentStatus
+  fulfillmentStatus?: $Enums.FulfillmentStatus
+  idempotencyKey: string
+  requestFingerprint: string
+  retryExpiresAt: Date | string
+  paidAt?: Date | string | null
+  adminReviewReason?: string | null
   statusHistory: Prisma.JsonNullValueInput | runtime.InputJsonValue
   deliveryPartnerId?: string | null
   deliveryOtp?: string | null
   liveLocation?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
-  isPaid?: boolean | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  items?: Prisma.OrderItemUncheckedCreateNestedManyWithoutOrderInput
+  stockReservations?: Prisma.StockReservationUncheckedCreateNestedManyWithoutOrderInput
+  paymentAttempts?: Prisma.PaymentAttemptUncheckedCreateNestedManyWithoutOrderInput
 }
 
 export type OrderUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  items?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   shippingAddress?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  currency?: Prisma.StringFieldUpdateOperationsInput | string
   paymentMethod?: Prisma.StringFieldUpdateOperationsInput | string
-  subtotal?: Prisma.FloatFieldUpdateOperationsInput | number
-  deliveryFee?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
-  tax?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
-  total?: Prisma.FloatFieldUpdateOperationsInput | number
-  status?: Prisma.StringFieldUpdateOperationsInput | string
+  subtotalKobo?: Prisma.IntFieldUpdateOperationsInput | number
+  deliveryFeeKobo?: Prisma.IntFieldUpdateOperationsInput | number
+  taxKobo?: Prisma.IntFieldUpdateOperationsInput | number
+  totalKobo?: Prisma.IntFieldUpdateOperationsInput | number
+  paymentStatus?: Prisma.EnumPaymentStatusFieldUpdateOperationsInput | $Enums.PaymentStatus
+  fulfillmentStatus?: Prisma.EnumFulfillmentStatusFieldUpdateOperationsInput | $Enums.FulfillmentStatus
+  idempotencyKey?: Prisma.StringFieldUpdateOperationsInput | string
+  requestFingerprint?: Prisma.StringFieldUpdateOperationsInput | string
+  retryExpiresAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  paidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  adminReviewReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   statusHistory?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   deliveryOtp?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   liveLocation?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
-  isPaid?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   user?: Prisma.UserUpdateOneRequiredWithoutOrdersNestedInput
+  address?: Prisma.AddressUpdateOneWithoutOrdersNestedInput
   deliveryPartner?: Prisma.DeliveryPartnerUpdateOneWithoutOrdersNestedInput
+  items?: Prisma.OrderItemUpdateManyWithoutOrderNestedInput
+  stockReservations?: Prisma.StockReservationUpdateManyWithoutOrderNestedInput
+  paymentAttempts?: Prisma.PaymentAttemptUpdateManyWithoutOrderNestedInput
 }
 
 export type OrderUncheckedUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   userId?: Prisma.StringFieldUpdateOperationsInput | string
-  items?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  addressId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   shippingAddress?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  currency?: Prisma.StringFieldUpdateOperationsInput | string
   paymentMethod?: Prisma.StringFieldUpdateOperationsInput | string
-  subtotal?: Prisma.FloatFieldUpdateOperationsInput | number
-  deliveryFee?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
-  tax?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
-  total?: Prisma.FloatFieldUpdateOperationsInput | number
-  status?: Prisma.StringFieldUpdateOperationsInput | string
+  subtotalKobo?: Prisma.IntFieldUpdateOperationsInput | number
+  deliveryFeeKobo?: Prisma.IntFieldUpdateOperationsInput | number
+  taxKobo?: Prisma.IntFieldUpdateOperationsInput | number
+  totalKobo?: Prisma.IntFieldUpdateOperationsInput | number
+  paymentStatus?: Prisma.EnumPaymentStatusFieldUpdateOperationsInput | $Enums.PaymentStatus
+  fulfillmentStatus?: Prisma.EnumFulfillmentStatusFieldUpdateOperationsInput | $Enums.FulfillmentStatus
+  idempotencyKey?: Prisma.StringFieldUpdateOperationsInput | string
+  requestFingerprint?: Prisma.StringFieldUpdateOperationsInput | string
+  retryExpiresAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  paidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  adminReviewReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   statusHistory?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   deliveryPartnerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   deliveryOtp?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   liveLocation?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
-  isPaid?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  items?: Prisma.OrderItemUncheckedUpdateManyWithoutOrderNestedInput
+  stockReservations?: Prisma.StockReservationUncheckedUpdateManyWithoutOrderNestedInput
+  paymentAttempts?: Prisma.PaymentAttemptUncheckedUpdateManyWithoutOrderNestedInput
 }
 
 export type OrderCreateManyInput = {
   id?: string
   userId: string
-  items: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  addressId?: string | null
   shippingAddress: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  currency?: string
   paymentMethod?: string
-  subtotal: number
-  deliveryFee?: number | null
-  tax?: number | null
-  total: number
-  status?: string
+  subtotalKobo: number
+  deliveryFeeKobo: number
+  taxKobo?: number
+  totalKobo: number
+  paymentStatus?: $Enums.PaymentStatus
+  fulfillmentStatus?: $Enums.FulfillmentStatus
+  idempotencyKey: string
+  requestFingerprint: string
+  retryExpiresAt: Date | string
+  paidAt?: Date | string | null
+  adminReviewReason?: string | null
   statusHistory: Prisma.JsonNullValueInput | runtime.InputJsonValue
   deliveryPartnerId?: string | null
   deliveryOtp?: string | null
   liveLocation?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
-  isPaid?: boolean | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
 
 export type OrderUpdateManyMutationInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  items?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   shippingAddress?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  currency?: Prisma.StringFieldUpdateOperationsInput | string
   paymentMethod?: Prisma.StringFieldUpdateOperationsInput | string
-  subtotal?: Prisma.FloatFieldUpdateOperationsInput | number
-  deliveryFee?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
-  tax?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
-  total?: Prisma.FloatFieldUpdateOperationsInput | number
-  status?: Prisma.StringFieldUpdateOperationsInput | string
+  subtotalKobo?: Prisma.IntFieldUpdateOperationsInput | number
+  deliveryFeeKobo?: Prisma.IntFieldUpdateOperationsInput | number
+  taxKobo?: Prisma.IntFieldUpdateOperationsInput | number
+  totalKobo?: Prisma.IntFieldUpdateOperationsInput | number
+  paymentStatus?: Prisma.EnumPaymentStatusFieldUpdateOperationsInput | $Enums.PaymentStatus
+  fulfillmentStatus?: Prisma.EnumFulfillmentStatusFieldUpdateOperationsInput | $Enums.FulfillmentStatus
+  idempotencyKey?: Prisma.StringFieldUpdateOperationsInput | string
+  requestFingerprint?: Prisma.StringFieldUpdateOperationsInput | string
+  retryExpiresAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  paidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  adminReviewReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   statusHistory?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   deliveryOtp?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   liveLocation?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
-  isPaid?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -528,19 +664,25 @@ export type OrderUpdateManyMutationInput = {
 export type OrderUncheckedUpdateManyInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   userId?: Prisma.StringFieldUpdateOperationsInput | string
-  items?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  addressId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   shippingAddress?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  currency?: Prisma.StringFieldUpdateOperationsInput | string
   paymentMethod?: Prisma.StringFieldUpdateOperationsInput | string
-  subtotal?: Prisma.FloatFieldUpdateOperationsInput | number
-  deliveryFee?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
-  tax?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
-  total?: Prisma.FloatFieldUpdateOperationsInput | number
-  status?: Prisma.StringFieldUpdateOperationsInput | string
+  subtotalKobo?: Prisma.IntFieldUpdateOperationsInput | number
+  deliveryFeeKobo?: Prisma.IntFieldUpdateOperationsInput | number
+  taxKobo?: Prisma.IntFieldUpdateOperationsInput | number
+  totalKobo?: Prisma.IntFieldUpdateOperationsInput | number
+  paymentStatus?: Prisma.EnumPaymentStatusFieldUpdateOperationsInput | $Enums.PaymentStatus
+  fulfillmentStatus?: Prisma.EnumFulfillmentStatusFieldUpdateOperationsInput | $Enums.FulfillmentStatus
+  idempotencyKey?: Prisma.StringFieldUpdateOperationsInput | string
+  requestFingerprint?: Prisma.StringFieldUpdateOperationsInput | string
+  retryExpiresAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  paidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  adminReviewReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   statusHistory?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   deliveryPartnerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   deliveryOtp?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   liveLocation?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
-  isPaid?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -555,45 +697,63 @@ export type OrderOrderByRelationAggregateInput = {
   _count?: Prisma.SortOrder
 }
 
+export type OrderUserIdIdempotencyKeyCompoundUniqueInput = {
+  userId: string
+  idempotencyKey: string
+}
+
 export type OrderCountOrderByAggregateInput = {
   id?: Prisma.SortOrder
   userId?: Prisma.SortOrder
-  items?: Prisma.SortOrder
+  addressId?: Prisma.SortOrder
   shippingAddress?: Prisma.SortOrder
+  currency?: Prisma.SortOrder
   paymentMethod?: Prisma.SortOrder
-  subtotal?: Prisma.SortOrder
-  deliveryFee?: Prisma.SortOrder
-  tax?: Prisma.SortOrder
-  total?: Prisma.SortOrder
-  status?: Prisma.SortOrder
+  subtotalKobo?: Prisma.SortOrder
+  deliveryFeeKobo?: Prisma.SortOrder
+  taxKobo?: Prisma.SortOrder
+  totalKobo?: Prisma.SortOrder
+  paymentStatus?: Prisma.SortOrder
+  fulfillmentStatus?: Prisma.SortOrder
+  idempotencyKey?: Prisma.SortOrder
+  requestFingerprint?: Prisma.SortOrder
+  retryExpiresAt?: Prisma.SortOrder
+  paidAt?: Prisma.SortOrder
+  adminReviewReason?: Prisma.SortOrder
   statusHistory?: Prisma.SortOrder
   deliveryPartnerId?: Prisma.SortOrder
   deliveryOtp?: Prisma.SortOrder
   liveLocation?: Prisma.SortOrder
-  isPaid?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
 
 export type OrderAvgOrderByAggregateInput = {
-  subtotal?: Prisma.SortOrder
-  deliveryFee?: Prisma.SortOrder
-  tax?: Prisma.SortOrder
-  total?: Prisma.SortOrder
+  subtotalKobo?: Prisma.SortOrder
+  deliveryFeeKobo?: Prisma.SortOrder
+  taxKobo?: Prisma.SortOrder
+  totalKobo?: Prisma.SortOrder
 }
 
 export type OrderMaxOrderByAggregateInput = {
   id?: Prisma.SortOrder
   userId?: Prisma.SortOrder
+  addressId?: Prisma.SortOrder
+  currency?: Prisma.SortOrder
   paymentMethod?: Prisma.SortOrder
-  subtotal?: Prisma.SortOrder
-  deliveryFee?: Prisma.SortOrder
-  tax?: Prisma.SortOrder
-  total?: Prisma.SortOrder
-  status?: Prisma.SortOrder
+  subtotalKobo?: Prisma.SortOrder
+  deliveryFeeKobo?: Prisma.SortOrder
+  taxKobo?: Prisma.SortOrder
+  totalKobo?: Prisma.SortOrder
+  paymentStatus?: Prisma.SortOrder
+  fulfillmentStatus?: Prisma.SortOrder
+  idempotencyKey?: Prisma.SortOrder
+  requestFingerprint?: Prisma.SortOrder
+  retryExpiresAt?: Prisma.SortOrder
+  paidAt?: Prisma.SortOrder
+  adminReviewReason?: Prisma.SortOrder
   deliveryPartnerId?: Prisma.SortOrder
   deliveryOtp?: Prisma.SortOrder
-  isPaid?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -601,24 +761,36 @@ export type OrderMaxOrderByAggregateInput = {
 export type OrderMinOrderByAggregateInput = {
   id?: Prisma.SortOrder
   userId?: Prisma.SortOrder
+  addressId?: Prisma.SortOrder
+  currency?: Prisma.SortOrder
   paymentMethod?: Prisma.SortOrder
-  subtotal?: Prisma.SortOrder
-  deliveryFee?: Prisma.SortOrder
-  tax?: Prisma.SortOrder
-  total?: Prisma.SortOrder
-  status?: Prisma.SortOrder
+  subtotalKobo?: Prisma.SortOrder
+  deliveryFeeKobo?: Prisma.SortOrder
+  taxKobo?: Prisma.SortOrder
+  totalKobo?: Prisma.SortOrder
+  paymentStatus?: Prisma.SortOrder
+  fulfillmentStatus?: Prisma.SortOrder
+  idempotencyKey?: Prisma.SortOrder
+  requestFingerprint?: Prisma.SortOrder
+  retryExpiresAt?: Prisma.SortOrder
+  paidAt?: Prisma.SortOrder
+  adminReviewReason?: Prisma.SortOrder
   deliveryPartnerId?: Prisma.SortOrder
   deliveryOtp?: Prisma.SortOrder
-  isPaid?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
 
 export type OrderSumOrderByAggregateInput = {
-  subtotal?: Prisma.SortOrder
-  deliveryFee?: Prisma.SortOrder
-  tax?: Prisma.SortOrder
-  total?: Prisma.SortOrder
+  subtotalKobo?: Prisma.SortOrder
+  deliveryFeeKobo?: Prisma.SortOrder
+  taxKobo?: Prisma.SortOrder
+  totalKobo?: Prisma.SortOrder
+}
+
+export type OrderScalarRelationFilter = {
+  is?: Prisma.OrderWhereInput
+  isNot?: Prisma.OrderWhereInput
 }
 
 export type OrderCreateNestedManyWithoutUserInput = {
@@ -661,6 +833,102 @@ export type OrderUncheckedUpdateManyWithoutUserNestedInput = {
   update?: Prisma.OrderUpdateWithWhereUniqueWithoutUserInput | Prisma.OrderUpdateWithWhereUniqueWithoutUserInput[]
   updateMany?: Prisma.OrderUpdateManyWithWhereWithoutUserInput | Prisma.OrderUpdateManyWithWhereWithoutUserInput[]
   deleteMany?: Prisma.OrderScalarWhereInput | Prisma.OrderScalarWhereInput[]
+}
+
+export type OrderCreateNestedManyWithoutAddressInput = {
+  create?: Prisma.XOR<Prisma.OrderCreateWithoutAddressInput, Prisma.OrderUncheckedCreateWithoutAddressInput> | Prisma.OrderCreateWithoutAddressInput[] | Prisma.OrderUncheckedCreateWithoutAddressInput[]
+  connectOrCreate?: Prisma.OrderCreateOrConnectWithoutAddressInput | Prisma.OrderCreateOrConnectWithoutAddressInput[]
+  createMany?: Prisma.OrderCreateManyAddressInputEnvelope
+  connect?: Prisma.OrderWhereUniqueInput | Prisma.OrderWhereUniqueInput[]
+}
+
+export type OrderUncheckedCreateNestedManyWithoutAddressInput = {
+  create?: Prisma.XOR<Prisma.OrderCreateWithoutAddressInput, Prisma.OrderUncheckedCreateWithoutAddressInput> | Prisma.OrderCreateWithoutAddressInput[] | Prisma.OrderUncheckedCreateWithoutAddressInput[]
+  connectOrCreate?: Prisma.OrderCreateOrConnectWithoutAddressInput | Prisma.OrderCreateOrConnectWithoutAddressInput[]
+  createMany?: Prisma.OrderCreateManyAddressInputEnvelope
+  connect?: Prisma.OrderWhereUniqueInput | Prisma.OrderWhereUniqueInput[]
+}
+
+export type OrderUpdateManyWithoutAddressNestedInput = {
+  create?: Prisma.XOR<Prisma.OrderCreateWithoutAddressInput, Prisma.OrderUncheckedCreateWithoutAddressInput> | Prisma.OrderCreateWithoutAddressInput[] | Prisma.OrderUncheckedCreateWithoutAddressInput[]
+  connectOrCreate?: Prisma.OrderCreateOrConnectWithoutAddressInput | Prisma.OrderCreateOrConnectWithoutAddressInput[]
+  upsert?: Prisma.OrderUpsertWithWhereUniqueWithoutAddressInput | Prisma.OrderUpsertWithWhereUniqueWithoutAddressInput[]
+  createMany?: Prisma.OrderCreateManyAddressInputEnvelope
+  set?: Prisma.OrderWhereUniqueInput | Prisma.OrderWhereUniqueInput[]
+  disconnect?: Prisma.OrderWhereUniqueInput | Prisma.OrderWhereUniqueInput[]
+  delete?: Prisma.OrderWhereUniqueInput | Prisma.OrderWhereUniqueInput[]
+  connect?: Prisma.OrderWhereUniqueInput | Prisma.OrderWhereUniqueInput[]
+  update?: Prisma.OrderUpdateWithWhereUniqueWithoutAddressInput | Prisma.OrderUpdateWithWhereUniqueWithoutAddressInput[]
+  updateMany?: Prisma.OrderUpdateManyWithWhereWithoutAddressInput | Prisma.OrderUpdateManyWithWhereWithoutAddressInput[]
+  deleteMany?: Prisma.OrderScalarWhereInput | Prisma.OrderScalarWhereInput[]
+}
+
+export type OrderUncheckedUpdateManyWithoutAddressNestedInput = {
+  create?: Prisma.XOR<Prisma.OrderCreateWithoutAddressInput, Prisma.OrderUncheckedCreateWithoutAddressInput> | Prisma.OrderCreateWithoutAddressInput[] | Prisma.OrderUncheckedCreateWithoutAddressInput[]
+  connectOrCreate?: Prisma.OrderCreateOrConnectWithoutAddressInput | Prisma.OrderCreateOrConnectWithoutAddressInput[]
+  upsert?: Prisma.OrderUpsertWithWhereUniqueWithoutAddressInput | Prisma.OrderUpsertWithWhereUniqueWithoutAddressInput[]
+  createMany?: Prisma.OrderCreateManyAddressInputEnvelope
+  set?: Prisma.OrderWhereUniqueInput | Prisma.OrderWhereUniqueInput[]
+  disconnect?: Prisma.OrderWhereUniqueInput | Prisma.OrderWhereUniqueInput[]
+  delete?: Prisma.OrderWhereUniqueInput | Prisma.OrderWhereUniqueInput[]
+  connect?: Prisma.OrderWhereUniqueInput | Prisma.OrderWhereUniqueInput[]
+  update?: Prisma.OrderUpdateWithWhereUniqueWithoutAddressInput | Prisma.OrderUpdateWithWhereUniqueWithoutAddressInput[]
+  updateMany?: Prisma.OrderUpdateManyWithWhereWithoutAddressInput | Prisma.OrderUpdateManyWithWhereWithoutAddressInput[]
+  deleteMany?: Prisma.OrderScalarWhereInput | Prisma.OrderScalarWhereInput[]
+}
+
+export type EnumPaymentStatusFieldUpdateOperationsInput = {
+  set?: $Enums.PaymentStatus
+}
+
+export type EnumFulfillmentStatusFieldUpdateOperationsInput = {
+  set?: $Enums.FulfillmentStatus
+}
+
+export type NullableDateTimeFieldUpdateOperationsInput = {
+  set?: Date | string | null
+}
+
+export type OrderCreateNestedOneWithoutItemsInput = {
+  create?: Prisma.XOR<Prisma.OrderCreateWithoutItemsInput, Prisma.OrderUncheckedCreateWithoutItemsInput>
+  connectOrCreate?: Prisma.OrderCreateOrConnectWithoutItemsInput
+  connect?: Prisma.OrderWhereUniqueInput
+}
+
+export type OrderUpdateOneRequiredWithoutItemsNestedInput = {
+  create?: Prisma.XOR<Prisma.OrderCreateWithoutItemsInput, Prisma.OrderUncheckedCreateWithoutItemsInput>
+  connectOrCreate?: Prisma.OrderCreateOrConnectWithoutItemsInput
+  upsert?: Prisma.OrderUpsertWithoutItemsInput
+  connect?: Prisma.OrderWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.OrderUpdateToOneWithWhereWithoutItemsInput, Prisma.OrderUpdateWithoutItemsInput>, Prisma.OrderUncheckedUpdateWithoutItemsInput>
+}
+
+export type OrderCreateNestedOneWithoutStockReservationsInput = {
+  create?: Prisma.XOR<Prisma.OrderCreateWithoutStockReservationsInput, Prisma.OrderUncheckedCreateWithoutStockReservationsInput>
+  connectOrCreate?: Prisma.OrderCreateOrConnectWithoutStockReservationsInput
+  connect?: Prisma.OrderWhereUniqueInput
+}
+
+export type OrderUpdateOneRequiredWithoutStockReservationsNestedInput = {
+  create?: Prisma.XOR<Prisma.OrderCreateWithoutStockReservationsInput, Prisma.OrderUncheckedCreateWithoutStockReservationsInput>
+  connectOrCreate?: Prisma.OrderCreateOrConnectWithoutStockReservationsInput
+  upsert?: Prisma.OrderUpsertWithoutStockReservationsInput
+  connect?: Prisma.OrderWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.OrderUpdateToOneWithWhereWithoutStockReservationsInput, Prisma.OrderUpdateWithoutStockReservationsInput>, Prisma.OrderUncheckedUpdateWithoutStockReservationsInput>
+}
+
+export type OrderCreateNestedOneWithoutPaymentAttemptsInput = {
+  create?: Prisma.XOR<Prisma.OrderCreateWithoutPaymentAttemptsInput, Prisma.OrderUncheckedCreateWithoutPaymentAttemptsInput>
+  connectOrCreate?: Prisma.OrderCreateOrConnectWithoutPaymentAttemptsInput
+  connect?: Prisma.OrderWhereUniqueInput
+}
+
+export type OrderUpdateOneRequiredWithoutPaymentAttemptsNestedInput = {
+  create?: Prisma.XOR<Prisma.OrderCreateWithoutPaymentAttemptsInput, Prisma.OrderUncheckedCreateWithoutPaymentAttemptsInput>
+  connectOrCreate?: Prisma.OrderCreateOrConnectWithoutPaymentAttemptsInput
+  upsert?: Prisma.OrderUpsertWithoutPaymentAttemptsInput
+  connect?: Prisma.OrderWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.OrderUpdateToOneWithWhereWithoutPaymentAttemptsInput, Prisma.OrderUpdateWithoutPaymentAttemptsInput>, Prisma.OrderUncheckedUpdateWithoutPaymentAttemptsInput>
 }
 
 export type OrderCreateNestedManyWithoutDeliveryPartnerInput = {
@@ -707,40 +975,58 @@ export type OrderUncheckedUpdateManyWithoutDeliveryPartnerNestedInput = {
 
 export type OrderCreateWithoutUserInput = {
   id?: string
-  items: Prisma.JsonNullValueInput | runtime.InputJsonValue
   shippingAddress: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  currency?: string
   paymentMethod?: string
-  subtotal: number
-  deliveryFee?: number | null
-  tax?: number | null
-  total: number
-  status?: string
+  subtotalKobo: number
+  deliveryFeeKobo: number
+  taxKobo?: number
+  totalKobo: number
+  paymentStatus?: $Enums.PaymentStatus
+  fulfillmentStatus?: $Enums.FulfillmentStatus
+  idempotencyKey: string
+  requestFingerprint: string
+  retryExpiresAt: Date | string
+  paidAt?: Date | string | null
+  adminReviewReason?: string | null
   statusHistory: Prisma.JsonNullValueInput | runtime.InputJsonValue
   deliveryOtp?: string | null
   liveLocation?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
-  isPaid?: boolean | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  address?: Prisma.AddressCreateNestedOneWithoutOrdersInput
   deliveryPartner?: Prisma.DeliveryPartnerCreateNestedOneWithoutOrdersInput
+  items?: Prisma.OrderItemCreateNestedManyWithoutOrderInput
+  stockReservations?: Prisma.StockReservationCreateNestedManyWithoutOrderInput
+  paymentAttempts?: Prisma.PaymentAttemptCreateNestedManyWithoutOrderInput
 }
 
 export type OrderUncheckedCreateWithoutUserInput = {
   id?: string
-  items: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  addressId?: string | null
   shippingAddress: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  currency?: string
   paymentMethod?: string
-  subtotal: number
-  deliveryFee?: number | null
-  tax?: number | null
-  total: number
-  status?: string
+  subtotalKobo: number
+  deliveryFeeKobo: number
+  taxKobo?: number
+  totalKobo: number
+  paymentStatus?: $Enums.PaymentStatus
+  fulfillmentStatus?: $Enums.FulfillmentStatus
+  idempotencyKey: string
+  requestFingerprint: string
+  retryExpiresAt: Date | string
+  paidAt?: Date | string | null
+  adminReviewReason?: string | null
   statusHistory: Prisma.JsonNullValueInput | runtime.InputJsonValue
   deliveryPartnerId?: string | null
   deliveryOtp?: string | null
   liveLocation?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
-  isPaid?: boolean | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  items?: Prisma.OrderItemUncheckedCreateNestedManyWithoutOrderInput
+  stockReservations?: Prisma.StockReservationUncheckedCreateNestedManyWithoutOrderInput
+  paymentAttempts?: Prisma.PaymentAttemptUncheckedCreateNestedManyWithoutOrderInput
 }
 
 export type OrderCreateOrConnectWithoutUserInput = {
@@ -775,59 +1061,549 @@ export type OrderScalarWhereInput = {
   NOT?: Prisma.OrderScalarWhereInput | Prisma.OrderScalarWhereInput[]
   id?: Prisma.StringFilter<"Order"> | string
   userId?: Prisma.StringFilter<"Order"> | string
-  items?: Prisma.JsonFilter<"Order">
+  addressId?: Prisma.StringNullableFilter<"Order"> | string | null
   shippingAddress?: Prisma.JsonFilter<"Order">
+  currency?: Prisma.StringFilter<"Order"> | string
   paymentMethod?: Prisma.StringFilter<"Order"> | string
-  subtotal?: Prisma.FloatFilter<"Order"> | number
-  deliveryFee?: Prisma.FloatNullableFilter<"Order"> | number | null
-  tax?: Prisma.FloatNullableFilter<"Order"> | number | null
-  total?: Prisma.FloatFilter<"Order"> | number
-  status?: Prisma.StringFilter<"Order"> | string
+  subtotalKobo?: Prisma.IntFilter<"Order"> | number
+  deliveryFeeKobo?: Prisma.IntFilter<"Order"> | number
+  taxKobo?: Prisma.IntFilter<"Order"> | number
+  totalKobo?: Prisma.IntFilter<"Order"> | number
+  paymentStatus?: Prisma.EnumPaymentStatusFilter<"Order"> | $Enums.PaymentStatus
+  fulfillmentStatus?: Prisma.EnumFulfillmentStatusFilter<"Order"> | $Enums.FulfillmentStatus
+  idempotencyKey?: Prisma.StringFilter<"Order"> | string
+  requestFingerprint?: Prisma.StringFilter<"Order"> | string
+  retryExpiresAt?: Prisma.DateTimeFilter<"Order"> | Date | string
+  paidAt?: Prisma.DateTimeNullableFilter<"Order"> | Date | string | null
+  adminReviewReason?: Prisma.StringNullableFilter<"Order"> | string | null
   statusHistory?: Prisma.JsonFilter<"Order">
   deliveryPartnerId?: Prisma.StringNullableFilter<"Order"> | string | null
   deliveryOtp?: Prisma.StringNullableFilter<"Order"> | string | null
   liveLocation?: Prisma.JsonNullableFilter<"Order">
-  isPaid?: Prisma.BoolNullableFilter<"Order"> | boolean | null
   createdAt?: Prisma.DateTimeFilter<"Order"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Order"> | Date | string
 }
 
-export type OrderCreateWithoutDeliveryPartnerInput = {
+export type OrderCreateWithoutAddressInput = {
   id?: string
-  items: Prisma.JsonNullValueInput | runtime.InputJsonValue
   shippingAddress: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  currency?: string
   paymentMethod?: string
-  subtotal: number
-  deliveryFee?: number | null
-  tax?: number | null
-  total: number
-  status?: string
+  subtotalKobo: number
+  deliveryFeeKobo: number
+  taxKobo?: number
+  totalKobo: number
+  paymentStatus?: $Enums.PaymentStatus
+  fulfillmentStatus?: $Enums.FulfillmentStatus
+  idempotencyKey: string
+  requestFingerprint: string
+  retryExpiresAt: Date | string
+  paidAt?: Date | string | null
+  adminReviewReason?: string | null
   statusHistory: Prisma.JsonNullValueInput | runtime.InputJsonValue
   deliveryOtp?: string | null
   liveLocation?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
-  isPaid?: boolean | null
   createdAt?: Date | string
   updatedAt?: Date | string
   user: Prisma.UserCreateNestedOneWithoutOrdersInput
+  deliveryPartner?: Prisma.DeliveryPartnerCreateNestedOneWithoutOrdersInput
+  items?: Prisma.OrderItemCreateNestedManyWithoutOrderInput
+  stockReservations?: Prisma.StockReservationCreateNestedManyWithoutOrderInput
+  paymentAttempts?: Prisma.PaymentAttemptCreateNestedManyWithoutOrderInput
+}
+
+export type OrderUncheckedCreateWithoutAddressInput = {
+  id?: string
+  userId: string
+  shippingAddress: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  currency?: string
+  paymentMethod?: string
+  subtotalKobo: number
+  deliveryFeeKobo: number
+  taxKobo?: number
+  totalKobo: number
+  paymentStatus?: $Enums.PaymentStatus
+  fulfillmentStatus?: $Enums.FulfillmentStatus
+  idempotencyKey: string
+  requestFingerprint: string
+  retryExpiresAt: Date | string
+  paidAt?: Date | string | null
+  adminReviewReason?: string | null
+  statusHistory: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  deliveryPartnerId?: string | null
+  deliveryOtp?: string | null
+  liveLocation?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  items?: Prisma.OrderItemUncheckedCreateNestedManyWithoutOrderInput
+  stockReservations?: Prisma.StockReservationUncheckedCreateNestedManyWithoutOrderInput
+  paymentAttempts?: Prisma.PaymentAttemptUncheckedCreateNestedManyWithoutOrderInput
+}
+
+export type OrderCreateOrConnectWithoutAddressInput = {
+  where: Prisma.OrderWhereUniqueInput
+  create: Prisma.XOR<Prisma.OrderCreateWithoutAddressInput, Prisma.OrderUncheckedCreateWithoutAddressInput>
+}
+
+export type OrderCreateManyAddressInputEnvelope = {
+  data: Prisma.OrderCreateManyAddressInput | Prisma.OrderCreateManyAddressInput[]
+  skipDuplicates?: boolean
+}
+
+export type OrderUpsertWithWhereUniqueWithoutAddressInput = {
+  where: Prisma.OrderWhereUniqueInput
+  update: Prisma.XOR<Prisma.OrderUpdateWithoutAddressInput, Prisma.OrderUncheckedUpdateWithoutAddressInput>
+  create: Prisma.XOR<Prisma.OrderCreateWithoutAddressInput, Prisma.OrderUncheckedCreateWithoutAddressInput>
+}
+
+export type OrderUpdateWithWhereUniqueWithoutAddressInput = {
+  where: Prisma.OrderWhereUniqueInput
+  data: Prisma.XOR<Prisma.OrderUpdateWithoutAddressInput, Prisma.OrderUncheckedUpdateWithoutAddressInput>
+}
+
+export type OrderUpdateManyWithWhereWithoutAddressInput = {
+  where: Prisma.OrderScalarWhereInput
+  data: Prisma.XOR<Prisma.OrderUpdateManyMutationInput, Prisma.OrderUncheckedUpdateManyWithoutAddressInput>
+}
+
+export type OrderCreateWithoutItemsInput = {
+  id?: string
+  shippingAddress: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  currency?: string
+  paymentMethod?: string
+  subtotalKobo: number
+  deliveryFeeKobo: number
+  taxKobo?: number
+  totalKobo: number
+  paymentStatus?: $Enums.PaymentStatus
+  fulfillmentStatus?: $Enums.FulfillmentStatus
+  idempotencyKey: string
+  requestFingerprint: string
+  retryExpiresAt: Date | string
+  paidAt?: Date | string | null
+  adminReviewReason?: string | null
+  statusHistory: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  deliveryOtp?: string | null
+  liveLocation?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  user: Prisma.UserCreateNestedOneWithoutOrdersInput
+  address?: Prisma.AddressCreateNestedOneWithoutOrdersInput
+  deliveryPartner?: Prisma.DeliveryPartnerCreateNestedOneWithoutOrdersInput
+  stockReservations?: Prisma.StockReservationCreateNestedManyWithoutOrderInput
+  paymentAttempts?: Prisma.PaymentAttemptCreateNestedManyWithoutOrderInput
+}
+
+export type OrderUncheckedCreateWithoutItemsInput = {
+  id?: string
+  userId: string
+  addressId?: string | null
+  shippingAddress: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  currency?: string
+  paymentMethod?: string
+  subtotalKobo: number
+  deliveryFeeKobo: number
+  taxKobo?: number
+  totalKobo: number
+  paymentStatus?: $Enums.PaymentStatus
+  fulfillmentStatus?: $Enums.FulfillmentStatus
+  idempotencyKey: string
+  requestFingerprint: string
+  retryExpiresAt: Date | string
+  paidAt?: Date | string | null
+  adminReviewReason?: string | null
+  statusHistory: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  deliveryPartnerId?: string | null
+  deliveryOtp?: string | null
+  liveLocation?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  stockReservations?: Prisma.StockReservationUncheckedCreateNestedManyWithoutOrderInput
+  paymentAttempts?: Prisma.PaymentAttemptUncheckedCreateNestedManyWithoutOrderInput
+}
+
+export type OrderCreateOrConnectWithoutItemsInput = {
+  where: Prisma.OrderWhereUniqueInput
+  create: Prisma.XOR<Prisma.OrderCreateWithoutItemsInput, Prisma.OrderUncheckedCreateWithoutItemsInput>
+}
+
+export type OrderUpsertWithoutItemsInput = {
+  update: Prisma.XOR<Prisma.OrderUpdateWithoutItemsInput, Prisma.OrderUncheckedUpdateWithoutItemsInput>
+  create: Prisma.XOR<Prisma.OrderCreateWithoutItemsInput, Prisma.OrderUncheckedCreateWithoutItemsInput>
+  where?: Prisma.OrderWhereInput
+}
+
+export type OrderUpdateToOneWithWhereWithoutItemsInput = {
+  where?: Prisma.OrderWhereInput
+  data: Prisma.XOR<Prisma.OrderUpdateWithoutItemsInput, Prisma.OrderUncheckedUpdateWithoutItemsInput>
+}
+
+export type OrderUpdateWithoutItemsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  shippingAddress?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  currency?: Prisma.StringFieldUpdateOperationsInput | string
+  paymentMethod?: Prisma.StringFieldUpdateOperationsInput | string
+  subtotalKobo?: Prisma.IntFieldUpdateOperationsInput | number
+  deliveryFeeKobo?: Prisma.IntFieldUpdateOperationsInput | number
+  taxKobo?: Prisma.IntFieldUpdateOperationsInput | number
+  totalKobo?: Prisma.IntFieldUpdateOperationsInput | number
+  paymentStatus?: Prisma.EnumPaymentStatusFieldUpdateOperationsInput | $Enums.PaymentStatus
+  fulfillmentStatus?: Prisma.EnumFulfillmentStatusFieldUpdateOperationsInput | $Enums.FulfillmentStatus
+  idempotencyKey?: Prisma.StringFieldUpdateOperationsInput | string
+  requestFingerprint?: Prisma.StringFieldUpdateOperationsInput | string
+  retryExpiresAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  paidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  adminReviewReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  statusHistory?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  deliveryOtp?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  liveLocation?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  user?: Prisma.UserUpdateOneRequiredWithoutOrdersNestedInput
+  address?: Prisma.AddressUpdateOneWithoutOrdersNestedInput
+  deliveryPartner?: Prisma.DeliveryPartnerUpdateOneWithoutOrdersNestedInput
+  stockReservations?: Prisma.StockReservationUpdateManyWithoutOrderNestedInput
+  paymentAttempts?: Prisma.PaymentAttemptUpdateManyWithoutOrderNestedInput
+}
+
+export type OrderUncheckedUpdateWithoutItemsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  userId?: Prisma.StringFieldUpdateOperationsInput | string
+  addressId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  shippingAddress?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  currency?: Prisma.StringFieldUpdateOperationsInput | string
+  paymentMethod?: Prisma.StringFieldUpdateOperationsInput | string
+  subtotalKobo?: Prisma.IntFieldUpdateOperationsInput | number
+  deliveryFeeKobo?: Prisma.IntFieldUpdateOperationsInput | number
+  taxKobo?: Prisma.IntFieldUpdateOperationsInput | number
+  totalKobo?: Prisma.IntFieldUpdateOperationsInput | number
+  paymentStatus?: Prisma.EnumPaymentStatusFieldUpdateOperationsInput | $Enums.PaymentStatus
+  fulfillmentStatus?: Prisma.EnumFulfillmentStatusFieldUpdateOperationsInput | $Enums.FulfillmentStatus
+  idempotencyKey?: Prisma.StringFieldUpdateOperationsInput | string
+  requestFingerprint?: Prisma.StringFieldUpdateOperationsInput | string
+  retryExpiresAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  paidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  adminReviewReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  statusHistory?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  deliveryPartnerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  deliveryOtp?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  liveLocation?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  stockReservations?: Prisma.StockReservationUncheckedUpdateManyWithoutOrderNestedInput
+  paymentAttempts?: Prisma.PaymentAttemptUncheckedUpdateManyWithoutOrderNestedInput
+}
+
+export type OrderCreateWithoutStockReservationsInput = {
+  id?: string
+  shippingAddress: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  currency?: string
+  paymentMethod?: string
+  subtotalKobo: number
+  deliveryFeeKobo: number
+  taxKobo?: number
+  totalKobo: number
+  paymentStatus?: $Enums.PaymentStatus
+  fulfillmentStatus?: $Enums.FulfillmentStatus
+  idempotencyKey: string
+  requestFingerprint: string
+  retryExpiresAt: Date | string
+  paidAt?: Date | string | null
+  adminReviewReason?: string | null
+  statusHistory: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  deliveryOtp?: string | null
+  liveLocation?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  user: Prisma.UserCreateNestedOneWithoutOrdersInput
+  address?: Prisma.AddressCreateNestedOneWithoutOrdersInput
+  deliveryPartner?: Prisma.DeliveryPartnerCreateNestedOneWithoutOrdersInput
+  items?: Prisma.OrderItemCreateNestedManyWithoutOrderInput
+  paymentAttempts?: Prisma.PaymentAttemptCreateNestedManyWithoutOrderInput
+}
+
+export type OrderUncheckedCreateWithoutStockReservationsInput = {
+  id?: string
+  userId: string
+  addressId?: string | null
+  shippingAddress: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  currency?: string
+  paymentMethod?: string
+  subtotalKobo: number
+  deliveryFeeKobo: number
+  taxKobo?: number
+  totalKobo: number
+  paymentStatus?: $Enums.PaymentStatus
+  fulfillmentStatus?: $Enums.FulfillmentStatus
+  idempotencyKey: string
+  requestFingerprint: string
+  retryExpiresAt: Date | string
+  paidAt?: Date | string | null
+  adminReviewReason?: string | null
+  statusHistory: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  deliveryPartnerId?: string | null
+  deliveryOtp?: string | null
+  liveLocation?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  items?: Prisma.OrderItemUncheckedCreateNestedManyWithoutOrderInput
+  paymentAttempts?: Prisma.PaymentAttemptUncheckedCreateNestedManyWithoutOrderInput
+}
+
+export type OrderCreateOrConnectWithoutStockReservationsInput = {
+  where: Prisma.OrderWhereUniqueInput
+  create: Prisma.XOR<Prisma.OrderCreateWithoutStockReservationsInput, Prisma.OrderUncheckedCreateWithoutStockReservationsInput>
+}
+
+export type OrderUpsertWithoutStockReservationsInput = {
+  update: Prisma.XOR<Prisma.OrderUpdateWithoutStockReservationsInput, Prisma.OrderUncheckedUpdateWithoutStockReservationsInput>
+  create: Prisma.XOR<Prisma.OrderCreateWithoutStockReservationsInput, Prisma.OrderUncheckedCreateWithoutStockReservationsInput>
+  where?: Prisma.OrderWhereInput
+}
+
+export type OrderUpdateToOneWithWhereWithoutStockReservationsInput = {
+  where?: Prisma.OrderWhereInput
+  data: Prisma.XOR<Prisma.OrderUpdateWithoutStockReservationsInput, Prisma.OrderUncheckedUpdateWithoutStockReservationsInput>
+}
+
+export type OrderUpdateWithoutStockReservationsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  shippingAddress?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  currency?: Prisma.StringFieldUpdateOperationsInput | string
+  paymentMethod?: Prisma.StringFieldUpdateOperationsInput | string
+  subtotalKobo?: Prisma.IntFieldUpdateOperationsInput | number
+  deliveryFeeKobo?: Prisma.IntFieldUpdateOperationsInput | number
+  taxKobo?: Prisma.IntFieldUpdateOperationsInput | number
+  totalKobo?: Prisma.IntFieldUpdateOperationsInput | number
+  paymentStatus?: Prisma.EnumPaymentStatusFieldUpdateOperationsInput | $Enums.PaymentStatus
+  fulfillmentStatus?: Prisma.EnumFulfillmentStatusFieldUpdateOperationsInput | $Enums.FulfillmentStatus
+  idempotencyKey?: Prisma.StringFieldUpdateOperationsInput | string
+  requestFingerprint?: Prisma.StringFieldUpdateOperationsInput | string
+  retryExpiresAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  paidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  adminReviewReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  statusHistory?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  deliveryOtp?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  liveLocation?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  user?: Prisma.UserUpdateOneRequiredWithoutOrdersNestedInput
+  address?: Prisma.AddressUpdateOneWithoutOrdersNestedInput
+  deliveryPartner?: Prisma.DeliveryPartnerUpdateOneWithoutOrdersNestedInput
+  items?: Prisma.OrderItemUpdateManyWithoutOrderNestedInput
+  paymentAttempts?: Prisma.PaymentAttemptUpdateManyWithoutOrderNestedInput
+}
+
+export type OrderUncheckedUpdateWithoutStockReservationsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  userId?: Prisma.StringFieldUpdateOperationsInput | string
+  addressId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  shippingAddress?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  currency?: Prisma.StringFieldUpdateOperationsInput | string
+  paymentMethod?: Prisma.StringFieldUpdateOperationsInput | string
+  subtotalKobo?: Prisma.IntFieldUpdateOperationsInput | number
+  deliveryFeeKobo?: Prisma.IntFieldUpdateOperationsInput | number
+  taxKobo?: Prisma.IntFieldUpdateOperationsInput | number
+  totalKobo?: Prisma.IntFieldUpdateOperationsInput | number
+  paymentStatus?: Prisma.EnumPaymentStatusFieldUpdateOperationsInput | $Enums.PaymentStatus
+  fulfillmentStatus?: Prisma.EnumFulfillmentStatusFieldUpdateOperationsInput | $Enums.FulfillmentStatus
+  idempotencyKey?: Prisma.StringFieldUpdateOperationsInput | string
+  requestFingerprint?: Prisma.StringFieldUpdateOperationsInput | string
+  retryExpiresAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  paidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  adminReviewReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  statusHistory?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  deliveryPartnerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  deliveryOtp?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  liveLocation?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  items?: Prisma.OrderItemUncheckedUpdateManyWithoutOrderNestedInput
+  paymentAttempts?: Prisma.PaymentAttemptUncheckedUpdateManyWithoutOrderNestedInput
+}
+
+export type OrderCreateWithoutPaymentAttemptsInput = {
+  id?: string
+  shippingAddress: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  currency?: string
+  paymentMethod?: string
+  subtotalKobo: number
+  deliveryFeeKobo: number
+  taxKobo?: number
+  totalKobo: number
+  paymentStatus?: $Enums.PaymentStatus
+  fulfillmentStatus?: $Enums.FulfillmentStatus
+  idempotencyKey: string
+  requestFingerprint: string
+  retryExpiresAt: Date | string
+  paidAt?: Date | string | null
+  adminReviewReason?: string | null
+  statusHistory: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  deliveryOtp?: string | null
+  liveLocation?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  user: Prisma.UserCreateNestedOneWithoutOrdersInput
+  address?: Prisma.AddressCreateNestedOneWithoutOrdersInput
+  deliveryPartner?: Prisma.DeliveryPartnerCreateNestedOneWithoutOrdersInput
+  items?: Prisma.OrderItemCreateNestedManyWithoutOrderInput
+  stockReservations?: Prisma.StockReservationCreateNestedManyWithoutOrderInput
+}
+
+export type OrderUncheckedCreateWithoutPaymentAttemptsInput = {
+  id?: string
+  userId: string
+  addressId?: string | null
+  shippingAddress: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  currency?: string
+  paymentMethod?: string
+  subtotalKobo: number
+  deliveryFeeKobo: number
+  taxKobo?: number
+  totalKobo: number
+  paymentStatus?: $Enums.PaymentStatus
+  fulfillmentStatus?: $Enums.FulfillmentStatus
+  idempotencyKey: string
+  requestFingerprint: string
+  retryExpiresAt: Date | string
+  paidAt?: Date | string | null
+  adminReviewReason?: string | null
+  statusHistory: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  deliveryPartnerId?: string | null
+  deliveryOtp?: string | null
+  liveLocation?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  items?: Prisma.OrderItemUncheckedCreateNestedManyWithoutOrderInput
+  stockReservations?: Prisma.StockReservationUncheckedCreateNestedManyWithoutOrderInput
+}
+
+export type OrderCreateOrConnectWithoutPaymentAttemptsInput = {
+  where: Prisma.OrderWhereUniqueInput
+  create: Prisma.XOR<Prisma.OrderCreateWithoutPaymentAttemptsInput, Prisma.OrderUncheckedCreateWithoutPaymentAttemptsInput>
+}
+
+export type OrderUpsertWithoutPaymentAttemptsInput = {
+  update: Prisma.XOR<Prisma.OrderUpdateWithoutPaymentAttemptsInput, Prisma.OrderUncheckedUpdateWithoutPaymentAttemptsInput>
+  create: Prisma.XOR<Prisma.OrderCreateWithoutPaymentAttemptsInput, Prisma.OrderUncheckedCreateWithoutPaymentAttemptsInput>
+  where?: Prisma.OrderWhereInput
+}
+
+export type OrderUpdateToOneWithWhereWithoutPaymentAttemptsInput = {
+  where?: Prisma.OrderWhereInput
+  data: Prisma.XOR<Prisma.OrderUpdateWithoutPaymentAttemptsInput, Prisma.OrderUncheckedUpdateWithoutPaymentAttemptsInput>
+}
+
+export type OrderUpdateWithoutPaymentAttemptsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  shippingAddress?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  currency?: Prisma.StringFieldUpdateOperationsInput | string
+  paymentMethod?: Prisma.StringFieldUpdateOperationsInput | string
+  subtotalKobo?: Prisma.IntFieldUpdateOperationsInput | number
+  deliveryFeeKobo?: Prisma.IntFieldUpdateOperationsInput | number
+  taxKobo?: Prisma.IntFieldUpdateOperationsInput | number
+  totalKobo?: Prisma.IntFieldUpdateOperationsInput | number
+  paymentStatus?: Prisma.EnumPaymentStatusFieldUpdateOperationsInput | $Enums.PaymentStatus
+  fulfillmentStatus?: Prisma.EnumFulfillmentStatusFieldUpdateOperationsInput | $Enums.FulfillmentStatus
+  idempotencyKey?: Prisma.StringFieldUpdateOperationsInput | string
+  requestFingerprint?: Prisma.StringFieldUpdateOperationsInput | string
+  retryExpiresAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  paidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  adminReviewReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  statusHistory?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  deliveryOtp?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  liveLocation?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  user?: Prisma.UserUpdateOneRequiredWithoutOrdersNestedInput
+  address?: Prisma.AddressUpdateOneWithoutOrdersNestedInput
+  deliveryPartner?: Prisma.DeliveryPartnerUpdateOneWithoutOrdersNestedInput
+  items?: Prisma.OrderItemUpdateManyWithoutOrderNestedInput
+  stockReservations?: Prisma.StockReservationUpdateManyWithoutOrderNestedInput
+}
+
+export type OrderUncheckedUpdateWithoutPaymentAttemptsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  userId?: Prisma.StringFieldUpdateOperationsInput | string
+  addressId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  shippingAddress?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  currency?: Prisma.StringFieldUpdateOperationsInput | string
+  paymentMethod?: Prisma.StringFieldUpdateOperationsInput | string
+  subtotalKobo?: Prisma.IntFieldUpdateOperationsInput | number
+  deliveryFeeKobo?: Prisma.IntFieldUpdateOperationsInput | number
+  taxKobo?: Prisma.IntFieldUpdateOperationsInput | number
+  totalKobo?: Prisma.IntFieldUpdateOperationsInput | number
+  paymentStatus?: Prisma.EnumPaymentStatusFieldUpdateOperationsInput | $Enums.PaymentStatus
+  fulfillmentStatus?: Prisma.EnumFulfillmentStatusFieldUpdateOperationsInput | $Enums.FulfillmentStatus
+  idempotencyKey?: Prisma.StringFieldUpdateOperationsInput | string
+  requestFingerprint?: Prisma.StringFieldUpdateOperationsInput | string
+  retryExpiresAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  paidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  adminReviewReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  statusHistory?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  deliveryPartnerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  deliveryOtp?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  liveLocation?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  items?: Prisma.OrderItemUncheckedUpdateManyWithoutOrderNestedInput
+  stockReservations?: Prisma.StockReservationUncheckedUpdateManyWithoutOrderNestedInput
+}
+
+export type OrderCreateWithoutDeliveryPartnerInput = {
+  id?: string
+  shippingAddress: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  currency?: string
+  paymentMethod?: string
+  subtotalKobo: number
+  deliveryFeeKobo: number
+  taxKobo?: number
+  totalKobo: number
+  paymentStatus?: $Enums.PaymentStatus
+  fulfillmentStatus?: $Enums.FulfillmentStatus
+  idempotencyKey: string
+  requestFingerprint: string
+  retryExpiresAt: Date | string
+  paidAt?: Date | string | null
+  adminReviewReason?: string | null
+  statusHistory: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  deliveryOtp?: string | null
+  liveLocation?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  user: Prisma.UserCreateNestedOneWithoutOrdersInput
+  address?: Prisma.AddressCreateNestedOneWithoutOrdersInput
+  items?: Prisma.OrderItemCreateNestedManyWithoutOrderInput
+  stockReservations?: Prisma.StockReservationCreateNestedManyWithoutOrderInput
+  paymentAttempts?: Prisma.PaymentAttemptCreateNestedManyWithoutOrderInput
 }
 
 export type OrderUncheckedCreateWithoutDeliveryPartnerInput = {
   id?: string
   userId: string
-  items: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  addressId?: string | null
   shippingAddress: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  currency?: string
   paymentMethod?: string
-  subtotal: number
-  deliveryFee?: number | null
-  tax?: number | null
-  total: number
-  status?: string
+  subtotalKobo: number
+  deliveryFeeKobo: number
+  taxKobo?: number
+  totalKobo: number
+  paymentStatus?: $Enums.PaymentStatus
+  fulfillmentStatus?: $Enums.FulfillmentStatus
+  idempotencyKey: string
+  requestFingerprint: string
+  retryExpiresAt: Date | string
+  paidAt?: Date | string | null
+  adminReviewReason?: string | null
   statusHistory: Prisma.JsonNullValueInput | runtime.InputJsonValue
   deliveryOtp?: string | null
   liveLocation?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
-  isPaid?: boolean | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  items?: Prisma.OrderItemUncheckedCreateNestedManyWithoutOrderInput
+  stockReservations?: Prisma.StockReservationUncheckedCreateNestedManyWithoutOrderInput
+  paymentAttempts?: Prisma.PaymentAttemptUncheckedCreateNestedManyWithoutOrderInput
 }
 
 export type OrderCreateOrConnectWithoutDeliveryPartnerInput = {
@@ -858,76 +1634,212 @@ export type OrderUpdateManyWithWhereWithoutDeliveryPartnerInput = {
 
 export type OrderCreateManyUserInput = {
   id?: string
-  items: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  addressId?: string | null
   shippingAddress: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  currency?: string
   paymentMethod?: string
-  subtotal: number
-  deliveryFee?: number | null
-  tax?: number | null
-  total: number
-  status?: string
+  subtotalKobo: number
+  deliveryFeeKobo: number
+  taxKobo?: number
+  totalKobo: number
+  paymentStatus?: $Enums.PaymentStatus
+  fulfillmentStatus?: $Enums.FulfillmentStatus
+  idempotencyKey: string
+  requestFingerprint: string
+  retryExpiresAt: Date | string
+  paidAt?: Date | string | null
+  adminReviewReason?: string | null
   statusHistory: Prisma.JsonNullValueInput | runtime.InputJsonValue
   deliveryPartnerId?: string | null
   deliveryOtp?: string | null
   liveLocation?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
-  isPaid?: boolean | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
 
 export type OrderUpdateWithoutUserInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  items?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   shippingAddress?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  currency?: Prisma.StringFieldUpdateOperationsInput | string
   paymentMethod?: Prisma.StringFieldUpdateOperationsInput | string
-  subtotal?: Prisma.FloatFieldUpdateOperationsInput | number
-  deliveryFee?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
-  tax?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
-  total?: Prisma.FloatFieldUpdateOperationsInput | number
-  status?: Prisma.StringFieldUpdateOperationsInput | string
+  subtotalKobo?: Prisma.IntFieldUpdateOperationsInput | number
+  deliveryFeeKobo?: Prisma.IntFieldUpdateOperationsInput | number
+  taxKobo?: Prisma.IntFieldUpdateOperationsInput | number
+  totalKobo?: Prisma.IntFieldUpdateOperationsInput | number
+  paymentStatus?: Prisma.EnumPaymentStatusFieldUpdateOperationsInput | $Enums.PaymentStatus
+  fulfillmentStatus?: Prisma.EnumFulfillmentStatusFieldUpdateOperationsInput | $Enums.FulfillmentStatus
+  idempotencyKey?: Prisma.StringFieldUpdateOperationsInput | string
+  requestFingerprint?: Prisma.StringFieldUpdateOperationsInput | string
+  retryExpiresAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  paidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  adminReviewReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   statusHistory?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   deliveryOtp?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   liveLocation?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
-  isPaid?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  address?: Prisma.AddressUpdateOneWithoutOrdersNestedInput
   deliveryPartner?: Prisma.DeliveryPartnerUpdateOneWithoutOrdersNestedInput
+  items?: Prisma.OrderItemUpdateManyWithoutOrderNestedInput
+  stockReservations?: Prisma.StockReservationUpdateManyWithoutOrderNestedInput
+  paymentAttempts?: Prisma.PaymentAttemptUpdateManyWithoutOrderNestedInput
 }
 
 export type OrderUncheckedUpdateWithoutUserInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  items?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  addressId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   shippingAddress?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  currency?: Prisma.StringFieldUpdateOperationsInput | string
   paymentMethod?: Prisma.StringFieldUpdateOperationsInput | string
-  subtotal?: Prisma.FloatFieldUpdateOperationsInput | number
-  deliveryFee?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
-  tax?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
-  total?: Prisma.FloatFieldUpdateOperationsInput | number
-  status?: Prisma.StringFieldUpdateOperationsInput | string
+  subtotalKobo?: Prisma.IntFieldUpdateOperationsInput | number
+  deliveryFeeKobo?: Prisma.IntFieldUpdateOperationsInput | number
+  taxKobo?: Prisma.IntFieldUpdateOperationsInput | number
+  totalKobo?: Prisma.IntFieldUpdateOperationsInput | number
+  paymentStatus?: Prisma.EnumPaymentStatusFieldUpdateOperationsInput | $Enums.PaymentStatus
+  fulfillmentStatus?: Prisma.EnumFulfillmentStatusFieldUpdateOperationsInput | $Enums.FulfillmentStatus
+  idempotencyKey?: Prisma.StringFieldUpdateOperationsInput | string
+  requestFingerprint?: Prisma.StringFieldUpdateOperationsInput | string
+  retryExpiresAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  paidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  adminReviewReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   statusHistory?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   deliveryPartnerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   deliveryOtp?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   liveLocation?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
-  isPaid?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  items?: Prisma.OrderItemUncheckedUpdateManyWithoutOrderNestedInput
+  stockReservations?: Prisma.StockReservationUncheckedUpdateManyWithoutOrderNestedInput
+  paymentAttempts?: Prisma.PaymentAttemptUncheckedUpdateManyWithoutOrderNestedInput
 }
 
 export type OrderUncheckedUpdateManyWithoutUserInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  items?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  addressId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   shippingAddress?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  currency?: Prisma.StringFieldUpdateOperationsInput | string
   paymentMethod?: Prisma.StringFieldUpdateOperationsInput | string
-  subtotal?: Prisma.FloatFieldUpdateOperationsInput | number
-  deliveryFee?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
-  tax?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
-  total?: Prisma.FloatFieldUpdateOperationsInput | number
-  status?: Prisma.StringFieldUpdateOperationsInput | string
+  subtotalKobo?: Prisma.IntFieldUpdateOperationsInput | number
+  deliveryFeeKobo?: Prisma.IntFieldUpdateOperationsInput | number
+  taxKobo?: Prisma.IntFieldUpdateOperationsInput | number
+  totalKobo?: Prisma.IntFieldUpdateOperationsInput | number
+  paymentStatus?: Prisma.EnumPaymentStatusFieldUpdateOperationsInput | $Enums.PaymentStatus
+  fulfillmentStatus?: Prisma.EnumFulfillmentStatusFieldUpdateOperationsInput | $Enums.FulfillmentStatus
+  idempotencyKey?: Prisma.StringFieldUpdateOperationsInput | string
+  requestFingerprint?: Prisma.StringFieldUpdateOperationsInput | string
+  retryExpiresAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  paidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  adminReviewReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   statusHistory?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   deliveryPartnerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   deliveryOtp?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   liveLocation?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
-  isPaid?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+}
+
+export type OrderCreateManyAddressInput = {
+  id?: string
+  userId: string
+  shippingAddress: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  currency?: string
+  paymentMethod?: string
+  subtotalKobo: number
+  deliveryFeeKobo: number
+  taxKobo?: number
+  totalKobo: number
+  paymentStatus?: $Enums.PaymentStatus
+  fulfillmentStatus?: $Enums.FulfillmentStatus
+  idempotencyKey: string
+  requestFingerprint: string
+  retryExpiresAt: Date | string
+  paidAt?: Date | string | null
+  adminReviewReason?: string | null
+  statusHistory: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  deliveryPartnerId?: string | null
+  deliveryOtp?: string | null
+  liveLocation?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Date | string
+  updatedAt?: Date | string
+}
+
+export type OrderUpdateWithoutAddressInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  shippingAddress?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  currency?: Prisma.StringFieldUpdateOperationsInput | string
+  paymentMethod?: Prisma.StringFieldUpdateOperationsInput | string
+  subtotalKobo?: Prisma.IntFieldUpdateOperationsInput | number
+  deliveryFeeKobo?: Prisma.IntFieldUpdateOperationsInput | number
+  taxKobo?: Prisma.IntFieldUpdateOperationsInput | number
+  totalKobo?: Prisma.IntFieldUpdateOperationsInput | number
+  paymentStatus?: Prisma.EnumPaymentStatusFieldUpdateOperationsInput | $Enums.PaymentStatus
+  fulfillmentStatus?: Prisma.EnumFulfillmentStatusFieldUpdateOperationsInput | $Enums.FulfillmentStatus
+  idempotencyKey?: Prisma.StringFieldUpdateOperationsInput | string
+  requestFingerprint?: Prisma.StringFieldUpdateOperationsInput | string
+  retryExpiresAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  paidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  adminReviewReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  statusHistory?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  deliveryOtp?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  liveLocation?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  user?: Prisma.UserUpdateOneRequiredWithoutOrdersNestedInput
+  deliveryPartner?: Prisma.DeliveryPartnerUpdateOneWithoutOrdersNestedInput
+  items?: Prisma.OrderItemUpdateManyWithoutOrderNestedInput
+  stockReservations?: Prisma.StockReservationUpdateManyWithoutOrderNestedInput
+  paymentAttempts?: Prisma.PaymentAttemptUpdateManyWithoutOrderNestedInput
+}
+
+export type OrderUncheckedUpdateWithoutAddressInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  userId?: Prisma.StringFieldUpdateOperationsInput | string
+  shippingAddress?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  currency?: Prisma.StringFieldUpdateOperationsInput | string
+  paymentMethod?: Prisma.StringFieldUpdateOperationsInput | string
+  subtotalKobo?: Prisma.IntFieldUpdateOperationsInput | number
+  deliveryFeeKobo?: Prisma.IntFieldUpdateOperationsInput | number
+  taxKobo?: Prisma.IntFieldUpdateOperationsInput | number
+  totalKobo?: Prisma.IntFieldUpdateOperationsInput | number
+  paymentStatus?: Prisma.EnumPaymentStatusFieldUpdateOperationsInput | $Enums.PaymentStatus
+  fulfillmentStatus?: Prisma.EnumFulfillmentStatusFieldUpdateOperationsInput | $Enums.FulfillmentStatus
+  idempotencyKey?: Prisma.StringFieldUpdateOperationsInput | string
+  requestFingerprint?: Prisma.StringFieldUpdateOperationsInput | string
+  retryExpiresAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  paidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  adminReviewReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  statusHistory?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  deliveryPartnerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  deliveryOtp?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  liveLocation?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  items?: Prisma.OrderItemUncheckedUpdateManyWithoutOrderNestedInput
+  stockReservations?: Prisma.StockReservationUncheckedUpdateManyWithoutOrderNestedInput
+  paymentAttempts?: Prisma.PaymentAttemptUncheckedUpdateManyWithoutOrderNestedInput
+}
+
+export type OrderUncheckedUpdateManyWithoutAddressInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  userId?: Prisma.StringFieldUpdateOperationsInput | string
+  shippingAddress?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  currency?: Prisma.StringFieldUpdateOperationsInput | string
+  paymentMethod?: Prisma.StringFieldUpdateOperationsInput | string
+  subtotalKobo?: Prisma.IntFieldUpdateOperationsInput | number
+  deliveryFeeKobo?: Prisma.IntFieldUpdateOperationsInput | number
+  taxKobo?: Prisma.IntFieldUpdateOperationsInput | number
+  totalKobo?: Prisma.IntFieldUpdateOperationsInput | number
+  paymentStatus?: Prisma.EnumPaymentStatusFieldUpdateOperationsInput | $Enums.PaymentStatus
+  fulfillmentStatus?: Prisma.EnumFulfillmentStatusFieldUpdateOperationsInput | $Enums.FulfillmentStatus
+  idempotencyKey?: Prisma.StringFieldUpdateOperationsInput | string
+  requestFingerprint?: Prisma.StringFieldUpdateOperationsInput | string
+  retryExpiresAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  paidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  adminReviewReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  statusHistory?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  deliveryPartnerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  deliveryOtp?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  liveLocation?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -935,178 +1847,293 @@ export type OrderUncheckedUpdateManyWithoutUserInput = {
 export type OrderCreateManyDeliveryPartnerInput = {
   id?: string
   userId: string
-  items: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  addressId?: string | null
   shippingAddress: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  currency?: string
   paymentMethod?: string
-  subtotal: number
-  deliveryFee?: number | null
-  tax?: number | null
-  total: number
-  status?: string
+  subtotalKobo: number
+  deliveryFeeKobo: number
+  taxKobo?: number
+  totalKobo: number
+  paymentStatus?: $Enums.PaymentStatus
+  fulfillmentStatus?: $Enums.FulfillmentStatus
+  idempotencyKey: string
+  requestFingerprint: string
+  retryExpiresAt: Date | string
+  paidAt?: Date | string | null
+  adminReviewReason?: string | null
   statusHistory: Prisma.JsonNullValueInput | runtime.InputJsonValue
   deliveryOtp?: string | null
   liveLocation?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
-  isPaid?: boolean | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
 
 export type OrderUpdateWithoutDeliveryPartnerInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  items?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   shippingAddress?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  currency?: Prisma.StringFieldUpdateOperationsInput | string
   paymentMethod?: Prisma.StringFieldUpdateOperationsInput | string
-  subtotal?: Prisma.FloatFieldUpdateOperationsInput | number
-  deliveryFee?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
-  tax?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
-  total?: Prisma.FloatFieldUpdateOperationsInput | number
-  status?: Prisma.StringFieldUpdateOperationsInput | string
+  subtotalKobo?: Prisma.IntFieldUpdateOperationsInput | number
+  deliveryFeeKobo?: Prisma.IntFieldUpdateOperationsInput | number
+  taxKobo?: Prisma.IntFieldUpdateOperationsInput | number
+  totalKobo?: Prisma.IntFieldUpdateOperationsInput | number
+  paymentStatus?: Prisma.EnumPaymentStatusFieldUpdateOperationsInput | $Enums.PaymentStatus
+  fulfillmentStatus?: Prisma.EnumFulfillmentStatusFieldUpdateOperationsInput | $Enums.FulfillmentStatus
+  idempotencyKey?: Prisma.StringFieldUpdateOperationsInput | string
+  requestFingerprint?: Prisma.StringFieldUpdateOperationsInput | string
+  retryExpiresAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  paidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  adminReviewReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   statusHistory?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   deliveryOtp?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   liveLocation?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
-  isPaid?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   user?: Prisma.UserUpdateOneRequiredWithoutOrdersNestedInput
+  address?: Prisma.AddressUpdateOneWithoutOrdersNestedInput
+  items?: Prisma.OrderItemUpdateManyWithoutOrderNestedInput
+  stockReservations?: Prisma.StockReservationUpdateManyWithoutOrderNestedInput
+  paymentAttempts?: Prisma.PaymentAttemptUpdateManyWithoutOrderNestedInput
 }
 
 export type OrderUncheckedUpdateWithoutDeliveryPartnerInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   userId?: Prisma.StringFieldUpdateOperationsInput | string
-  items?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  addressId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   shippingAddress?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  currency?: Prisma.StringFieldUpdateOperationsInput | string
   paymentMethod?: Prisma.StringFieldUpdateOperationsInput | string
-  subtotal?: Prisma.FloatFieldUpdateOperationsInput | number
-  deliveryFee?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
-  tax?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
-  total?: Prisma.FloatFieldUpdateOperationsInput | number
-  status?: Prisma.StringFieldUpdateOperationsInput | string
+  subtotalKobo?: Prisma.IntFieldUpdateOperationsInput | number
+  deliveryFeeKobo?: Prisma.IntFieldUpdateOperationsInput | number
+  taxKobo?: Prisma.IntFieldUpdateOperationsInput | number
+  totalKobo?: Prisma.IntFieldUpdateOperationsInput | number
+  paymentStatus?: Prisma.EnumPaymentStatusFieldUpdateOperationsInput | $Enums.PaymentStatus
+  fulfillmentStatus?: Prisma.EnumFulfillmentStatusFieldUpdateOperationsInput | $Enums.FulfillmentStatus
+  idempotencyKey?: Prisma.StringFieldUpdateOperationsInput | string
+  requestFingerprint?: Prisma.StringFieldUpdateOperationsInput | string
+  retryExpiresAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  paidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  adminReviewReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   statusHistory?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   deliveryOtp?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   liveLocation?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
-  isPaid?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  items?: Prisma.OrderItemUncheckedUpdateManyWithoutOrderNestedInput
+  stockReservations?: Prisma.StockReservationUncheckedUpdateManyWithoutOrderNestedInput
+  paymentAttempts?: Prisma.PaymentAttemptUncheckedUpdateManyWithoutOrderNestedInput
 }
 
 export type OrderUncheckedUpdateManyWithoutDeliveryPartnerInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   userId?: Prisma.StringFieldUpdateOperationsInput | string
-  items?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  addressId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   shippingAddress?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  currency?: Prisma.StringFieldUpdateOperationsInput | string
   paymentMethod?: Prisma.StringFieldUpdateOperationsInput | string
-  subtotal?: Prisma.FloatFieldUpdateOperationsInput | number
-  deliveryFee?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
-  tax?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
-  total?: Prisma.FloatFieldUpdateOperationsInput | number
-  status?: Prisma.StringFieldUpdateOperationsInput | string
+  subtotalKobo?: Prisma.IntFieldUpdateOperationsInput | number
+  deliveryFeeKobo?: Prisma.IntFieldUpdateOperationsInput | number
+  taxKobo?: Prisma.IntFieldUpdateOperationsInput | number
+  totalKobo?: Prisma.IntFieldUpdateOperationsInput | number
+  paymentStatus?: Prisma.EnumPaymentStatusFieldUpdateOperationsInput | $Enums.PaymentStatus
+  fulfillmentStatus?: Prisma.EnumFulfillmentStatusFieldUpdateOperationsInput | $Enums.FulfillmentStatus
+  idempotencyKey?: Prisma.StringFieldUpdateOperationsInput | string
+  requestFingerprint?: Prisma.StringFieldUpdateOperationsInput | string
+  retryExpiresAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  paidAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  adminReviewReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   statusHistory?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   deliveryOtp?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   liveLocation?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
-  isPaid?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
 
+/**
+ * Count Type OrderCountOutputType
+ */
+
+export type OrderCountOutputType = {
+  items: number
+  stockReservations: number
+  paymentAttempts: number
+}
+
+export type OrderCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  items?: boolean | OrderCountOutputTypeCountItemsArgs
+  stockReservations?: boolean | OrderCountOutputTypeCountStockReservationsArgs
+  paymentAttempts?: boolean | OrderCountOutputTypeCountPaymentAttemptsArgs
+}
+
+/**
+ * OrderCountOutputType without action
+ */
+export type OrderCountOutputTypeDefaultArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the OrderCountOutputType
+   */
+  select?: Prisma.OrderCountOutputTypeSelect<ExtArgs> | null
+}
+
+/**
+ * OrderCountOutputType without action
+ */
+export type OrderCountOutputTypeCountItemsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.OrderItemWhereInput
+}
+
+/**
+ * OrderCountOutputType without action
+ */
+export type OrderCountOutputTypeCountStockReservationsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.StockReservationWhereInput
+}
+
+/**
+ * OrderCountOutputType without action
+ */
+export type OrderCountOutputTypeCountPaymentAttemptsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.PaymentAttemptWhereInput
+}
+
 
 export type OrderSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   userId?: boolean
-  items?: boolean
+  addressId?: boolean
   shippingAddress?: boolean
+  currency?: boolean
   paymentMethod?: boolean
-  subtotal?: boolean
-  deliveryFee?: boolean
-  tax?: boolean
-  total?: boolean
-  status?: boolean
+  subtotalKobo?: boolean
+  deliveryFeeKobo?: boolean
+  taxKobo?: boolean
+  totalKobo?: boolean
+  paymentStatus?: boolean
+  fulfillmentStatus?: boolean
+  idempotencyKey?: boolean
+  requestFingerprint?: boolean
+  retryExpiresAt?: boolean
+  paidAt?: boolean
+  adminReviewReason?: boolean
   statusHistory?: boolean
   deliveryPartnerId?: boolean
   deliveryOtp?: boolean
   liveLocation?: boolean
-  isPaid?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
+  address?: boolean | Prisma.Order$addressArgs<ExtArgs>
   deliveryPartner?: boolean | Prisma.Order$deliveryPartnerArgs<ExtArgs>
+  items?: boolean | Prisma.Order$itemsArgs<ExtArgs>
+  stockReservations?: boolean | Prisma.Order$stockReservationsArgs<ExtArgs>
+  paymentAttempts?: boolean | Prisma.Order$paymentAttemptsArgs<ExtArgs>
+  _count?: boolean | Prisma.OrderCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["order"]>
 
 export type OrderSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   userId?: boolean
-  items?: boolean
+  addressId?: boolean
   shippingAddress?: boolean
+  currency?: boolean
   paymentMethod?: boolean
-  subtotal?: boolean
-  deliveryFee?: boolean
-  tax?: boolean
-  total?: boolean
-  status?: boolean
+  subtotalKobo?: boolean
+  deliveryFeeKobo?: boolean
+  taxKobo?: boolean
+  totalKobo?: boolean
+  paymentStatus?: boolean
+  fulfillmentStatus?: boolean
+  idempotencyKey?: boolean
+  requestFingerprint?: boolean
+  retryExpiresAt?: boolean
+  paidAt?: boolean
+  adminReviewReason?: boolean
   statusHistory?: boolean
   deliveryPartnerId?: boolean
   deliveryOtp?: boolean
   liveLocation?: boolean
-  isPaid?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
+  address?: boolean | Prisma.Order$addressArgs<ExtArgs>
   deliveryPartner?: boolean | Prisma.Order$deliveryPartnerArgs<ExtArgs>
 }, ExtArgs["result"]["order"]>
 
 export type OrderSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   userId?: boolean
-  items?: boolean
+  addressId?: boolean
   shippingAddress?: boolean
+  currency?: boolean
   paymentMethod?: boolean
-  subtotal?: boolean
-  deliveryFee?: boolean
-  tax?: boolean
-  total?: boolean
-  status?: boolean
+  subtotalKobo?: boolean
+  deliveryFeeKobo?: boolean
+  taxKobo?: boolean
+  totalKobo?: boolean
+  paymentStatus?: boolean
+  fulfillmentStatus?: boolean
+  idempotencyKey?: boolean
+  requestFingerprint?: boolean
+  retryExpiresAt?: boolean
+  paidAt?: boolean
+  adminReviewReason?: boolean
   statusHistory?: boolean
   deliveryPartnerId?: boolean
   deliveryOtp?: boolean
   liveLocation?: boolean
-  isPaid?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
+  address?: boolean | Prisma.Order$addressArgs<ExtArgs>
   deliveryPartner?: boolean | Prisma.Order$deliveryPartnerArgs<ExtArgs>
 }, ExtArgs["result"]["order"]>
 
 export type OrderSelectScalar = {
   id?: boolean
   userId?: boolean
-  items?: boolean
+  addressId?: boolean
   shippingAddress?: boolean
+  currency?: boolean
   paymentMethod?: boolean
-  subtotal?: boolean
-  deliveryFee?: boolean
-  tax?: boolean
-  total?: boolean
-  status?: boolean
+  subtotalKobo?: boolean
+  deliveryFeeKobo?: boolean
+  taxKobo?: boolean
+  totalKobo?: boolean
+  paymentStatus?: boolean
+  fulfillmentStatus?: boolean
+  idempotencyKey?: boolean
+  requestFingerprint?: boolean
+  retryExpiresAt?: boolean
+  paidAt?: boolean
+  adminReviewReason?: boolean
   statusHistory?: boolean
   deliveryPartnerId?: boolean
   deliveryOtp?: boolean
   liveLocation?: boolean
-  isPaid?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type OrderOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "userId" | "items" | "shippingAddress" | "paymentMethod" | "subtotal" | "deliveryFee" | "tax" | "total" | "status" | "statusHistory" | "deliveryPartnerId" | "deliveryOtp" | "liveLocation" | "isPaid" | "createdAt" | "updatedAt", ExtArgs["result"]["order"]>
+export type OrderOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "userId" | "addressId" | "shippingAddress" | "currency" | "paymentMethod" | "subtotalKobo" | "deliveryFeeKobo" | "taxKobo" | "totalKobo" | "paymentStatus" | "fulfillmentStatus" | "idempotencyKey" | "requestFingerprint" | "retryExpiresAt" | "paidAt" | "adminReviewReason" | "statusHistory" | "deliveryPartnerId" | "deliveryOtp" | "liveLocation" | "createdAt" | "updatedAt", ExtArgs["result"]["order"]>
 export type OrderInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
+  address?: boolean | Prisma.Order$addressArgs<ExtArgs>
   deliveryPartner?: boolean | Prisma.Order$deliveryPartnerArgs<ExtArgs>
+  items?: boolean | Prisma.Order$itemsArgs<ExtArgs>
+  stockReservations?: boolean | Prisma.Order$stockReservationsArgs<ExtArgs>
+  paymentAttempts?: boolean | Prisma.Order$paymentAttemptsArgs<ExtArgs>
+  _count?: boolean | Prisma.OrderCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type OrderIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
+  address?: boolean | Prisma.Order$addressArgs<ExtArgs>
   deliveryPartner?: boolean | Prisma.Order$deliveryPartnerArgs<ExtArgs>
 }
 export type OrderIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
+  address?: boolean | Prisma.Order$addressArgs<ExtArgs>
   deliveryPartner?: boolean | Prisma.Order$deliveryPartnerArgs<ExtArgs>
 }
 
@@ -1114,24 +2141,34 @@ export type $OrderPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   name: "Order"
   objects: {
     user: Prisma.$UserPayload<ExtArgs>
+    address: Prisma.$AddressPayload<ExtArgs> | null
     deliveryPartner: Prisma.$DeliveryPartnerPayload<ExtArgs> | null
+    items: Prisma.$OrderItemPayload<ExtArgs>[]
+    stockReservations: Prisma.$StockReservationPayload<ExtArgs>[]
+    paymentAttempts: Prisma.$PaymentAttemptPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
     userId: string
-    items: runtime.JsonValue
+    addressId: string | null
     shippingAddress: runtime.JsonValue
+    currency: string
     paymentMethod: string
-    subtotal: number
-    deliveryFee: number | null
-    tax: number | null
-    total: number
-    status: string
+    subtotalKobo: number
+    deliveryFeeKobo: number
+    taxKobo: number
+    totalKobo: number
+    paymentStatus: $Enums.PaymentStatus
+    fulfillmentStatus: $Enums.FulfillmentStatus
+    idempotencyKey: string
+    requestFingerprint: string
+    retryExpiresAt: Date
+    paidAt: Date | null
+    adminReviewReason: string | null
     statusHistory: runtime.JsonValue
     deliveryPartnerId: string | null
     deliveryOtp: string | null
     liveLocation: runtime.JsonValue | null
-    isPaid: boolean | null
     createdAt: Date
     updatedAt: Date
   }, ExtArgs["result"]["order"]>
@@ -1529,7 +2566,11 @@ readonly fields: OrderFieldRefs;
 export interface Prisma__OrderClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
   user<T extends Prisma.UserDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.UserDefaultArgs<ExtArgs>>): Prisma.Prisma__UserClient<runtime.Types.Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+  address<T extends Prisma.Order$addressArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Order$addressArgs<ExtArgs>>): Prisma.Prisma__AddressClient<runtime.Types.Result.GetResult<Prisma.$AddressPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   deliveryPartner<T extends Prisma.Order$deliveryPartnerArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Order$deliveryPartnerArgs<ExtArgs>>): Prisma.Prisma__DeliveryPartnerClient<runtime.Types.Result.GetResult<Prisma.$DeliveryPartnerPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+  items<T extends Prisma.Order$itemsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Order$itemsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$OrderItemPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  stockReservations<T extends Prisma.Order$stockReservationsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Order$stockReservationsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$StockReservationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  paymentAttempts<T extends Prisma.Order$paymentAttemptsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Order$paymentAttemptsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PaymentAttemptPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1561,19 +2602,25 @@ export interface Prisma__OrderClient<T, Null = never, ExtArgs extends runtime.Ty
 export interface OrderFieldRefs {
   readonly id: Prisma.FieldRef<"Order", 'String'>
   readonly userId: Prisma.FieldRef<"Order", 'String'>
-  readonly items: Prisma.FieldRef<"Order", 'Json'>
+  readonly addressId: Prisma.FieldRef<"Order", 'String'>
   readonly shippingAddress: Prisma.FieldRef<"Order", 'Json'>
+  readonly currency: Prisma.FieldRef<"Order", 'String'>
   readonly paymentMethod: Prisma.FieldRef<"Order", 'String'>
-  readonly subtotal: Prisma.FieldRef<"Order", 'Float'>
-  readonly deliveryFee: Prisma.FieldRef<"Order", 'Float'>
-  readonly tax: Prisma.FieldRef<"Order", 'Float'>
-  readonly total: Prisma.FieldRef<"Order", 'Float'>
-  readonly status: Prisma.FieldRef<"Order", 'String'>
+  readonly subtotalKobo: Prisma.FieldRef<"Order", 'Int'>
+  readonly deliveryFeeKobo: Prisma.FieldRef<"Order", 'Int'>
+  readonly taxKobo: Prisma.FieldRef<"Order", 'Int'>
+  readonly totalKobo: Prisma.FieldRef<"Order", 'Int'>
+  readonly paymentStatus: Prisma.FieldRef<"Order", 'PaymentStatus'>
+  readonly fulfillmentStatus: Prisma.FieldRef<"Order", 'FulfillmentStatus'>
+  readonly idempotencyKey: Prisma.FieldRef<"Order", 'String'>
+  readonly requestFingerprint: Prisma.FieldRef<"Order", 'String'>
+  readonly retryExpiresAt: Prisma.FieldRef<"Order", 'DateTime'>
+  readonly paidAt: Prisma.FieldRef<"Order", 'DateTime'>
+  readonly adminReviewReason: Prisma.FieldRef<"Order", 'String'>
   readonly statusHistory: Prisma.FieldRef<"Order", 'Json'>
   readonly deliveryPartnerId: Prisma.FieldRef<"Order", 'String'>
   readonly deliveryOtp: Prisma.FieldRef<"Order", 'String'>
   readonly liveLocation: Prisma.FieldRef<"Order", 'Json'>
-  readonly isPaid: Prisma.FieldRef<"Order", 'Boolean'>
   readonly createdAt: Prisma.FieldRef<"Order", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"Order", 'DateTime'>
 }
@@ -1977,6 +3024,25 @@ export type OrderDeleteManyArgs<ExtArgs extends runtime.Types.Extensions.Interna
 }
 
 /**
+ * Order.address
+ */
+export type Order$addressArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Address
+   */
+  select?: Prisma.AddressSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the Address
+   */
+  omit?: Prisma.AddressOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.AddressInclude<ExtArgs> | null
+  where?: Prisma.AddressWhereInput
+}
+
+/**
  * Order.deliveryPartner
  */
 export type Order$deliveryPartnerArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1993,6 +3059,78 @@ export type Order$deliveryPartnerArgs<ExtArgs extends runtime.Types.Extensions.I
    */
   include?: Prisma.DeliveryPartnerInclude<ExtArgs> | null
   where?: Prisma.DeliveryPartnerWhereInput
+}
+
+/**
+ * Order.items
+ */
+export type Order$itemsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the OrderItem
+   */
+  select?: Prisma.OrderItemSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the OrderItem
+   */
+  omit?: Prisma.OrderItemOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.OrderItemInclude<ExtArgs> | null
+  where?: Prisma.OrderItemWhereInput
+  orderBy?: Prisma.OrderItemOrderByWithRelationInput | Prisma.OrderItemOrderByWithRelationInput[]
+  cursor?: Prisma.OrderItemWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.OrderItemScalarFieldEnum | Prisma.OrderItemScalarFieldEnum[]
+}
+
+/**
+ * Order.stockReservations
+ */
+export type Order$stockReservationsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the StockReservation
+   */
+  select?: Prisma.StockReservationSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the StockReservation
+   */
+  omit?: Prisma.StockReservationOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.StockReservationInclude<ExtArgs> | null
+  where?: Prisma.StockReservationWhereInput
+  orderBy?: Prisma.StockReservationOrderByWithRelationInput | Prisma.StockReservationOrderByWithRelationInput[]
+  cursor?: Prisma.StockReservationWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.StockReservationScalarFieldEnum | Prisma.StockReservationScalarFieldEnum[]
+}
+
+/**
+ * Order.paymentAttempts
+ */
+export type Order$paymentAttemptsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the PaymentAttempt
+   */
+  select?: Prisma.PaymentAttemptSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the PaymentAttempt
+   */
+  omit?: Prisma.PaymentAttemptOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.PaymentAttemptInclude<ExtArgs> | null
+  where?: Prisma.PaymentAttemptWhereInput
+  orderBy?: Prisma.PaymentAttemptOrderByWithRelationInput | Prisma.PaymentAttemptOrderByWithRelationInput[]
+  cursor?: Prisma.PaymentAttemptWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.PaymentAttemptScalarFieldEnum | Prisma.PaymentAttemptScalarFieldEnum[]
 }
 
 /**

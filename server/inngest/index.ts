@@ -1,7 +1,8 @@
 import { cron, Inngest } from "inngest";
 import { prisma } from "../config/prisma.js";
+import { FulfillmentStatus } from "../generated/prisma/client.js";
 import sendEmail from "../config/nodemailer.js";
-import { timeStamp } from "node:console";
+import { verifyAndConfirmPaystackEvent } from "../services/paymentConfirmationService.js";
 
 const LOW_STOCK_THRESHOLD = 6;
 
@@ -195,12 +196,12 @@ const autoAssignRider = inngest.createFunction({
 
         if(!order) return { skipped: true, reason: "Order not Found"};
         if(!order.deliveryPartnerId) return { skipped: true, reason: "Order already assigned"};
-        if(["Cancelled", "Delivered"].includes(order.status as string)) return { skipped: true, reason: `order is ${order.status}`};
+        if(order.fulfillmentStatus === FulfillmentStatus.CANCELLED || order.fulfillmentStatus === FulfillmentStatus.DELIVERED) return { skipped: true, reason: `order is ${order.fulfillmentStatus}`};
 
 
         // Find active and Free Rider not assigned ones
         const busyOrders = await prisma.order.findMany({where: {
-            status: {in: ["Assigned", "Packed", "Out For Delivery"]},
+            fulfillmentStatus: {in: [FulfillmentStatus.ASSIGNED, FulfillmentStatus.PACKED, FulfillmentStatus.OUT_FOR_DELIVERY]},
             deliveryPartnerId: {not: null}
         },
         select: {deliveryPartnerId: true}
@@ -224,9 +225,10 @@ const autoAssignRider = inngest.createFunction({
 
      const history = (Array.isArray(order.statusHistory) ? order.statusHistory : []) as any [];
      history.push({
-        status: "Assigned",
-        note: `Auto Assigned to ${availableRider}`,
-        timeStamp: new Date(),
+        paymentStatus: order.paymentStatus,
+        fulfillmentStatus: FulfillmentStatus.ASSIGNED,
+        note: `Auto Assigned to ${availableRider.name}`,
+        timestamp: new Date().toISOString(),
      })
 
      await prisma.order.update({
@@ -234,7 +236,7 @@ const autoAssignRider = inngest.createFunction({
         data: {
             deliveryPartnerId: availableRider.id,
             deliveryOtp: otp,
-            status: "Assigned",
+            fulfillmentStatus: FulfillmentStatus.ASSIGNED,
             statusHistory: history,
         }
      })
@@ -252,4 +254,21 @@ const autoAssignRider = inngest.createFunction({
 
 
 
-export const functions = [lowStockAlert, sendMonthlyOffers];
+const processPaystackEvent = inngest.createFunction(
+  {
+    id: "process-paystack-event",
+    name: "Process Paystack Payment Event",
+    triggers: [{ event: "payment/paystack.received" }],
+  },
+  async ({ event, step }) => {
+    const paymentEventId = String(event.data?.paymentEventId ?? "");
+    if (!paymentEventId) {
+      return { outcome: "IGNORED", reason: "Missing paymentEventId" };
+    }
+    return step.run("verify-and-confirm-paystack-event", async () => {
+      return verifyAndConfirmPaystackEvent(paymentEventId);
+    });
+  },
+);
+
+export const functions = [lowStockAlert, sendMonthlyOffers, processPaystackEvent];

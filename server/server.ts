@@ -9,6 +9,9 @@ import productRouter from "./routes/productRoutes.js";
 import uploadRouter, { UPLOADS_DIR } from "./routes/uploadRoutes.js";
 import orderRouter from "./routes/orderRoutes.js";
 import courierRouter from "./routes/courierRoutes.js";
+import checkoutRouter from "./routes/checkoutRoutes.js";
+import paymentWebhookRouter from "./routes/paymentWebhookRoutes.js";
+import deliverySettingsRouter from "./routes/deliverySettingsRoutes.js";
 import { serve } from "inngest/express";
 import { inngest, functions } from "./inngest/index.js"
 
@@ -16,6 +19,12 @@ export const app = express();
 
 // Middleware
 app.use(cors())
+// Paystack webhook MUST receive raw JSON bytes before express.json() (AD-6)
+app.use(
+  "/api/payments/paystack/webhook",
+  express.raw({ type: "application/json", limit: "1mb" }),
+  paymentWebhookRouter,
+);
 app.use(express.json());
 app.use(
   "/uploads",
@@ -38,6 +47,8 @@ app.use('/api/categories', categoryRouter)
 app.use('/api/products', productRouter)
 app.use('/api/upload', uploadRouter)
 app.use('/api/orders', orderRouter)
+app.use('/api/checkout', checkoutRouter)
+app.use('/api/delivery-settings', deliverySettingsRouter)
 app.use('/api/admin/couriers', courierRouter)
 app.use("/api/inngest", serve({ client: inngest, functions }));
 

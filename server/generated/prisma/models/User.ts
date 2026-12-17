@@ -210,6 +210,7 @@ export type UserWhereInput = {
   addressCreations?: Prisma.AddressCreationListRelationFilter
   orders?: Prisma.OrderListRelationFilter
   stockAdjustments?: Prisma.StockAdjustmentListRelationFilter
+  updatedDeliverySettings?: Prisma.DeliverySettingsListRelationFilter
 }
 
 export type UserOrderByWithRelationInput = {
@@ -225,6 +226,7 @@ export type UserOrderByWithRelationInput = {
   addressCreations?: Prisma.AddressCreationOrderByRelationAggregateInput
   orders?: Prisma.OrderOrderByRelationAggregateInput
   stockAdjustments?: Prisma.StockAdjustmentOrderByRelationAggregateInput
+  updatedDeliverySettings?: Prisma.DeliverySettingsOrderByRelationAggregateInput
 }
 
 export type UserWhereUniqueInput = Prisma.AtLeast<{
@@ -243,6 +245,7 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   addressCreations?: Prisma.AddressCreationListRelationFilter
   orders?: Prisma.OrderListRelationFilter
   stockAdjustments?: Prisma.StockAdjustmentListRelationFilter
+  updatedDeliverySettings?: Prisma.DeliverySettingsListRelationFilter
 }, "id" | "email">
 
 export type UserOrderByWithAggregationInput = {
@@ -286,6 +289,7 @@ export type UserCreateInput = {
   addressCreations?: Prisma.AddressCreationCreateNestedManyWithoutUserInput
   orders?: Prisma.OrderCreateNestedManyWithoutUserInput
   stockAdjustments?: Prisma.StockAdjustmentCreateNestedManyWithoutAdminUserInput
+  updatedDeliverySettings?: Prisma.DeliverySettingsCreateNestedManyWithoutUpdatedByUserInput
 }
 
 export type UserUncheckedCreateInput = {
@@ -301,6 +305,7 @@ export type UserUncheckedCreateInput = {
   addressCreations?: Prisma.AddressCreationUncheckedCreateNestedManyWithoutUserInput
   orders?: Prisma.OrderUncheckedCreateNestedManyWithoutUserInput
   stockAdjustments?: Prisma.StockAdjustmentUncheckedCreateNestedManyWithoutAdminUserInput
+  updatedDeliverySettings?: Prisma.DeliverySettingsUncheckedCreateNestedManyWithoutUpdatedByUserInput
 }
 
 export type UserUpdateInput = {
@@ -316,6 +321,7 @@ export type UserUpdateInput = {
   addressCreations?: Prisma.AddressCreationUpdateManyWithoutUserNestedInput
   orders?: Prisma.OrderUpdateManyWithoutUserNestedInput
   stockAdjustments?: Prisma.StockAdjustmentUpdateManyWithoutAdminUserNestedInput
+  updatedDeliverySettings?: Prisma.DeliverySettingsUpdateManyWithoutUpdatedByUserNestedInput
 }
 
 export type UserUncheckedUpdateInput = {
@@ -331,6 +337,7 @@ export type UserUncheckedUpdateInput = {
   addressCreations?: Prisma.AddressCreationUncheckedUpdateManyWithoutUserNestedInput
   orders?: Prisma.OrderUncheckedUpdateManyWithoutUserNestedInput
   stockAdjustments?: Prisma.StockAdjustmentUncheckedUpdateManyWithoutAdminUserNestedInput
+  updatedDeliverySettings?: Prisma.DeliverySettingsUncheckedUpdateManyWithoutUpdatedByUserNestedInput
 }
 
 export type UserCreateManyInput = {
@@ -404,6 +411,11 @@ export type UserScalarRelationFilter = {
   isNot?: Prisma.UserWhereInput
 }
 
+export type UserNullableScalarRelationFilter = {
+  is?: Prisma.UserWhereInput | null
+  isNot?: Prisma.UserWhereInput | null
+}
+
 export type StringFieldUpdateOperationsInput = {
   set?: string
 }
@@ -472,6 +484,22 @@ export type UserUpdateOneRequiredWithoutOrdersNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutOrdersInput, Prisma.UserUpdateWithoutOrdersInput>, Prisma.UserUncheckedUpdateWithoutOrdersInput>
 }
 
+export type UserCreateNestedOneWithoutUpdatedDeliverySettingsInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutUpdatedDeliverySettingsInput, Prisma.UserUncheckedCreateWithoutUpdatedDeliverySettingsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutUpdatedDeliverySettingsInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneWithoutUpdatedDeliverySettingsNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutUpdatedDeliverySettingsInput, Prisma.UserUncheckedCreateWithoutUpdatedDeliverySettingsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutUpdatedDeliverySettingsInput
+  upsert?: Prisma.UserUpsertWithoutUpdatedDeliverySettingsInput
+  disconnect?: Prisma.UserWhereInput | boolean
+  delete?: Prisma.UserWhereInput | boolean
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutUpdatedDeliverySettingsInput, Prisma.UserUpdateWithoutUpdatedDeliverySettingsInput>, Prisma.UserUncheckedUpdateWithoutUpdatedDeliverySettingsInput>
+}
+
 export type UserCreateWithoutAddressesInput = {
   id?: string
   name: string
@@ -484,6 +512,7 @@ export type UserCreateWithoutAddressesInput = {
   addressCreations?: Prisma.AddressCreationCreateNestedManyWithoutUserInput
   orders?: Prisma.OrderCreateNestedManyWithoutUserInput
   stockAdjustments?: Prisma.StockAdjustmentCreateNestedManyWithoutAdminUserInput
+  updatedDeliverySettings?: Prisma.DeliverySettingsCreateNestedManyWithoutUpdatedByUserInput
 }
 
 export type UserUncheckedCreateWithoutAddressesInput = {
@@ -498,6 +527,7 @@ export type UserUncheckedCreateWithoutAddressesInput = {
   addressCreations?: Prisma.AddressCreationUncheckedCreateNestedManyWithoutUserInput
   orders?: Prisma.OrderUncheckedCreateNestedManyWithoutUserInput
   stockAdjustments?: Prisma.StockAdjustmentUncheckedCreateNestedManyWithoutAdminUserInput
+  updatedDeliverySettings?: Prisma.DeliverySettingsUncheckedCreateNestedManyWithoutUpdatedByUserInput
 }
 
 export type UserCreateOrConnectWithoutAddressesInput = {
@@ -528,6 +558,7 @@ export type UserUpdateWithoutAddressesInput = {
   addressCreations?: Prisma.AddressCreationUpdateManyWithoutUserNestedInput
   orders?: Prisma.OrderUpdateManyWithoutUserNestedInput
   stockAdjustments?: Prisma.StockAdjustmentUpdateManyWithoutAdminUserNestedInput
+  updatedDeliverySettings?: Prisma.DeliverySettingsUpdateManyWithoutUpdatedByUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutAddressesInput = {
@@ -542,6 +573,7 @@ export type UserUncheckedUpdateWithoutAddressesInput = {
   addressCreations?: Prisma.AddressCreationUncheckedUpdateManyWithoutUserNestedInput
   orders?: Prisma.OrderUncheckedUpdateManyWithoutUserNestedInput
   stockAdjustments?: Prisma.StockAdjustmentUncheckedUpdateManyWithoutAdminUserNestedInput
+  updatedDeliverySettings?: Prisma.DeliverySettingsUncheckedUpdateManyWithoutUpdatedByUserNestedInput
 }
 
 export type UserCreateWithoutAddressCreationsInput = {
@@ -556,6 +588,7 @@ export type UserCreateWithoutAddressCreationsInput = {
   addresses?: Prisma.AddressCreateNestedManyWithoutUserInput
   orders?: Prisma.OrderCreateNestedManyWithoutUserInput
   stockAdjustments?: Prisma.StockAdjustmentCreateNestedManyWithoutAdminUserInput
+  updatedDeliverySettings?: Prisma.DeliverySettingsCreateNestedManyWithoutUpdatedByUserInput
 }
 
 export type UserUncheckedCreateWithoutAddressCreationsInput = {
@@ -570,6 +603,7 @@ export type UserUncheckedCreateWithoutAddressCreationsInput = {
   addresses?: Prisma.AddressUncheckedCreateNestedManyWithoutUserInput
   orders?: Prisma.OrderUncheckedCreateNestedManyWithoutUserInput
   stockAdjustments?: Prisma.StockAdjustmentUncheckedCreateNestedManyWithoutAdminUserInput
+  updatedDeliverySettings?: Prisma.DeliverySettingsUncheckedCreateNestedManyWithoutUpdatedByUserInput
 }
 
 export type UserCreateOrConnectWithoutAddressCreationsInput = {
@@ -600,6 +634,7 @@ export type UserUpdateWithoutAddressCreationsInput = {
   addresses?: Prisma.AddressUpdateManyWithoutUserNestedInput
   orders?: Prisma.OrderUpdateManyWithoutUserNestedInput
   stockAdjustments?: Prisma.StockAdjustmentUpdateManyWithoutAdminUserNestedInput
+  updatedDeliverySettings?: Prisma.DeliverySettingsUpdateManyWithoutUpdatedByUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutAddressCreationsInput = {
@@ -614,6 +649,7 @@ export type UserUncheckedUpdateWithoutAddressCreationsInput = {
   addresses?: Prisma.AddressUncheckedUpdateManyWithoutUserNestedInput
   orders?: Prisma.OrderUncheckedUpdateManyWithoutUserNestedInput
   stockAdjustments?: Prisma.StockAdjustmentUncheckedUpdateManyWithoutAdminUserNestedInput
+  updatedDeliverySettings?: Prisma.DeliverySettingsUncheckedUpdateManyWithoutUpdatedByUserNestedInput
 }
 
 export type UserCreateWithoutStockAdjustmentsInput = {
@@ -628,6 +664,7 @@ export type UserCreateWithoutStockAdjustmentsInput = {
   addresses?: Prisma.AddressCreateNestedManyWithoutUserInput
   addressCreations?: Prisma.AddressCreationCreateNestedManyWithoutUserInput
   orders?: Prisma.OrderCreateNestedManyWithoutUserInput
+  updatedDeliverySettings?: Prisma.DeliverySettingsCreateNestedManyWithoutUpdatedByUserInput
 }
 
 export type UserUncheckedCreateWithoutStockAdjustmentsInput = {
@@ -642,6 +679,7 @@ export type UserUncheckedCreateWithoutStockAdjustmentsInput = {
   addresses?: Prisma.AddressUncheckedCreateNestedManyWithoutUserInput
   addressCreations?: Prisma.AddressCreationUncheckedCreateNestedManyWithoutUserInput
   orders?: Prisma.OrderUncheckedCreateNestedManyWithoutUserInput
+  updatedDeliverySettings?: Prisma.DeliverySettingsUncheckedCreateNestedManyWithoutUpdatedByUserInput
 }
 
 export type UserCreateOrConnectWithoutStockAdjustmentsInput = {
@@ -672,6 +710,7 @@ export type UserUpdateWithoutStockAdjustmentsInput = {
   addresses?: Prisma.AddressUpdateManyWithoutUserNestedInput
   addressCreations?: Prisma.AddressCreationUpdateManyWithoutUserNestedInput
   orders?: Prisma.OrderUpdateManyWithoutUserNestedInput
+  updatedDeliverySettings?: Prisma.DeliverySettingsUpdateManyWithoutUpdatedByUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutStockAdjustmentsInput = {
@@ -686,6 +725,7 @@ export type UserUncheckedUpdateWithoutStockAdjustmentsInput = {
   addresses?: Prisma.AddressUncheckedUpdateManyWithoutUserNestedInput
   addressCreations?: Prisma.AddressCreationUncheckedUpdateManyWithoutUserNestedInput
   orders?: Prisma.OrderUncheckedUpdateManyWithoutUserNestedInput
+  updatedDeliverySettings?: Prisma.DeliverySettingsUncheckedUpdateManyWithoutUpdatedByUserNestedInput
 }
 
 export type UserCreateWithoutOrdersInput = {
@@ -700,6 +740,7 @@ export type UserCreateWithoutOrdersInput = {
   addresses?: Prisma.AddressCreateNestedManyWithoutUserInput
   addressCreations?: Prisma.AddressCreationCreateNestedManyWithoutUserInput
   stockAdjustments?: Prisma.StockAdjustmentCreateNestedManyWithoutAdminUserInput
+  updatedDeliverySettings?: Prisma.DeliverySettingsCreateNestedManyWithoutUpdatedByUserInput
 }
 
 export type UserUncheckedCreateWithoutOrdersInput = {
@@ -714,6 +755,7 @@ export type UserUncheckedCreateWithoutOrdersInput = {
   addresses?: Prisma.AddressUncheckedCreateNestedManyWithoutUserInput
   addressCreations?: Prisma.AddressCreationUncheckedCreateNestedManyWithoutUserInput
   stockAdjustments?: Prisma.StockAdjustmentUncheckedCreateNestedManyWithoutAdminUserInput
+  updatedDeliverySettings?: Prisma.DeliverySettingsUncheckedCreateNestedManyWithoutUpdatedByUserInput
 }
 
 export type UserCreateOrConnectWithoutOrdersInput = {
@@ -744,6 +786,7 @@ export type UserUpdateWithoutOrdersInput = {
   addresses?: Prisma.AddressUpdateManyWithoutUserNestedInput
   addressCreations?: Prisma.AddressCreationUpdateManyWithoutUserNestedInput
   stockAdjustments?: Prisma.StockAdjustmentUpdateManyWithoutAdminUserNestedInput
+  updatedDeliverySettings?: Prisma.DeliverySettingsUpdateManyWithoutUpdatedByUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutOrdersInput = {
@@ -758,6 +801,83 @@ export type UserUncheckedUpdateWithoutOrdersInput = {
   addresses?: Prisma.AddressUncheckedUpdateManyWithoutUserNestedInput
   addressCreations?: Prisma.AddressCreationUncheckedUpdateManyWithoutUserNestedInput
   stockAdjustments?: Prisma.StockAdjustmentUncheckedUpdateManyWithoutAdminUserNestedInput
+  updatedDeliverySettings?: Prisma.DeliverySettingsUncheckedUpdateManyWithoutUpdatedByUserNestedInput
+}
+
+export type UserCreateWithoutUpdatedDeliverySettingsInput = {
+  id?: string
+  name: string
+  email: string
+  password: string
+  phone?: string | null
+  avatar?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  addresses?: Prisma.AddressCreateNestedManyWithoutUserInput
+  addressCreations?: Prisma.AddressCreationCreateNestedManyWithoutUserInput
+  orders?: Prisma.OrderCreateNestedManyWithoutUserInput
+  stockAdjustments?: Prisma.StockAdjustmentCreateNestedManyWithoutAdminUserInput
+}
+
+export type UserUncheckedCreateWithoutUpdatedDeliverySettingsInput = {
+  id?: string
+  name: string
+  email: string
+  password: string
+  phone?: string | null
+  avatar?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  addresses?: Prisma.AddressUncheckedCreateNestedManyWithoutUserInput
+  addressCreations?: Prisma.AddressCreationUncheckedCreateNestedManyWithoutUserInput
+  orders?: Prisma.OrderUncheckedCreateNestedManyWithoutUserInput
+  stockAdjustments?: Prisma.StockAdjustmentUncheckedCreateNestedManyWithoutAdminUserInput
+}
+
+export type UserCreateOrConnectWithoutUpdatedDeliverySettingsInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutUpdatedDeliverySettingsInput, Prisma.UserUncheckedCreateWithoutUpdatedDeliverySettingsInput>
+}
+
+export type UserUpsertWithoutUpdatedDeliverySettingsInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutUpdatedDeliverySettingsInput, Prisma.UserUncheckedUpdateWithoutUpdatedDeliverySettingsInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutUpdatedDeliverySettingsInput, Prisma.UserUncheckedCreateWithoutUpdatedDeliverySettingsInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutUpdatedDeliverySettingsInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutUpdatedDeliverySettingsInput, Prisma.UserUncheckedUpdateWithoutUpdatedDeliverySettingsInput>
+}
+
+export type UserUpdateWithoutUpdatedDeliverySettingsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  password?: Prisma.StringFieldUpdateOperationsInput | string
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  avatar?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  addresses?: Prisma.AddressUpdateManyWithoutUserNestedInput
+  addressCreations?: Prisma.AddressCreationUpdateManyWithoutUserNestedInput
+  orders?: Prisma.OrderUpdateManyWithoutUserNestedInput
+  stockAdjustments?: Prisma.StockAdjustmentUpdateManyWithoutAdminUserNestedInput
+}
+
+export type UserUncheckedUpdateWithoutUpdatedDeliverySettingsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  password?: Prisma.StringFieldUpdateOperationsInput | string
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  avatar?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  addresses?: Prisma.AddressUncheckedUpdateManyWithoutUserNestedInput
+  addressCreations?: Prisma.AddressCreationUncheckedUpdateManyWithoutUserNestedInput
+  orders?: Prisma.OrderUncheckedUpdateManyWithoutUserNestedInput
+  stockAdjustments?: Prisma.StockAdjustmentUncheckedUpdateManyWithoutAdminUserNestedInput
 }
 
 
@@ -770,6 +890,7 @@ export type UserCountOutputType = {
   addressCreations: number
   orders: number
   stockAdjustments: number
+  updatedDeliverySettings: number
 }
 
 export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -777,6 +898,7 @@ export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.I
   addressCreations?: boolean | UserCountOutputTypeCountAddressCreationsArgs
   orders?: boolean | UserCountOutputTypeCountOrdersArgs
   stockAdjustments?: boolean | UserCountOutputTypeCountStockAdjustmentsArgs
+  updatedDeliverySettings?: boolean | UserCountOutputTypeCountUpdatedDeliverySettingsArgs
 }
 
 /**
@@ -817,6 +939,13 @@ export type UserCountOutputTypeCountStockAdjustmentsArgs<ExtArgs extends runtime
   where?: Prisma.StockAdjustmentWhereInput
 }
 
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountUpdatedDeliverySettingsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.DeliverySettingsWhereInput
+}
+
 
 export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -831,6 +960,7 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   addressCreations?: boolean | Prisma.User$addressCreationsArgs<ExtArgs>
   orders?: boolean | Prisma.User$ordersArgs<ExtArgs>
   stockAdjustments?: boolean | Prisma.User$stockAdjustmentsArgs<ExtArgs>
+  updatedDeliverySettings?: boolean | Prisma.User$updatedDeliverySettingsArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["user"]>
 
@@ -873,6 +1003,7 @@ export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   addressCreations?: boolean | Prisma.User$addressCreationsArgs<ExtArgs>
   orders?: boolean | Prisma.User$ordersArgs<ExtArgs>
   stockAdjustments?: boolean | Prisma.User$stockAdjustmentsArgs<ExtArgs>
+  updatedDeliverySettings?: boolean | Prisma.User$updatedDeliverySettingsArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type UserIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
@@ -885,6 +1016,7 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     addressCreations: Prisma.$AddressCreationPayload<ExtArgs>[]
     orders: Prisma.$OrderPayload<ExtArgs>[]
     stockAdjustments: Prisma.$StockAdjustmentPayload<ExtArgs>[]
+    updatedDeliverySettings: Prisma.$DeliverySettingsPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -1293,6 +1425,7 @@ export interface Prisma__UserClient<T, Null = never, ExtArgs extends runtime.Typ
   addressCreations<T extends Prisma.User$addressCreationsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$addressCreationsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$AddressCreationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   orders<T extends Prisma.User$ordersArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$ordersArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$OrderPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   stockAdjustments<T extends Prisma.User$stockAdjustmentsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$stockAdjustmentsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$StockAdjustmentPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  updatedDeliverySettings<T extends Prisma.User$updatedDeliverySettingsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$updatedDeliverySettingsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$DeliverySettingsPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1816,6 +1949,30 @@ export type User$stockAdjustmentsArgs<ExtArgs extends runtime.Types.Extensions.I
   take?: number
   skip?: number
   distinct?: Prisma.StockAdjustmentScalarFieldEnum | Prisma.StockAdjustmentScalarFieldEnum[]
+}
+
+/**
+ * User.updatedDeliverySettings
+ */
+export type User$updatedDeliverySettingsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the DeliverySettings
+   */
+  select?: Prisma.DeliverySettingsSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the DeliverySettings
+   */
+  omit?: Prisma.DeliverySettingsOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.DeliverySettingsInclude<ExtArgs> | null
+  where?: Prisma.DeliverySettingsWhereInput
+  orderBy?: Prisma.DeliverySettingsOrderByWithRelationInput | Prisma.DeliverySettingsOrderByWithRelationInput[]
+  cursor?: Prisma.DeliverySettingsWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.DeliverySettingsScalarFieldEnum | Prisma.DeliverySettingsScalarFieldEnum[]
 }
 
 /**
