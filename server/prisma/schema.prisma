@@ -16,8 +16,9 @@ model User {
   avatar    String?   @default("")
   addresses Address[]
   addressCreations AddressCreation[]
-  orders    Order[]
-  createdAt DateTime  @default(now())
+  orders           Order[]
+  stockAdjustments StockAdjustment[]
+  createdAt        DateTime          @default(now())
   updatedAt DateTime  @updatedAt
 }
 
@@ -52,21 +53,60 @@ model AddressCreation {
   @@index([addressId])
 }
 
+enum InventoryMode {
+  PREPACKED
+  BULK
+}
+
 model Product {
-  id            String   @id @default(uuid())
-  name          String
-  description   String?  @default("")
-  price         Float
-  originalPrice Float?   @default(0)
-  image         String
-  category      String
-  unit          String?  @default("piece")
-  stock         Int?     @default(0)
-  isOrganic     Boolean? @default(false)
-  rating        Float?   @default(0)
-  reviewCount   Int?     @default(0)
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  id               String            @id @default(uuid())
+  sku              String?           @unique
+  name             String
+  description      String?           @default("")
+  price            Float
+  priceKobo        Int               @default(100)
+  originalPrice    Float?            @default(0)
+  image            String
+  category         String
+  unit             String?           @default("piece")
+  inventoryMode    InventoryMode     @default(PREPACKED)
+  basePortionSize  Int               @default(1)
+  portionUnit      String            @default("piece")
+  stock            Int?              @default(0)
+  isOrganic        Boolean?          @default(false)
+  rating           Float?            @default(0)
+  reviewCount      Int?              @default(0)
+  inventoryBalance InventoryBalance?
+  stockAdjustments StockAdjustment[]
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+}
+
+model InventoryBalance {
+  id        String   @id @default(uuid())
+  productId String   @unique
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  onHand    Int      @default(0)
+  reserved  Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model StockAdjustment {
+  id             String   @id @default(uuid())
+  productId      String
+  product        Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  adminUserId    String
+  adminUser      User     @relation(fields: [adminUserId], references: [id], onDelete: Cascade)
+  mode           String
+  previousOnHand Int
+  delta          Int
+  newOnHand      Int
+  reason         String
+  createdAt      DateTime @default(now())
+
+  @@index([productId, createdAt])
+  @@index([adminUserId])
 }
 
 model Order {

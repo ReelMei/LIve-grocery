@@ -9,7 +9,9 @@
 * 🟢 You can import this file directly.
 */
 
+export const InventoryMode = {
+  PREPACKED: 'PREPACKED',
+  BULK: 'BULK'
+} as const
 
-
-// This file is empty because there are no enums in the schema.
-export {}
+export type InventoryMode = (typeof InventoryMode)[keyof typeof InventoryMode]

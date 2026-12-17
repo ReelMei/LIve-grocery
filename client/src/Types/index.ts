@@ -28,16 +28,45 @@ export interface Category {
     image: string;
 }
 
+export type InventoryMode = "PREPACKED" | "BULK";
+
+export interface ProductInventory {
+    onHand: number;
+    reserved: number;
+    available: number;
+    mode: InventoryMode;
+    unit: string;
+}
+
+export interface StockAdjustment {
+    id: string;
+    productId: string;
+    adminUserId: string;
+    mode: "SET" | "DELTA";
+    previousOnHand: number;
+    delta: number;
+    newOnHand: number;
+    reason: string;
+    createdAt: string;
+}
+
 export interface Product {
+    id?: string;
     _id: string;
+    sku?: string | null;
     name: string;
     description: string;
     price: number;
+    priceKobo?: number;
     originalPrice: number;
     image: string;
     category: string;
     unit: string;
+    inventoryMode?: InventoryMode;
+    basePortionSize?: number;
+    portionUnit?: string;
     stock: number;
+    inventory?: ProductInventory;
     isOrganic: boolean;
     rating: number;
     reviewCount: number;

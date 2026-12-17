@@ -172,13 +172,13 @@ export type DeliveryPartnerAggregateArgs<ExtArgs extends runtime.Types.Extension
   _avg?: DeliveryPartnerAvgAggregateInputType
   /**
    * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
-   *
+   * 
    * Select which fields to sum
   **/
   _sum?: DeliveryPartnerSumAggregateInputType
   /**
    * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
-   *
+   * 
    * Select which fields to find the minimum value
   **/
   _min?: DeliveryPartnerMinAggregateInputType
@@ -507,14 +507,6 @@ export type DeliveryPartnerUpdateOneWithoutOrdersNestedInput = {
   delete?: Prisma.DeliveryPartnerWhereInput | boolean
   connect?: Prisma.DeliveryPartnerWhereUniqueInput
   update?: Prisma.XOR<Prisma.XOR<Prisma.DeliveryPartnerUpdateToOneWithWhereWithoutOrdersInput, Prisma.DeliveryPartnerUpdateWithoutOrdersInput>, Prisma.DeliveryPartnerUncheckedUpdateWithoutOrdersInput>
-}
-
-export type IntFieldUpdateOperationsInput = {
-  set?: number
-  increment?: number
-  decrement?: number
-  multiply?: number
-  divide?: number
 }
 
 export type DeliveryPartnerCreateWithoutOrdersInput = {

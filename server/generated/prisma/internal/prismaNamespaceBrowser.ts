@@ -55,6 +55,8 @@ export const ModelName = {
   Address: 'Address',
   AddressCreation: 'AddressCreation',
   Product: 'Product',
+  InventoryBalance: 'InventoryBalance',
+  StockAdjustment: 'StockAdjustment',
   Order: 'Order',
   DeliveryPartner: 'DeliveryPartner'
 } as const
@@ -119,13 +121,18 @@ export type AddressCreationScalarFieldEnum = (typeof AddressCreationScalarFieldE
 
 export const ProductScalarFieldEnum = {
   id: 'id',
+  sku: 'sku',
   name: 'name',
   description: 'description',
   price: 'price',
+  priceKobo: 'priceKobo',
   originalPrice: 'originalPrice',
   image: 'image',
   category: 'category',
   unit: 'unit',
+  inventoryMode: 'inventoryMode',
+  basePortionSize: 'basePortionSize',
+  portionUnit: 'portionUnit',
   stock: 'stock',
   isOrganic: 'isOrganic',
   rating: 'rating',
@@ -135,6 +142,33 @@ export const ProductScalarFieldEnum = {
 } as const
 
 export type ProductScalarFieldEnum = (typeof ProductScalarFieldEnum)[keyof typeof ProductScalarFieldEnum]
+
+
+export const InventoryBalanceScalarFieldEnum = {
+  id: 'id',
+  productId: 'productId',
+  onHand: 'onHand',
+  reserved: 'reserved',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type InventoryBalanceScalarFieldEnum = (typeof InventoryBalanceScalarFieldEnum)[keyof typeof InventoryBalanceScalarFieldEnum]
+
+
+export const StockAdjustmentScalarFieldEnum = {
+  id: 'id',
+  productId: 'productId',
+  adminUserId: 'adminUserId',
+  mode: 'mode',
+  previousOnHand: 'previousOnHand',
+  delta: 'delta',
+  newOnHand: 'newOnHand',
+  reason: 'reason',
+  createdAt: 'createdAt'
+} as const
+
+export type StockAdjustmentScalarFieldEnum = (typeof StockAdjustmentScalarFieldEnum)[keyof typeof StockAdjustmentScalarFieldEnum]
 
 
 export const OrderScalarFieldEnum = {

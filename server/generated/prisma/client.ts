@@ -7,7 +7,7 @@
  * This file should be your main import to use Prisma. Through it you get access to all the models, enums, and input types.
  * If you're looking for something you can import in the client-side of your application, please refer to the `browser.ts` file instead.
  *
- * ðŸŸ¢ You can import this file directly.
+ * 🟢 You can import this file directly.
  */
 
 import * as process from 'node:process'
@@ -53,7 +53,7 @@ export type User = Prisma.UserModel
 export type Address = Prisma.AddressModel
 /**
  * Model AddressCreation
- *
+ * 
  */
 export type AddressCreation = Prisma.AddressCreationModel
 /**
@@ -61,6 +61,16 @@ export type AddressCreation = Prisma.AddressCreationModel
  * 
  */
 export type Product = Prisma.ProductModel
+/**
+ * Model InventoryBalance
+ * 
+ */
+export type InventoryBalance = Prisma.InventoryBalanceModel
+/**
+ * Model StockAdjustment
+ * 
+ */
+export type StockAdjustment = Prisma.StockAdjustmentModel
 /**
  * Model Order
  * 
