@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import type { CartItem, Product } from "../Types";
-import { getProductId, getProductPriceKobo } from "../utils/portions";
+import { getProductId, getProductPriceKobo, isProductAvailable } from "../utils/portions";
 
 interface CartContextType {
     items: CartItem[];
@@ -38,6 +38,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
     }, [items]);
 
     const addToCart = (product: Product, quantity = 1) => {
+        if (!isProductAvailable(product) || quantity <= 0) {
+            return;
+        }
         const targetId = getProductId(product);
         const normalizedProduct: Product = { ...product, id: targetId, _id: targetId };
         setItems((prev) => {

@@ -4,8 +4,9 @@ import express, { NextFunction, Request, Response } from 'express';
 import cors from "cors";
 import authRouter from "./routes/authRoutes.js";
 import addressRouter from "./routes/addressRoutes.js";
+import categoryRouter from "./routes/categoryRoutes.js";
 import productRouter from "./routes/productRoutes.js";
-import uploadRouter from "./routes/uploadRoutes.js";
+import uploadRouter, { UPLOADS_DIR } from "./routes/uploadRoutes.js";
 import orderRouter from "./routes/orderRoutes.js";
 import courierRouter from "./routes/courierRoutes.js";
 import { serve } from "inngest/express";
@@ -16,6 +17,7 @@ export const app = express();
 // Middleware
 app.use(cors())
 app.use(express.json());
+app.use("/uploads", express.static(UPLOADS_DIR));
 
 const port = process.env.PORT || 7000;
 
@@ -24,8 +26,9 @@ app.get('/', (req: Request, res: Response) => {
 });
 app.use('/api/auth', authRouter)
 app.use('/api/addresses', addressRouter)
+app.use('/api/categories', categoryRouter)
 app.use('/api/products', productRouter)
-app.use('api/upload', uploadRouter)
+app.use('/api/upload', uploadRouter)
 app.use('/api/orders', orderRouter)
 app.use('/api/admin/couriers', courierRouter)
 app.use("/api/inngest", serve({ client: inngest, functions }));

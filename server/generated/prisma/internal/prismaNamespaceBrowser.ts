@@ -54,6 +54,7 @@ export const ModelName = {
   User: 'User',
   Address: 'Address',
   AddressCreation: 'AddressCreation',
+  Category: 'Category',
   Product: 'Product',
   InventoryBalance: 'InventoryBalance',
   StockAdjustment: 'StockAdjustment',
@@ -119,6 +120,21 @@ export const AddressCreationScalarFieldEnum = {
 export type AddressCreationScalarFieldEnum = (typeof AddressCreationScalarFieldEnum)[keyof typeof AddressCreationScalarFieldEnum]
 
 
+export const CategoryScalarFieldEnum = {
+  id: 'id',
+  name: 'name',
+  slug: 'slug',
+  image: 'image',
+  description: 'description',
+  isActive: 'isActive',
+  sortOrder: 'sortOrder',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type CategoryScalarFieldEnum = (typeof CategoryScalarFieldEnum)[keyof typeof CategoryScalarFieldEnum]
+
+
 export const ProductScalarFieldEnum = {
   id: 'id',
   sku: 'sku',
@@ -129,12 +145,15 @@ export const ProductScalarFieldEnum = {
   originalPrice: 'originalPrice',
   image: 'image',
   category: 'category',
+  categoryId: 'categoryId',
   unit: 'unit',
   inventoryMode: 'inventoryMode',
   basePortionSize: 'basePortionSize',
   portionUnit: 'portionUnit',
   stock: 'stock',
   isOrganic: 'isOrganic',
+  isActive: 'isActive',
+  isFlashDeal: 'isFlashDeal',
   rating: 'rating',
   reviewCount: 'reviewCount',
   createdAt: 'createdAt',

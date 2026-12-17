@@ -1,6 +1,8 @@
 import assert from "node:assert/strict"
 import { randomUUID } from "node:crypto"
 import { once } from "node:events"
+import fs from "node:fs/promises"
+import path from "node:path"
 import { after, before, test } from "node:test"
 import bcrypt from "bcrypt"
 
@@ -14,16 +16,24 @@ const email = (name: string) => `${name}-${runId}@example.com`
 const adminEmail = email("catalog-admin")
 const customerEmail = email("catalog-shopper")
 process.env.ADMIN_EMAILS = adminEmail
+// Ensure upload tests exercise local disk fallback deterministically without external Cloudinary calls
+delete process.env.CLOUDINARY_CLOUD_NAME
+delete process.env.CLOUDINARY_API_KEY
+delete process.env.CLOUDINARY_API_SECRET
 
 const { app } = await import("../server.js")
 const { prisma } = await import("../config/prisma.js")
+const { UPLOADS_DIR } = await import("../routes/uploadRoutes.js")
 const server = app.listen(0, "127.0.0.1")
+let originUrl: string
 let baseUrl: string
 const password = "catalog-test-password"
 let adminToken: string
 let adminUserId: string
 let customerToken: string
 const createdProductIds: string[] = []
+const createdCategoryIds: string[] = []
+const uploadedFiles: string[] = []
 
 async function request(path: string, method = "GET", body?: unknown, token?: string) {
     const response = await fetch(baseUrl + path, {
@@ -41,7 +51,8 @@ before(async () => {
     await once(server, "listening")
     const bound = server.address()
     assert.ok(bound && typeof bound === "object")
-    baseUrl = `http://127.0.0.1:${bound.port}/api`
+    originUrl = `http://127.0.0.1:${bound.port}`
+    baseUrl = `${originUrl}/api`
 
     const adminUser = await prisma.user.create({
         data: {
@@ -70,7 +81,13 @@ after(async () => {
         if (createdProductIds.length > 0) {
             await prisma.product.deleteMany({ where: { id: { in: createdProductIds } } })
         }
+        if (createdCategoryIds.length > 0) {
+            await prisma.category.deleteMany({ where: { id: { in: createdCategoryIds } } })
+        }
         await prisma.user.deleteMany({ where: { email: { contains: `-${runId}@example.com` } } })
+        for (const filename of uploadedFiles) {
+            await fs.rm(path.join(UPLOADS_DIR, filename), { force: true })
+        }
     } finally {
         await Promise.all([
             prisma.$disconnect(),
@@ -389,4 +406,332 @@ test("INV-3: unauthenticated and non-admin callers cannot create products or adj
     const balance = await prisma.inventoryBalance.findUniqueOrThrow({ where: { productId } })
     assert.equal(balance.onHand, 5)
     assert.equal(await prisma.stockAdjustment.count({ where: { productId } }), 0)
+})
+
+
+test("E02-REQ-05 & E02-REQ-08: admin manages categories and shoppers browse active categories, filtered products, and flash deals", async () => {
+    const slugA = `fresh-produce-${runId.slice(0, 6)}`
+    const slugB = `inactive-cat-${runId.slice(0, 6)}`
+
+    const createCatA = await request(
+        "/categories",
+        "POST",
+        {
+            name: `Fresh Produce ${runId.slice(0, 4)}`,
+            slug: slugA,
+            description: "Daily harvest",
+            sortOrder: 1,
+            isActive: true,
+        },
+        adminToken,
+    )
+    assert.equal(createCatA.status, 201)
+    const catA = createCatA.body.category
+    createdCategoryIds.push(catA.id)
+    assert.equal(catA.slug, slugA)
+    assert.equal(catA.isActive, true)
+
+    // Duplicate slug -> 409
+    const dupCat = await request(
+        "/categories",
+        "POST",
+        { name: "Duplicate Produce", slug: slugA },
+        adminToken,
+    )
+    assert.equal(dupCat.status, 409)
+    assert.ok(dupCat.body.fieldErrors.slug.length)
+
+    // Inactive category
+    const createCatB = await request(
+        "/categories",
+        "POST",
+        { name: `Hidden Cat ${runId.slice(0, 4)}`, slug: slugB, isActive: false },
+        adminToken,
+    )
+    assert.equal(createCatB.status, 201)
+    const catB = createCatB.body.category
+    createdCategoryIds.push(catB.id)
+
+    // Shopper GET /api/categories returns only active
+    const publicCats = await request("/categories")
+    assert.equal(publicCats.status, 200)
+    assert.ok(publicCats.body.categories.some((c: { id: string }) => c.id === catA.id))
+    assert.ok(!publicCats.body.categories.some((c: { id: string }) => c.id === catB.id))
+
+    // Non-admin passing includeInactive=true still only sees active
+    const nonAdminInclude = await request("/categories?includeInactive=true", "GET", undefined, customerToken)
+    assert.equal(nonAdminInclude.status, 200)
+    assert.ok(!nonAdminInclude.body.categories.some((c: { id: string }) => c.id === catB.id))
+
+    // Admin passing includeInactive=true sees inactive too
+    const adminCats = await request("/categories?includeInactive=true", "GET", undefined, adminToken)
+    assert.equal(adminCats.status, 200)
+    assert.ok(adminCats.body.categories.some((c: { id: string }) => c.id === catB.id))
+
+    // Update category
+    const updateCat = await request(
+        `/categories/${catA.id}`,
+        "PUT",
+        { name: `Updated Produce ${runId.slice(0, 4)}`, description: "Updated harvest" },
+        adminToken,
+    )
+    assert.equal(updateCat.status, 200)
+    assert.equal(updateCat.body.category.description, "Updated harvest")
+
+    // Missing category update -> 404
+    const missingCat = await request(`/categories/${randomUUID()}`, "PUT", { name: "Ghost" }, adminToken)
+    assert.equal(missingCat.status, 404)
+
+    // Create active flash-deal product, zero-available flash-deal product, and inactive flash-deal product
+    const activeDealRes = await request(
+        "/products",
+        "POST",
+        {
+            name: `Deal Tomatoes ${runId.slice(0, 6)}`,
+            categoryId: catA.id,
+            inventoryMode: "PREPACKED",
+            basePortionSize: 1,
+            portionUnit: "basket",
+            priceKobo: 120000,
+            originalPrice: 1500,
+            initialStock: 5,
+            isFlashDeal: true,
+        },
+        adminToken,
+    )
+    assert.equal(activeDealRes.status, 201)
+    const activeDeal = activeDealRes.body.product
+    createdProductIds.push(activeDeal.id)
+    assert.equal(activeDeal.categoryId, catA.id)
+    assert.equal(activeDeal.category, slugA)
+    assert.equal(activeDeal.isAvailable, true)
+    assert.equal(activeDeal.isFlashDeal, true)
+
+    const reservedOutDealRes = await request(
+        "/products",
+        "POST",
+        {
+            name: `ReservedOut Deal ${runId.slice(0, 6)}`,
+            categoryId: catA.id,
+            inventoryMode: "PREPACKED",
+            basePortionSize: 1,
+            portionUnit: "pack",
+            priceKobo: 90000,
+            originalPrice: 1200,
+            initialStock: 3,
+            isFlashDeal: true,
+        },
+        adminToken,
+    )
+    assert.equal(reservedOutDealRes.status, 201)
+    const reservedOutDeal = reservedOutDealRes.body.product
+    createdProductIds.push(reservedOutDeal.id)
+    await prisma.inventoryBalance.update({
+        where: { productId: reservedOutDeal.id },
+        data: { reserved: 3 },
+    })
+
+    const inactiveDealRes = await request(
+        "/products",
+        "POST",
+        {
+            name: `Inactive Deal ${runId.slice(0, 6)}`,
+            categoryId: catA.id,
+            inventoryMode: "PREPACKED",
+            basePortionSize: 1,
+            portionUnit: "pack",
+            priceKobo: 70000,
+            originalPrice: 1000,
+            initialStock: 4,
+            isActive: false,
+            isFlashDeal: true,
+        },
+        adminToken,
+    )
+    assert.equal(inactiveDealRes.status, 201)
+    const inactiveDeal = inactiveDealRes.body.product
+    createdProductIds.push(inactiveDeal.id)
+    assert.equal(inactiveDeal.isActive, false)
+    assert.equal(inactiveDeal.isAvailable, false)
+
+    // Flash deals return only active products with available > 0
+    const dealsRes = await request("/products/flash-deals")
+    assert.equal(dealsRes.status, 200)
+    const dealIds = dealsRes.body.products.map((p: { id: string }) => p.id)
+    assert.ok(dealIds.includes(activeDeal.id))
+    assert.ok(!dealIds.includes(reservedOutDeal.id))
+    assert.ok(!dealIds.includes(inactiveDeal.id))
+
+    // Filtered catalog by category hides inactive for shoppers, shows for admin with includeInactive=true
+    const catList = await request(`/products?category=${encodeURIComponent(slugA)}`)
+    assert.equal(catList.status, 200)
+    const catListIds = catList.body.products.map((p: { id: string }) => p.id)
+    assert.ok(catListIds.includes(activeDeal.id))
+    assert.ok(!catListIds.includes(inactiveDeal.id))
+
+    const adminCatList = await request(`/products?category=${encodeURIComponent(slugA)}&includeInactive=true`, "GET", undefined, adminToken)
+    assert.equal(adminCatList.status, 200)
+    assert.ok(adminCatList.body.products.some((p: { id: string }) => p.id === inactiveDeal.id))
+
+    // Empty match returns []
+    const emptySearch = await request(`/products?search=no-such-item-${runId}`)
+    assert.equal(emptySearch.status, 200)
+    assert.deepEqual(emptySearch.body.products, [])
+})
+
+test("E02-REQ-06, E02-REQ-07, E02-REQ-08, E02-REQ-10: product detail, 404, validated PUT update, legacy sync, and INV-1/INV-2 guards", async () => {
+    const sku1 = `EDIT-SKU-1-${runId.slice(0, 6)}`
+    const sku2 = `EDIT-SKU-2-${runId.slice(0, 6)}`
+
+    const p1Res = await request(
+        "/products",
+        "POST",
+        {
+            name: `Editable Beans ${runId.slice(0, 6)}`,
+            sku: sku1,
+            category: "grains-rice",
+            inventoryMode: "BULK",
+            basePortionSize: 500,
+            portionUnit: "g",
+            priceKobo: 100000,
+            initialStock: 2000,
+        },
+        adminToken,
+    )
+    assert.equal(p1Res.status, 201)
+    const p1 = p1Res.body.product
+    createdProductIds.push(p1.id)
+
+    const p2Res = await request(
+        "/products",
+        "POST",
+        {
+            name: `Other Beans ${runId.slice(0, 6)}`,
+            sku: sku2,
+            category: "grains-rice",
+            inventoryMode: "PREPACKED",
+            basePortionSize: 1,
+            portionUnit: "bag",
+            priceKobo: 150000,
+            initialStock: 2,
+        },
+        adminToken,
+    )
+    assert.equal(p2Res.status, 201)
+    createdProductIds.push(p2Res.body.product.id)
+
+    // E02-REQ-06: GET /api/products/:id returns full product with availability
+    const detailRes = await request(`/products/${p1.id}`)
+    assert.equal(detailRes.status, 200)
+    assert.equal(detailRes.body.product.id, p1.id)
+    assert.equal(detailRes.body.product.priceKobo, 100000)
+    assert.equal(detailRes.body.product.isActive, true)
+    assert.equal(detailRes.body.product.isAvailable, true)
+
+    // E02-REQ-07: Missing product returns 404
+    const missingDetail = await request(`/products/${randomUUID()}`)
+    assert.equal(missingDetail.status, 404)
+    assert.equal(missingDetail.body.message, "Product Not Found")
+
+    // E02-REQ-08: Valid PUT updates fields and syncs legacy price/unit without mutating inventory
+    const updatedRes = await request(
+        `/products/${p1.id}`,
+        "PUT",
+        {
+            name: `Updated Beans ${runId.slice(0, 6)}`,
+            priceKobo: 125000,
+            basePortionSize: 250,
+            portionUnit: "g",
+            isFlashDeal: true,
+        },
+        adminToken,
+    )
+    assert.equal(updatedRes.status, 200)
+    assert.equal(updatedRes.body.product.priceKobo, 125000)
+    assert.equal(updatedRes.body.product.price, 1250)
+    assert.equal(updatedRes.body.product.unit, "250 g")
+    assert.equal(updatedRes.body.product.inventory.onHand, 2000)
+    assert.equal(updatedRes.body.product.isFlashDeal, true)
+
+    // INV-1 violations on PUT -> 400
+    assert.equal((await request(`/products/${p1.id}`, "PUT", { priceKobo: 0 }, adminToken)).status, 400)
+    assert.equal((await request(`/products/${p1.id}`, "PUT", { basePortionSize: 0 }, adminToken)).status, 400)
+    assert.equal((await request(`/products/${p1.id}`, "PUT", { portionUnit: "kg" }, adminToken)).status, 400)
+
+    // INV-2 violation: direct stock mutation on PUT -> 400
+    assert.equal((await request(`/products/${p1.id}`, "PUT", { stock: 9999 }, adminToken)).status, 400)
+    const balanceAfter = await prisma.inventoryBalance.findUniqueOrThrow({ where: { productId: p1.id } })
+    assert.equal(balanceAfter.onHand, 2000)
+
+    // Duplicate SKU on PUT -> 409
+    const dupSkuPut = await request(`/products/${p1.id}`, "PUT", { sku: sku2 }, adminToken)
+    assert.equal(dupSkuPut.status, 409)
+    assert.ok(dupSkuPut.body.fieldErrors.sku.length)
+
+    // E02-REQ-10: Deactivating sets isAvailable = false
+    const deactivatedRes = await request(`/products/${p1.id}`, "PUT", { isActive: false }, adminToken)
+    assert.equal(deactivatedRes.status, 200)
+    assert.equal(deactivatedRes.body.product.isActive, false)
+    assert.equal(deactivatedRes.body.product.isAvailable, false)
+})
+
+test("E02-REQ-09 & INV-3: admin uploads valid image via POST /api/upload, invalid files get 400, non-admin/unauth denied", async () => {
+    // 1x1 transparent PNG
+    const pngBytes = Buffer.from(
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=",
+        "base64",
+    )
+
+    async function uploadFile(file: Blob | null, filename: string, token?: string) {
+        const form = new FormData()
+        if (file) {
+            form.append("image", file, filename)
+        }
+        const response = await fetch(`${baseUrl}/upload`, {
+            method: "POST",
+            headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+            body: form,
+        })
+        return { status: response.status, body: await response.json() }
+    }
+
+    // Unauthenticated -> 401
+    const unauthUpload = await uploadFile(new Blob([pngBytes], { type: "image/png" }), "test.png")
+    assert.equal(unauthUpload.status, 401)
+
+    // Customer -> 403
+    const customerUpload = await uploadFile(new Blob([pngBytes], { type: "image/png" }), "test.png", customerToken)
+    assert.equal(customerUpload.status, 403)
+
+    // Missing file -> 400
+    const missingUpload = await uploadFile(null, "none.png", adminToken)
+    assert.equal(missingUpload.status, 400)
+
+    // Non-image file -> 400
+    const textUpload = await uploadFile(new Blob(["hello"], { type: "text/plain" }), "note.txt", adminToken)
+    assert.equal(textUpload.status, 400)
+
+    // Oversized file (> 5 MB) -> 400
+    const oversized = new Blob([Buffer.alloc(5 * 1024 * 1024 + 10)], { type: "image/png" })
+    const bigUpload = await uploadFile(oversized, "huge.png", adminToken)
+    assert.equal(bigUpload.status, 400)
+
+    // Valid PNG as admin -> 200 and reachable at imageUrl
+    const validUpload = await uploadFile(new Blob([pngBytes], { type: "image/png" }), "valid.png", adminToken)
+    assert.equal(validUpload.status, 200)
+    assert.ok(typeof validUpload.body.imageUrl === "string" && validUpload.body.imageUrl.startsWith("/uploads/"))
+    uploadedFiles.push(path.basename(validUpload.body.imageUrl))
+
+    const fetchedImage = await fetch(`${originUrl}${validUpload.body.imageUrl}`)
+    assert.equal(fetchedImage.status, 200)
+    const fetchedBuf = Buffer.from(await fetchedImage.arrayBuffer())
+    assert.deepEqual(fetchedBuf, pngBytes)
+
+    // INV-3 on category and product PUT routes
+    assert.equal((await request("/categories", "POST", { name: "Blocked", slug: `blocked-${runId.slice(0, 6)}` })).status, 401)
+    assert.equal((await request("/categories", "POST", { name: "Blocked", slug: `blocked-${runId.slice(0, 6)}` }, customerToken)).status, 403)
+    assert.equal((await request(`/categories/${randomUUID()}`, "PUT", { name: "Blocked" })).status, 401)
+    assert.equal((await request(`/categories/${randomUUID()}`, "PUT", { name: "Blocked" }, customerToken)).status, 403)
+    assert.equal((await request(`/products/${randomUUID()}`, "PUT", { name: "Blocked" })).status, 401)
+    assert.equal((await request(`/products/${randomUUID()}`, "PUT", { name: "Blocked" }, customerToken)).status, 403)
 })

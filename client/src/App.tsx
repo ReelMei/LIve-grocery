@@ -14,6 +14,7 @@ import Addreses from './Pages/Addreses'
 import ProtectedRoutes from './Components/ProtectedRoutes'
 import AdminLayout from './Pages/admin/AdminLayout'
 import AdminDashboard from './Pages/admin/AdminDashboard'
+import AdminCategories from './Pages/admin/AdminCategories'
 import AdminProducts from './Pages/admin/AdminProducts'
 import AdminProductForm from './Pages/admin/AdminProductForm'
 import AdminOrders from './Pages/admin/AdminOrders'
@@ -55,6 +56,7 @@ const App = () => {
         <Route element={<ProtectedRoutes role="admin" />}>
           <Route path='/admin' element={<AdminLayout />}>
             <Route index element={<AdminDashboard />} />
+            <Route path='categories' element={<AdminCategories />} />
             <Route path='products' element={<AdminProducts />} />
             <Route path='products/new' element={<AdminProductForm />} />
             <Route path='products/:id/edit' element={<AdminProductForm />} />

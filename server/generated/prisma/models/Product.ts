@@ -56,12 +56,15 @@ export type ProductMinAggregateOutputType = {
   originalPrice: number | null
   image: string | null
   category: string | null
+  categoryId: string | null
   unit: string | null
   inventoryMode: $Enums.InventoryMode | null
   basePortionSize: number | null
   portionUnit: string | null
   stock: number | null
   isOrganic: boolean | null
+  isActive: boolean | null
+  isFlashDeal: boolean | null
   rating: number | null
   reviewCount: number | null
   createdAt: Date | null
@@ -78,12 +81,15 @@ export type ProductMaxAggregateOutputType = {
   originalPrice: number | null
   image: string | null
   category: string | null
+  categoryId: string | null
   unit: string | null
   inventoryMode: $Enums.InventoryMode | null
   basePortionSize: number | null
   portionUnit: string | null
   stock: number | null
   isOrganic: boolean | null
+  isActive: boolean | null
+  isFlashDeal: boolean | null
   rating: number | null
   reviewCount: number | null
   createdAt: Date | null
@@ -100,12 +106,15 @@ export type ProductCountAggregateOutputType = {
   originalPrice: number
   image: number
   category: number
+  categoryId: number
   unit: number
   inventoryMode: number
   basePortionSize: number
   portionUnit: number
   stock: number
   isOrganic: number
+  isActive: number
+  isFlashDeal: number
   rating: number
   reviewCount: number
   createdAt: number
@@ -144,12 +153,15 @@ export type ProductMinAggregateInputType = {
   originalPrice?: true
   image?: true
   category?: true
+  categoryId?: true
   unit?: true
   inventoryMode?: true
   basePortionSize?: true
   portionUnit?: true
   stock?: true
   isOrganic?: true
+  isActive?: true
+  isFlashDeal?: true
   rating?: true
   reviewCount?: true
   createdAt?: true
@@ -166,12 +178,15 @@ export type ProductMaxAggregateInputType = {
   originalPrice?: true
   image?: true
   category?: true
+  categoryId?: true
   unit?: true
   inventoryMode?: true
   basePortionSize?: true
   portionUnit?: true
   stock?: true
   isOrganic?: true
+  isActive?: true
+  isFlashDeal?: true
   rating?: true
   reviewCount?: true
   createdAt?: true
@@ -188,12 +203,15 @@ export type ProductCountAggregateInputType = {
   originalPrice?: true
   image?: true
   category?: true
+  categoryId?: true
   unit?: true
   inventoryMode?: true
   basePortionSize?: true
   portionUnit?: true
   stock?: true
   isOrganic?: true
+  isActive?: true
+  isFlashDeal?: true
   rating?: true
   reviewCount?: true
   createdAt?: true
@@ -297,12 +315,15 @@ export type ProductGroupByOutputType = {
   originalPrice: number | null
   image: string
   category: string
+  categoryId: string | null
   unit: string | null
   inventoryMode: $Enums.InventoryMode
   basePortionSize: number
   portionUnit: string
   stock: number | null
   isOrganic: boolean | null
+  isActive: boolean
+  isFlashDeal: boolean
   rating: number | null
   reviewCount: number | null
   createdAt: Date
@@ -342,16 +363,20 @@ export type ProductWhereInput = {
   originalPrice?: Prisma.FloatNullableFilter<"Product"> | number | null
   image?: Prisma.StringFilter<"Product"> | string
   category?: Prisma.StringFilter<"Product"> | string
+  categoryId?: Prisma.StringNullableFilter<"Product"> | string | null
   unit?: Prisma.StringNullableFilter<"Product"> | string | null
   inventoryMode?: Prisma.EnumInventoryModeFilter<"Product"> | $Enums.InventoryMode
   basePortionSize?: Prisma.IntFilter<"Product"> | number
   portionUnit?: Prisma.StringFilter<"Product"> | string
   stock?: Prisma.IntNullableFilter<"Product"> | number | null
   isOrganic?: Prisma.BoolNullableFilter<"Product"> | boolean | null
+  isActive?: Prisma.BoolFilter<"Product"> | boolean
+  isFlashDeal?: Prisma.BoolFilter<"Product"> | boolean
   rating?: Prisma.FloatNullableFilter<"Product"> | number | null
   reviewCount?: Prisma.IntNullableFilter<"Product"> | number | null
   createdAt?: Prisma.DateTimeFilter<"Product"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Product"> | Date | string
+  categoryRef?: Prisma.XOR<Prisma.CategoryNullableScalarRelationFilter, Prisma.CategoryWhereInput> | null
   inventoryBalance?: Prisma.XOR<Prisma.InventoryBalanceNullableScalarRelationFilter, Prisma.InventoryBalanceWhereInput> | null
   stockAdjustments?: Prisma.StockAdjustmentListRelationFilter
 }
@@ -366,16 +391,20 @@ export type ProductOrderByWithRelationInput = {
   originalPrice?: Prisma.SortOrderInput | Prisma.SortOrder
   image?: Prisma.SortOrder
   category?: Prisma.SortOrder
+  categoryId?: Prisma.SortOrderInput | Prisma.SortOrder
   unit?: Prisma.SortOrderInput | Prisma.SortOrder
   inventoryMode?: Prisma.SortOrder
   basePortionSize?: Prisma.SortOrder
   portionUnit?: Prisma.SortOrder
   stock?: Prisma.SortOrderInput | Prisma.SortOrder
   isOrganic?: Prisma.SortOrderInput | Prisma.SortOrder
+  isActive?: Prisma.SortOrder
+  isFlashDeal?: Prisma.SortOrder
   rating?: Prisma.SortOrderInput | Prisma.SortOrder
   reviewCount?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+  categoryRef?: Prisma.CategoryOrderByWithRelationInput
   inventoryBalance?: Prisma.InventoryBalanceOrderByWithRelationInput
   stockAdjustments?: Prisma.StockAdjustmentOrderByRelationAggregateInput
 }
@@ -393,16 +422,20 @@ export type ProductWhereUniqueInput = Prisma.AtLeast<{
   originalPrice?: Prisma.FloatNullableFilter<"Product"> | number | null
   image?: Prisma.StringFilter<"Product"> | string
   category?: Prisma.StringFilter<"Product"> | string
+  categoryId?: Prisma.StringNullableFilter<"Product"> | string | null
   unit?: Prisma.StringNullableFilter<"Product"> | string | null
   inventoryMode?: Prisma.EnumInventoryModeFilter<"Product"> | $Enums.InventoryMode
   basePortionSize?: Prisma.IntFilter<"Product"> | number
   portionUnit?: Prisma.StringFilter<"Product"> | string
   stock?: Prisma.IntNullableFilter<"Product"> | number | null
   isOrganic?: Prisma.BoolNullableFilter<"Product"> | boolean | null
+  isActive?: Prisma.BoolFilter<"Product"> | boolean
+  isFlashDeal?: Prisma.BoolFilter<"Product"> | boolean
   rating?: Prisma.FloatNullableFilter<"Product"> | number | null
   reviewCount?: Prisma.IntNullableFilter<"Product"> | number | null
   createdAt?: Prisma.DateTimeFilter<"Product"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Product"> | Date | string
+  categoryRef?: Prisma.XOR<Prisma.CategoryNullableScalarRelationFilter, Prisma.CategoryWhereInput> | null
   inventoryBalance?: Prisma.XOR<Prisma.InventoryBalanceNullableScalarRelationFilter, Prisma.InventoryBalanceWhereInput> | null
   stockAdjustments?: Prisma.StockAdjustmentListRelationFilter
 }, "id" | "sku">
@@ -417,12 +450,15 @@ export type ProductOrderByWithAggregationInput = {
   originalPrice?: Prisma.SortOrderInput | Prisma.SortOrder
   image?: Prisma.SortOrder
   category?: Prisma.SortOrder
+  categoryId?: Prisma.SortOrderInput | Prisma.SortOrder
   unit?: Prisma.SortOrderInput | Prisma.SortOrder
   inventoryMode?: Prisma.SortOrder
   basePortionSize?: Prisma.SortOrder
   portionUnit?: Prisma.SortOrder
   stock?: Prisma.SortOrderInput | Prisma.SortOrder
   isOrganic?: Prisma.SortOrderInput | Prisma.SortOrder
+  isActive?: Prisma.SortOrder
+  isFlashDeal?: Prisma.SortOrder
   rating?: Prisma.SortOrderInput | Prisma.SortOrder
   reviewCount?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -447,12 +483,15 @@ export type ProductScalarWhereWithAggregatesInput = {
   originalPrice?: Prisma.FloatNullableWithAggregatesFilter<"Product"> | number | null
   image?: Prisma.StringWithAggregatesFilter<"Product"> | string
   category?: Prisma.StringWithAggregatesFilter<"Product"> | string
+  categoryId?: Prisma.StringNullableWithAggregatesFilter<"Product"> | string | null
   unit?: Prisma.StringNullableWithAggregatesFilter<"Product"> | string | null
   inventoryMode?: Prisma.EnumInventoryModeWithAggregatesFilter<"Product"> | $Enums.InventoryMode
   basePortionSize?: Prisma.IntWithAggregatesFilter<"Product"> | number
   portionUnit?: Prisma.StringWithAggregatesFilter<"Product"> | string
   stock?: Prisma.IntNullableWithAggregatesFilter<"Product"> | number | null
   isOrganic?: Prisma.BoolNullableWithAggregatesFilter<"Product"> | boolean | null
+  isActive?: Prisma.BoolWithAggregatesFilter<"Product"> | boolean
+  isFlashDeal?: Prisma.BoolWithAggregatesFilter<"Product"> | boolean
   rating?: Prisma.FloatNullableWithAggregatesFilter<"Product"> | number | null
   reviewCount?: Prisma.IntNullableWithAggregatesFilter<"Product"> | number | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"Product"> | Date | string
@@ -475,10 +514,13 @@ export type ProductCreateInput = {
   portionUnit?: string
   stock?: number | null
   isOrganic?: boolean | null
+  isActive?: boolean
+  isFlashDeal?: boolean
   rating?: number | null
   reviewCount?: number | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  categoryRef?: Prisma.CategoryCreateNestedOneWithoutProductsInput
   inventoryBalance?: Prisma.InventoryBalanceCreateNestedOneWithoutProductInput
   stockAdjustments?: Prisma.StockAdjustmentCreateNestedManyWithoutProductInput
 }
@@ -493,12 +535,15 @@ export type ProductUncheckedCreateInput = {
   originalPrice?: number | null
   image: string
   category: string
+  categoryId?: string | null
   unit?: string | null
   inventoryMode?: $Enums.InventoryMode
   basePortionSize?: number
   portionUnit?: string
   stock?: number | null
   isOrganic?: boolean | null
+  isActive?: boolean
+  isFlashDeal?: boolean
   rating?: number | null
   reviewCount?: number | null
   createdAt?: Date | string
@@ -523,10 +568,13 @@ export type ProductUpdateInput = {
   portionUnit?: Prisma.StringFieldUpdateOperationsInput | string
   stock?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   isOrganic?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  isFlashDeal?: Prisma.BoolFieldUpdateOperationsInput | boolean
   rating?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   reviewCount?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  categoryRef?: Prisma.CategoryUpdateOneWithoutProductsNestedInput
   inventoryBalance?: Prisma.InventoryBalanceUpdateOneWithoutProductNestedInput
   stockAdjustments?: Prisma.StockAdjustmentUpdateManyWithoutProductNestedInput
 }
@@ -541,12 +589,15 @@ export type ProductUncheckedUpdateInput = {
   originalPrice?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   image?: Prisma.StringFieldUpdateOperationsInput | string
   category?: Prisma.StringFieldUpdateOperationsInput | string
+  categoryId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   unit?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   inventoryMode?: Prisma.EnumInventoryModeFieldUpdateOperationsInput | $Enums.InventoryMode
   basePortionSize?: Prisma.IntFieldUpdateOperationsInput | number
   portionUnit?: Prisma.StringFieldUpdateOperationsInput | string
   stock?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   isOrganic?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  isFlashDeal?: Prisma.BoolFieldUpdateOperationsInput | boolean
   rating?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   reviewCount?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -565,12 +616,15 @@ export type ProductCreateManyInput = {
   originalPrice?: number | null
   image: string
   category: string
+  categoryId?: string | null
   unit?: string | null
   inventoryMode?: $Enums.InventoryMode
   basePortionSize?: number
   portionUnit?: string
   stock?: number | null
   isOrganic?: boolean | null
+  isActive?: boolean
+  isFlashDeal?: boolean
   rating?: number | null
   reviewCount?: number | null
   createdAt?: Date | string
@@ -593,6 +647,8 @@ export type ProductUpdateManyMutationInput = {
   portionUnit?: Prisma.StringFieldUpdateOperationsInput | string
   stock?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   isOrganic?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  isFlashDeal?: Prisma.BoolFieldUpdateOperationsInput | boolean
   rating?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   reviewCount?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -609,16 +665,29 @@ export type ProductUncheckedUpdateManyInput = {
   originalPrice?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   image?: Prisma.StringFieldUpdateOperationsInput | string
   category?: Prisma.StringFieldUpdateOperationsInput | string
+  categoryId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   unit?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   inventoryMode?: Prisma.EnumInventoryModeFieldUpdateOperationsInput | $Enums.InventoryMode
   basePortionSize?: Prisma.IntFieldUpdateOperationsInput | number
   portionUnit?: Prisma.StringFieldUpdateOperationsInput | string
   stock?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   isOrganic?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  isFlashDeal?: Prisma.BoolFieldUpdateOperationsInput | boolean
   rating?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   reviewCount?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+}
+
+export type ProductListRelationFilter = {
+  every?: Prisma.ProductWhereInput
+  some?: Prisma.ProductWhereInput
+  none?: Prisma.ProductWhereInput
+}
+
+export type ProductOrderByRelationAggregateInput = {
+  _count?: Prisma.SortOrder
 }
 
 export type ProductCountOrderByAggregateInput = {
@@ -631,12 +700,15 @@ export type ProductCountOrderByAggregateInput = {
   originalPrice?: Prisma.SortOrder
   image?: Prisma.SortOrder
   category?: Prisma.SortOrder
+  categoryId?: Prisma.SortOrder
   unit?: Prisma.SortOrder
   inventoryMode?: Prisma.SortOrder
   basePortionSize?: Prisma.SortOrder
   portionUnit?: Prisma.SortOrder
   stock?: Prisma.SortOrder
   isOrganic?: Prisma.SortOrder
+  isActive?: Prisma.SortOrder
+  isFlashDeal?: Prisma.SortOrder
   rating?: Prisma.SortOrder
   reviewCount?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -663,12 +735,15 @@ export type ProductMaxOrderByAggregateInput = {
   originalPrice?: Prisma.SortOrder
   image?: Prisma.SortOrder
   category?: Prisma.SortOrder
+  categoryId?: Prisma.SortOrder
   unit?: Prisma.SortOrder
   inventoryMode?: Prisma.SortOrder
   basePortionSize?: Prisma.SortOrder
   portionUnit?: Prisma.SortOrder
   stock?: Prisma.SortOrder
   isOrganic?: Prisma.SortOrder
+  isActive?: Prisma.SortOrder
+  isFlashDeal?: Prisma.SortOrder
   rating?: Prisma.SortOrder
   reviewCount?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -685,12 +760,15 @@ export type ProductMinOrderByAggregateInput = {
   originalPrice?: Prisma.SortOrder
   image?: Prisma.SortOrder
   category?: Prisma.SortOrder
+  categoryId?: Prisma.SortOrder
   unit?: Prisma.SortOrder
   inventoryMode?: Prisma.SortOrder
   basePortionSize?: Prisma.SortOrder
   portionUnit?: Prisma.SortOrder
   stock?: Prisma.SortOrder
   isOrganic?: Prisma.SortOrder
+  isActive?: Prisma.SortOrder
+  isFlashDeal?: Prisma.SortOrder
   rating?: Prisma.SortOrder
   reviewCount?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -712,15 +790,49 @@ export type ProductScalarRelationFilter = {
   isNot?: Prisma.ProductWhereInput
 }
 
-export type FloatFieldUpdateOperationsInput = {
-  set?: number
-  increment?: number
-  decrement?: number
-  multiply?: number
-  divide?: number
+export type ProductCreateNestedManyWithoutCategoryRefInput = {
+  create?: Prisma.XOR<Prisma.ProductCreateWithoutCategoryRefInput, Prisma.ProductUncheckedCreateWithoutCategoryRefInput> | Prisma.ProductCreateWithoutCategoryRefInput[] | Prisma.ProductUncheckedCreateWithoutCategoryRefInput[]
+  connectOrCreate?: Prisma.ProductCreateOrConnectWithoutCategoryRefInput | Prisma.ProductCreateOrConnectWithoutCategoryRefInput[]
+  createMany?: Prisma.ProductCreateManyCategoryRefInputEnvelope
+  connect?: Prisma.ProductWhereUniqueInput | Prisma.ProductWhereUniqueInput[]
 }
 
-export type IntFieldUpdateOperationsInput = {
+export type ProductUncheckedCreateNestedManyWithoutCategoryRefInput = {
+  create?: Prisma.XOR<Prisma.ProductCreateWithoutCategoryRefInput, Prisma.ProductUncheckedCreateWithoutCategoryRefInput> | Prisma.ProductCreateWithoutCategoryRefInput[] | Prisma.ProductUncheckedCreateWithoutCategoryRefInput[]
+  connectOrCreate?: Prisma.ProductCreateOrConnectWithoutCategoryRefInput | Prisma.ProductCreateOrConnectWithoutCategoryRefInput[]
+  createMany?: Prisma.ProductCreateManyCategoryRefInputEnvelope
+  connect?: Prisma.ProductWhereUniqueInput | Prisma.ProductWhereUniqueInput[]
+}
+
+export type ProductUpdateManyWithoutCategoryRefNestedInput = {
+  create?: Prisma.XOR<Prisma.ProductCreateWithoutCategoryRefInput, Prisma.ProductUncheckedCreateWithoutCategoryRefInput> | Prisma.ProductCreateWithoutCategoryRefInput[] | Prisma.ProductUncheckedCreateWithoutCategoryRefInput[]
+  connectOrCreate?: Prisma.ProductCreateOrConnectWithoutCategoryRefInput | Prisma.ProductCreateOrConnectWithoutCategoryRefInput[]
+  upsert?: Prisma.ProductUpsertWithWhereUniqueWithoutCategoryRefInput | Prisma.ProductUpsertWithWhereUniqueWithoutCategoryRefInput[]
+  createMany?: Prisma.ProductCreateManyCategoryRefInputEnvelope
+  set?: Prisma.ProductWhereUniqueInput | Prisma.ProductWhereUniqueInput[]
+  disconnect?: Prisma.ProductWhereUniqueInput | Prisma.ProductWhereUniqueInput[]
+  delete?: Prisma.ProductWhereUniqueInput | Prisma.ProductWhereUniqueInput[]
+  connect?: Prisma.ProductWhereUniqueInput | Prisma.ProductWhereUniqueInput[]
+  update?: Prisma.ProductUpdateWithWhereUniqueWithoutCategoryRefInput | Prisma.ProductUpdateWithWhereUniqueWithoutCategoryRefInput[]
+  updateMany?: Prisma.ProductUpdateManyWithWhereWithoutCategoryRefInput | Prisma.ProductUpdateManyWithWhereWithoutCategoryRefInput[]
+  deleteMany?: Prisma.ProductScalarWhereInput | Prisma.ProductScalarWhereInput[]
+}
+
+export type ProductUncheckedUpdateManyWithoutCategoryRefNestedInput = {
+  create?: Prisma.XOR<Prisma.ProductCreateWithoutCategoryRefInput, Prisma.ProductUncheckedCreateWithoutCategoryRefInput> | Prisma.ProductCreateWithoutCategoryRefInput[] | Prisma.ProductUncheckedCreateWithoutCategoryRefInput[]
+  connectOrCreate?: Prisma.ProductCreateOrConnectWithoutCategoryRefInput | Prisma.ProductCreateOrConnectWithoutCategoryRefInput[]
+  upsert?: Prisma.ProductUpsertWithWhereUniqueWithoutCategoryRefInput | Prisma.ProductUpsertWithWhereUniqueWithoutCategoryRefInput[]
+  createMany?: Prisma.ProductCreateManyCategoryRefInputEnvelope
+  set?: Prisma.ProductWhereUniqueInput | Prisma.ProductWhereUniqueInput[]
+  disconnect?: Prisma.ProductWhereUniqueInput | Prisma.ProductWhereUniqueInput[]
+  delete?: Prisma.ProductWhereUniqueInput | Prisma.ProductWhereUniqueInput[]
+  connect?: Prisma.ProductWhereUniqueInput | Prisma.ProductWhereUniqueInput[]
+  update?: Prisma.ProductUpdateWithWhereUniqueWithoutCategoryRefInput | Prisma.ProductUpdateWithWhereUniqueWithoutCategoryRefInput[]
+  updateMany?: Prisma.ProductUpdateManyWithWhereWithoutCategoryRefInput | Prisma.ProductUpdateManyWithWhereWithoutCategoryRefInput[]
+  deleteMany?: Prisma.ProductScalarWhereInput | Prisma.ProductScalarWhereInput[]
+}
+
+export type FloatFieldUpdateOperationsInput = {
   set?: number
   increment?: number
   decrement?: number
@@ -772,6 +884,112 @@ export type ProductUpdateOneRequiredWithoutStockAdjustmentsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.ProductUpdateToOneWithWhereWithoutStockAdjustmentsInput, Prisma.ProductUpdateWithoutStockAdjustmentsInput>, Prisma.ProductUncheckedUpdateWithoutStockAdjustmentsInput>
 }
 
+export type ProductCreateWithoutCategoryRefInput = {
+  id?: string
+  sku?: string | null
+  name: string
+  description?: string | null
+  price: number
+  priceKobo?: number
+  originalPrice?: number | null
+  image: string
+  category: string
+  unit?: string | null
+  inventoryMode?: $Enums.InventoryMode
+  basePortionSize?: number
+  portionUnit?: string
+  stock?: number | null
+  isOrganic?: boolean | null
+  isActive?: boolean
+  isFlashDeal?: boolean
+  rating?: number | null
+  reviewCount?: number | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  inventoryBalance?: Prisma.InventoryBalanceCreateNestedOneWithoutProductInput
+  stockAdjustments?: Prisma.StockAdjustmentCreateNestedManyWithoutProductInput
+}
+
+export type ProductUncheckedCreateWithoutCategoryRefInput = {
+  id?: string
+  sku?: string | null
+  name: string
+  description?: string | null
+  price: number
+  priceKobo?: number
+  originalPrice?: number | null
+  image: string
+  category: string
+  unit?: string | null
+  inventoryMode?: $Enums.InventoryMode
+  basePortionSize?: number
+  portionUnit?: string
+  stock?: number | null
+  isOrganic?: boolean | null
+  isActive?: boolean
+  isFlashDeal?: boolean
+  rating?: number | null
+  reviewCount?: number | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  inventoryBalance?: Prisma.InventoryBalanceUncheckedCreateNestedOneWithoutProductInput
+  stockAdjustments?: Prisma.StockAdjustmentUncheckedCreateNestedManyWithoutProductInput
+}
+
+export type ProductCreateOrConnectWithoutCategoryRefInput = {
+  where: Prisma.ProductWhereUniqueInput
+  create: Prisma.XOR<Prisma.ProductCreateWithoutCategoryRefInput, Prisma.ProductUncheckedCreateWithoutCategoryRefInput>
+}
+
+export type ProductCreateManyCategoryRefInputEnvelope = {
+  data: Prisma.ProductCreateManyCategoryRefInput | Prisma.ProductCreateManyCategoryRefInput[]
+  skipDuplicates?: boolean
+}
+
+export type ProductUpsertWithWhereUniqueWithoutCategoryRefInput = {
+  where: Prisma.ProductWhereUniqueInput
+  update: Prisma.XOR<Prisma.ProductUpdateWithoutCategoryRefInput, Prisma.ProductUncheckedUpdateWithoutCategoryRefInput>
+  create: Prisma.XOR<Prisma.ProductCreateWithoutCategoryRefInput, Prisma.ProductUncheckedCreateWithoutCategoryRefInput>
+}
+
+export type ProductUpdateWithWhereUniqueWithoutCategoryRefInput = {
+  where: Prisma.ProductWhereUniqueInput
+  data: Prisma.XOR<Prisma.ProductUpdateWithoutCategoryRefInput, Prisma.ProductUncheckedUpdateWithoutCategoryRefInput>
+}
+
+export type ProductUpdateManyWithWhereWithoutCategoryRefInput = {
+  where: Prisma.ProductScalarWhereInput
+  data: Prisma.XOR<Prisma.ProductUpdateManyMutationInput, Prisma.ProductUncheckedUpdateManyWithoutCategoryRefInput>
+}
+
+export type ProductScalarWhereInput = {
+  AND?: Prisma.ProductScalarWhereInput | Prisma.ProductScalarWhereInput[]
+  OR?: Prisma.ProductScalarWhereInput[]
+  NOT?: Prisma.ProductScalarWhereInput | Prisma.ProductScalarWhereInput[]
+  id?: Prisma.StringFilter<"Product"> | string
+  sku?: Prisma.StringNullableFilter<"Product"> | string | null
+  name?: Prisma.StringFilter<"Product"> | string
+  description?: Prisma.StringNullableFilter<"Product"> | string | null
+  price?: Prisma.FloatFilter<"Product"> | number
+  priceKobo?: Prisma.IntFilter<"Product"> | number
+  originalPrice?: Prisma.FloatNullableFilter<"Product"> | number | null
+  image?: Prisma.StringFilter<"Product"> | string
+  category?: Prisma.StringFilter<"Product"> | string
+  categoryId?: Prisma.StringNullableFilter<"Product"> | string | null
+  unit?: Prisma.StringNullableFilter<"Product"> | string | null
+  inventoryMode?: Prisma.EnumInventoryModeFilter<"Product"> | $Enums.InventoryMode
+  basePortionSize?: Prisma.IntFilter<"Product"> | number
+  portionUnit?: Prisma.StringFilter<"Product"> | string
+  stock?: Prisma.IntNullableFilter<"Product"> | number | null
+  isOrganic?: Prisma.BoolNullableFilter<"Product"> | boolean | null
+  isActive?: Prisma.BoolFilter<"Product"> | boolean
+  isFlashDeal?: Prisma.BoolFilter<"Product"> | boolean
+  rating?: Prisma.FloatNullableFilter<"Product"> | number | null
+  reviewCount?: Prisma.IntNullableFilter<"Product"> | number | null
+  createdAt?: Prisma.DateTimeFilter<"Product"> | Date | string
+  updatedAt?: Prisma.DateTimeFilter<"Product"> | Date | string
+}
+
 export type ProductCreateWithoutInventoryBalanceInput = {
   id?: string
   sku?: string | null
@@ -788,10 +1006,13 @@ export type ProductCreateWithoutInventoryBalanceInput = {
   portionUnit?: string
   stock?: number | null
   isOrganic?: boolean | null
+  isActive?: boolean
+  isFlashDeal?: boolean
   rating?: number | null
   reviewCount?: number | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  categoryRef?: Prisma.CategoryCreateNestedOneWithoutProductsInput
   stockAdjustments?: Prisma.StockAdjustmentCreateNestedManyWithoutProductInput
 }
 
@@ -805,12 +1026,15 @@ export type ProductUncheckedCreateWithoutInventoryBalanceInput = {
   originalPrice?: number | null
   image: string
   category: string
+  categoryId?: string | null
   unit?: string | null
   inventoryMode?: $Enums.InventoryMode
   basePortionSize?: number
   portionUnit?: string
   stock?: number | null
   isOrganic?: boolean | null
+  isActive?: boolean
+  isFlashDeal?: boolean
   rating?: number | null
   reviewCount?: number | null
   createdAt?: Date | string
@@ -850,10 +1074,13 @@ export type ProductUpdateWithoutInventoryBalanceInput = {
   portionUnit?: Prisma.StringFieldUpdateOperationsInput | string
   stock?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   isOrganic?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  isFlashDeal?: Prisma.BoolFieldUpdateOperationsInput | boolean
   rating?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   reviewCount?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  categoryRef?: Prisma.CategoryUpdateOneWithoutProductsNestedInput
   stockAdjustments?: Prisma.StockAdjustmentUpdateManyWithoutProductNestedInput
 }
 
@@ -867,12 +1094,15 @@ export type ProductUncheckedUpdateWithoutInventoryBalanceInput = {
   originalPrice?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   image?: Prisma.StringFieldUpdateOperationsInput | string
   category?: Prisma.StringFieldUpdateOperationsInput | string
+  categoryId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   unit?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   inventoryMode?: Prisma.EnumInventoryModeFieldUpdateOperationsInput | $Enums.InventoryMode
   basePortionSize?: Prisma.IntFieldUpdateOperationsInput | number
   portionUnit?: Prisma.StringFieldUpdateOperationsInput | string
   stock?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   isOrganic?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  isFlashDeal?: Prisma.BoolFieldUpdateOperationsInput | boolean
   rating?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   reviewCount?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -896,10 +1126,13 @@ export type ProductCreateWithoutStockAdjustmentsInput = {
   portionUnit?: string
   stock?: number | null
   isOrganic?: boolean | null
+  isActive?: boolean
+  isFlashDeal?: boolean
   rating?: number | null
   reviewCount?: number | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  categoryRef?: Prisma.CategoryCreateNestedOneWithoutProductsInput
   inventoryBalance?: Prisma.InventoryBalanceCreateNestedOneWithoutProductInput
 }
 
@@ -913,12 +1146,15 @@ export type ProductUncheckedCreateWithoutStockAdjustmentsInput = {
   originalPrice?: number | null
   image: string
   category: string
+  categoryId?: string | null
   unit?: string | null
   inventoryMode?: $Enums.InventoryMode
   basePortionSize?: number
   portionUnit?: string
   stock?: number | null
   isOrganic?: boolean | null
+  isActive?: boolean
+  isFlashDeal?: boolean
   rating?: number | null
   reviewCount?: number | null
   createdAt?: Date | string
@@ -958,14 +1194,67 @@ export type ProductUpdateWithoutStockAdjustmentsInput = {
   portionUnit?: Prisma.StringFieldUpdateOperationsInput | string
   stock?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   isOrganic?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  isFlashDeal?: Prisma.BoolFieldUpdateOperationsInput | boolean
   rating?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   reviewCount?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  categoryRef?: Prisma.CategoryUpdateOneWithoutProductsNestedInput
   inventoryBalance?: Prisma.InventoryBalanceUpdateOneWithoutProductNestedInput
 }
 
 export type ProductUncheckedUpdateWithoutStockAdjustmentsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  sku?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  price?: Prisma.FloatFieldUpdateOperationsInput | number
+  priceKobo?: Prisma.IntFieldUpdateOperationsInput | number
+  originalPrice?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  image?: Prisma.StringFieldUpdateOperationsInput | string
+  category?: Prisma.StringFieldUpdateOperationsInput | string
+  categoryId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  unit?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  inventoryMode?: Prisma.EnumInventoryModeFieldUpdateOperationsInput | $Enums.InventoryMode
+  basePortionSize?: Prisma.IntFieldUpdateOperationsInput | number
+  portionUnit?: Prisma.StringFieldUpdateOperationsInput | string
+  stock?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  isOrganic?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  isFlashDeal?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  rating?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  reviewCount?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  inventoryBalance?: Prisma.InventoryBalanceUncheckedUpdateOneWithoutProductNestedInput
+}
+
+export type ProductCreateManyCategoryRefInput = {
+  id?: string
+  sku?: string | null
+  name: string
+  description?: string | null
+  price: number
+  priceKobo?: number
+  originalPrice?: number | null
+  image: string
+  category: string
+  unit?: string | null
+  inventoryMode?: $Enums.InventoryMode
+  basePortionSize?: number
+  portionUnit?: string
+  stock?: number | null
+  isOrganic?: boolean | null
+  isActive?: boolean
+  isFlashDeal?: boolean
+  rating?: number | null
+  reviewCount?: number | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+}
+
+export type ProductUpdateWithoutCategoryRefInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   sku?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   name?: Prisma.StringFieldUpdateOperationsInput | string
@@ -981,11 +1270,64 @@ export type ProductUncheckedUpdateWithoutStockAdjustmentsInput = {
   portionUnit?: Prisma.StringFieldUpdateOperationsInput | string
   stock?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   isOrganic?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  isFlashDeal?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  rating?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  reviewCount?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  inventoryBalance?: Prisma.InventoryBalanceUpdateOneWithoutProductNestedInput
+  stockAdjustments?: Prisma.StockAdjustmentUpdateManyWithoutProductNestedInput
+}
+
+export type ProductUncheckedUpdateWithoutCategoryRefInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  sku?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  price?: Prisma.FloatFieldUpdateOperationsInput | number
+  priceKobo?: Prisma.IntFieldUpdateOperationsInput | number
+  originalPrice?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  image?: Prisma.StringFieldUpdateOperationsInput | string
+  category?: Prisma.StringFieldUpdateOperationsInput | string
+  unit?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  inventoryMode?: Prisma.EnumInventoryModeFieldUpdateOperationsInput | $Enums.InventoryMode
+  basePortionSize?: Prisma.IntFieldUpdateOperationsInput | number
+  portionUnit?: Prisma.StringFieldUpdateOperationsInput | string
+  stock?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  isOrganic?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  isFlashDeal?: Prisma.BoolFieldUpdateOperationsInput | boolean
   rating?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   reviewCount?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   inventoryBalance?: Prisma.InventoryBalanceUncheckedUpdateOneWithoutProductNestedInput
+  stockAdjustments?: Prisma.StockAdjustmentUncheckedUpdateManyWithoutProductNestedInput
+}
+
+export type ProductUncheckedUpdateManyWithoutCategoryRefInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  sku?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  price?: Prisma.FloatFieldUpdateOperationsInput | number
+  priceKobo?: Prisma.IntFieldUpdateOperationsInput | number
+  originalPrice?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  image?: Prisma.StringFieldUpdateOperationsInput | string
+  category?: Prisma.StringFieldUpdateOperationsInput | string
+  unit?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  inventoryMode?: Prisma.EnumInventoryModeFieldUpdateOperationsInput | $Enums.InventoryMode
+  basePortionSize?: Prisma.IntFieldUpdateOperationsInput | number
+  portionUnit?: Prisma.StringFieldUpdateOperationsInput | string
+  stock?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  isOrganic?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  isFlashDeal?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  rating?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  reviewCount?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
 
@@ -1029,16 +1371,20 @@ export type ProductSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   originalPrice?: boolean
   image?: boolean
   category?: boolean
+  categoryId?: boolean
   unit?: boolean
   inventoryMode?: boolean
   basePortionSize?: boolean
   portionUnit?: boolean
   stock?: boolean
   isOrganic?: boolean
+  isActive?: boolean
+  isFlashDeal?: boolean
   rating?: boolean
   reviewCount?: boolean
   createdAt?: boolean
   updatedAt?: boolean
+  categoryRef?: boolean | Prisma.Product$categoryRefArgs<ExtArgs>
   inventoryBalance?: boolean | Prisma.Product$inventoryBalanceArgs<ExtArgs>
   stockAdjustments?: boolean | Prisma.Product$stockAdjustmentsArgs<ExtArgs>
   _count?: boolean | Prisma.ProductCountOutputTypeDefaultArgs<ExtArgs>
@@ -1054,16 +1400,20 @@ export type ProductSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Exten
   originalPrice?: boolean
   image?: boolean
   category?: boolean
+  categoryId?: boolean
   unit?: boolean
   inventoryMode?: boolean
   basePortionSize?: boolean
   portionUnit?: boolean
   stock?: boolean
   isOrganic?: boolean
+  isActive?: boolean
+  isFlashDeal?: boolean
   rating?: boolean
   reviewCount?: boolean
   createdAt?: boolean
   updatedAt?: boolean
+  categoryRef?: boolean | Prisma.Product$categoryRefArgs<ExtArgs>
 }, ExtArgs["result"]["product"]>
 
 export type ProductSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -1076,16 +1426,20 @@ export type ProductSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Exten
   originalPrice?: boolean
   image?: boolean
   category?: boolean
+  categoryId?: boolean
   unit?: boolean
   inventoryMode?: boolean
   basePortionSize?: boolean
   portionUnit?: boolean
   stock?: boolean
   isOrganic?: boolean
+  isActive?: boolean
+  isFlashDeal?: boolean
   rating?: boolean
   reviewCount?: boolean
   createdAt?: boolean
   updatedAt?: boolean
+  categoryRef?: boolean | Prisma.Product$categoryRefArgs<ExtArgs>
 }, ExtArgs["result"]["product"]>
 
 export type ProductSelectScalar = {
@@ -1098,30 +1452,39 @@ export type ProductSelectScalar = {
   originalPrice?: boolean
   image?: boolean
   category?: boolean
+  categoryId?: boolean
   unit?: boolean
   inventoryMode?: boolean
   basePortionSize?: boolean
   portionUnit?: boolean
   stock?: boolean
   isOrganic?: boolean
+  isActive?: boolean
+  isFlashDeal?: boolean
   rating?: boolean
   reviewCount?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type ProductOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "sku" | "name" | "description" | "price" | "priceKobo" | "originalPrice" | "image" | "category" | "unit" | "inventoryMode" | "basePortionSize" | "portionUnit" | "stock" | "isOrganic" | "rating" | "reviewCount" | "createdAt" | "updatedAt", ExtArgs["result"]["product"]>
+export type ProductOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "sku" | "name" | "description" | "price" | "priceKobo" | "originalPrice" | "image" | "category" | "categoryId" | "unit" | "inventoryMode" | "basePortionSize" | "portionUnit" | "stock" | "isOrganic" | "isActive" | "isFlashDeal" | "rating" | "reviewCount" | "createdAt" | "updatedAt", ExtArgs["result"]["product"]>
 export type ProductInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  categoryRef?: boolean | Prisma.Product$categoryRefArgs<ExtArgs>
   inventoryBalance?: boolean | Prisma.Product$inventoryBalanceArgs<ExtArgs>
   stockAdjustments?: boolean | Prisma.Product$stockAdjustmentsArgs<ExtArgs>
   _count?: boolean | Prisma.ProductCountOutputTypeDefaultArgs<ExtArgs>
 }
-export type ProductIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
-export type ProductIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
+export type ProductIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  categoryRef?: boolean | Prisma.Product$categoryRefArgs<ExtArgs>
+}
+export type ProductIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  categoryRef?: boolean | Prisma.Product$categoryRefArgs<ExtArgs>
+}
 
 export type $ProductPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "Product"
   objects: {
+    categoryRef: Prisma.$CategoryPayload<ExtArgs> | null
     inventoryBalance: Prisma.$InventoryBalancePayload<ExtArgs> | null
     stockAdjustments: Prisma.$StockAdjustmentPayload<ExtArgs>[]
   }
@@ -1135,12 +1498,15 @@ export type $ProductPayload<ExtArgs extends runtime.Types.Extensions.InternalArg
     originalPrice: number | null
     image: string
     category: string
+    categoryId: string | null
     unit: string | null
     inventoryMode: $Enums.InventoryMode
     basePortionSize: number
     portionUnit: string
     stock: number | null
     isOrganic: boolean | null
+    isActive: boolean
+    isFlashDeal: boolean
     rating: number | null
     reviewCount: number | null
     createdAt: Date
@@ -1539,6 +1905,7 @@ readonly fields: ProductFieldRefs;
  */
 export interface Prisma__ProductClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
+  categoryRef<T extends Prisma.Product$categoryRefArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Product$categoryRefArgs<ExtArgs>>): Prisma.Prisma__CategoryClient<runtime.Types.Result.GetResult<Prisma.$CategoryPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   inventoryBalance<T extends Prisma.Product$inventoryBalanceArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Product$inventoryBalanceArgs<ExtArgs>>): Prisma.Prisma__InventoryBalanceClient<runtime.Types.Result.GetResult<Prisma.$InventoryBalancePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   stockAdjustments<T extends Prisma.Product$stockAdjustmentsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Product$stockAdjustmentsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$StockAdjustmentPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
@@ -1579,12 +1946,15 @@ export interface ProductFieldRefs {
   readonly originalPrice: Prisma.FieldRef<"Product", 'Float'>
   readonly image: Prisma.FieldRef<"Product", 'String'>
   readonly category: Prisma.FieldRef<"Product", 'String'>
+  readonly categoryId: Prisma.FieldRef<"Product", 'String'>
   readonly unit: Prisma.FieldRef<"Product", 'String'>
   readonly inventoryMode: Prisma.FieldRef<"Product", 'InventoryMode'>
   readonly basePortionSize: Prisma.FieldRef<"Product", 'Int'>
   readonly portionUnit: Prisma.FieldRef<"Product", 'String'>
   readonly stock: Prisma.FieldRef<"Product", 'Int'>
   readonly isOrganic: Prisma.FieldRef<"Product", 'Boolean'>
+  readonly isActive: Prisma.FieldRef<"Product", 'Boolean'>
+  readonly isFlashDeal: Prisma.FieldRef<"Product", 'Boolean'>
   readonly rating: Prisma.FieldRef<"Product", 'Float'>
   readonly reviewCount: Prisma.FieldRef<"Product", 'Int'>
   readonly createdAt: Prisma.FieldRef<"Product", 'DateTime'>
@@ -1843,6 +2213,10 @@ export type ProductCreateManyAndReturnArgs<ExtArgs extends runtime.Types.Extensi
    */
   data: Prisma.ProductCreateManyInput | Prisma.ProductCreateManyInput[]
   skipDuplicates?: boolean
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ProductIncludeCreateManyAndReturn<ExtArgs> | null
 }
 
 /**
@@ -1913,6 +2287,10 @@ export type ProductUpdateManyAndReturnArgs<ExtArgs extends runtime.Types.Extensi
    * Limit how many Products to update.
    */
   limit?: number
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ProductIncludeUpdateManyAndReturn<ExtArgs> | null
 }
 
 /**
@@ -1979,6 +2357,25 @@ export type ProductDeleteManyArgs<ExtArgs extends runtime.Types.Extensions.Inter
    * Limit how many Products to delete.
    */
   limit?: number
+}
+
+/**
+ * Product.categoryRef
+ */
+export type Product$categoryRefArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Category
+   */
+  select?: Prisma.CategorySelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the Category
+   */
+  omit?: Prisma.CategoryOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.CategoryInclude<ExtArgs> | null
+  where?: Prisma.CategoryWhereInput
 }
 
 /**

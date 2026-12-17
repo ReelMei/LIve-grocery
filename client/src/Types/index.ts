@@ -23,9 +23,15 @@ export interface Address {
 }
 
 export interface Category {
+    id?: string;
     slug: string;
     name: string;
     image: string;
+    description?: string;
+    isActive?: boolean;
+    sortOrder?: number;
+    createdAt?: string;
+    updatedAt?: string;
 }
 
 export type InventoryMode = "PREPACKED" | "BULK";
@@ -61,6 +67,7 @@ export interface Product {
     originalPrice: number;
     image: string;
     category: string;
+    categoryId?: string | null;
     unit: string;
     inventoryMode?: InventoryMode;
     basePortionSize?: number;
@@ -68,6 +75,9 @@ export interface Product {
     stock: number;
     inventory?: ProductInventory;
     isOrganic: boolean;
+    isActive?: boolean;
+    isFlashDeal?: boolean;
+    isAvailable?: boolean;
     rating: number;
     reviewCount: number;
     discount: number;

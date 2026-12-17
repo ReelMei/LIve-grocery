@@ -107,3 +107,12 @@ export function formatAvailableStock(product: Pick<Product, "inventory" | "stock
 
   return `${available.toLocaleString("en-US")} ${available === 1 ? "pack" : "packs"}`;
 }
+
+export function isProductAvailable(
+  product: Pick<Product, "isActive" | "isAvailable" | "inventory" | "stock">,
+): boolean {
+  if (product.isActive === false) return false;
+  if (product.isAvailable === false) return false;
+  const available = product.inventory?.available ?? product.stock ?? 0;
+  return available > 0;
+}

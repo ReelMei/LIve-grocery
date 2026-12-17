@@ -57,6 +57,11 @@ export type Address = Prisma.AddressModel
  */
 export type AddressCreation = Prisma.AddressCreationModel
 /**
+ * Model Category
+ * 
+ */
+export type Category = Prisma.CategoryModel
+/**
  * Model Product
  * 
  */

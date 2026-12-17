@@ -1,11 +1,12 @@
 import { NavLink, Outlet } from "react-router-dom";
-import { PlusIcon, PackageSearchIcon, ShoppingBagIcon, LogOutIcon, BarChart3Icon, ShieldIcon, Truck } from "lucide-react";
+import { PlusIcon, PackageSearchIcon, ShoppingBagIcon, LogOutIcon, BarChart3Icon, ShieldIcon, Truck, TagsIcon } from "lucide-react";
 import Navbar from "../../Components/Navbar";
 
 export default function AdminLayout() {
 
     const AdminLinkData = [
         { to: "/admin", label: "Dashboard", icon: BarChart3Icon },
+        { to: "/admin/categories", label: "Categories", icon: TagsIcon },
         { to: "/admin/products/new", label: "Add Product", icon: PlusIcon },
         { to: "/admin/products", label: "Products", icon: PackageSearchIcon },
         { to: "/admin/orders", label: "Orders", icon: ShoppingBagIcon },

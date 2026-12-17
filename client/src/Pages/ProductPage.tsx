@@ -2,7 +2,6 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { useCart } from "../Context/CartContext";
 import { useEffect, useState } from "react";
 import type { Product } from "../Types";
-import { dummyProducts } from "../assets/assets";
 import Loading from "../Components/Loading";
 import {
   ArrowBigRight,
@@ -16,16 +15,14 @@ import {
 } from "lucide-react";
 import DummyReviewsSection from "../assets/DummyReviewsSection";
 import ProductCard from "../Components/Home/ProductCard";
-import { getProduct } from "../services/productApi";
+import { getProduct, getProducts } from "../services/productApi";
 import {
   calculatePortionSummary,
   formatAvailableStock,
   formatNairaFromKobo,
   getProductId,
+  isProductAvailable,
 } from "../utils/portions";
-
-const UUID_PATTERN =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const ProductPage = () => {
   const { id } = useParams();
@@ -37,20 +34,19 @@ const ProductPage = () => {
     product: Product | null;
     notFound: boolean;
   } | null>(null);
+  const [relatedState, setRelatedState] = useState<{
+    productId: string;
+    products: Product[];
+  }>({ productId: "", products: [] });
   const [localSelection, setLocalSelection] = useState<{
     id: string | undefined;
     quantity: number;
   }>({ id, quantity: 1 });
   const localQuantity = localSelection.id === id ? localSelection.quantity : 1;
 
-  const legacyProduct: Product | null =
-    id && !UUID_PATTERN.test(id)
-      ? (dummyProducts.find((p) => p._id === id) as Product | undefined) ?? null
-      : null;
-
   useEffect(() => {
     window.scrollTo(0, 0);
-    if (!id || legacyProduct) return;
+    if (!id) return;
 
     const controller = new AbortController();
     getProduct(id, controller.signal)
@@ -61,22 +57,44 @@ const ProductPage = () => {
       })
       .catch(() => {
         if (!controller.signal.aborted) {
-          const fallback =
-            (dummyProducts.find((p) => p._id === id) as Product | undefined) ?? null;
-          setFetched({ id, product: fallback, notFound: !fallback });
+          setFetched({ id, product: null, notFound: true });
         }
       });
 
     return () => controller.abort();
-  }, [id, legacyProduct]);
+  }, [id]);
 
-  const loading = Boolean(id && !legacyProduct && fetched?.id !== id);
-  const product: Product | null =
-    legacyProduct ?? (fetched && fetched.id === id ? fetched.product : null);
-  const notFound = !id || (!legacyProduct && Boolean(fetched && fetched.id === id && fetched.notFound));
-  const relatedProducts: Product[] = id
-    ? (dummyProducts.filter((p) => p._id !== id) as Product[])
-    : [];
+  const loading = Boolean(id && fetched?.id !== id);
+  const product: Product | null = fetched && fetched.id === id ? fetched.product : null;
+  const notFound = !id || Boolean(fetched && fetched.id === id && fetched.notFound);
+
+  const productCategory = product?.category;
+  const currentProductId = product ? getProductId(product) : "";
+
+  useEffect(() => {
+    if (!productCategory || !currentProductId) return;
+
+    const controller = new AbortController();
+    getProducts({ category: productCategory }, controller.signal)
+      .then((list) => {
+        if (!controller.signal.aborted) {
+          setRelatedState({
+            productId: currentProductId,
+            products: list.filter((item) => getProductId(item) !== currentProductId).slice(0, 5),
+          });
+        }
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) {
+          setRelatedState({ productId: currentProductId, products: [] });
+        }
+      });
+
+    return () => controller.abort();
+  }, [productCategory, currentProductId]);
+
+  const relatedProducts =
+    relatedState.productId === currentProductId ? relatedState.products : [];
 
   if (loading) return <Loading />;
 
@@ -102,7 +120,8 @@ const ProductPage = () => {
   const inCart = !!cartItem;
   const displayQuantity = inCart ? cartItem.quantity : localQuantity;
   const portionSummary = calculatePortionSummary(product, displayQuantity);
-  const availableStock = product.inventory?.available ?? product.stock ?? 0;
+  const available = isProductAvailable(product);
+  const unavailableLabel = product.isActive === false ? "Unavailable" : "Out of Stock";
 
   const categoryLabel = product.category.replace(/-/g, " ");
 
@@ -116,6 +135,7 @@ const ProductPage = () => {
   };
 
   const handlePlus = () => {
+    if (!available) return;
     if (inCart) updateQuantity(productId, cartItem.quantity + 1);
     else setLocalSelection({ id, quantity: localQuantity + 1 });
   };
@@ -173,13 +193,18 @@ const ProductPage = () => {
 
               {/* Badges */}
               <div className="absolute top-5 left-5 flex flex-wrap gap-1.5">
+                {!available && (
+                  <span className="px-2.5 py-1 text-xs font-semibold bg-zinc-800 text-white rounded-full">
+                    {unavailableLabel}
+                  </span>
+                )}
                 {product.isOrganic && (
                   <span className="flex items-center gap-1 px-2.5 py-1 text-xs font-semibold bg-app-green text-white rounded-full">
                     <Leaf className="w-3 h-3" />
                     Organic
                   </span>
                 )}
-                {product.discount > 0 && (
+                {available && product.discount > 0 && (
                   <span className="px-2.5 py-1 text-xs font-semibold bg-app-orange text-white rounded-full">
                     {product.discount} % OFF
                   </span>
@@ -245,13 +270,13 @@ const ProductPage = () => {
 
               {/* Stock */}
               <div className="mb-6">
-                {availableStock > 0 ? (
+                {available ? (
                   <span className="font-medium text-sm text-app-success">
                     In Stock ({formatAvailableStock(product)} available)
                   </span>
                 ) : (
                   <span className="text-sm text-app-error font-medium">
-                    Out Of Stock
+                    {product.isActive === false ? "Currently Unavailable" : "Out Of Stock"}
                   </span>
                 )}
               </div>
@@ -262,8 +287,9 @@ const ProductPage = () => {
                   <button
                     type="button"
                     aria-label="Decrease portions"
+                    disabled={!available && !inCart}
                     onClick={handleMinus}
-                    className="p-3 hover:bg-app-cream transition-colors"
+                    className="p-3 hover:bg-app-cream transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                   >
                     <Minus className="w-4 h-4" />
                   </button>
@@ -273,17 +299,18 @@ const ProductPage = () => {
                   <button
                     type="button"
                     aria-label="Increase portions"
+                    disabled={!available}
                     onClick={handlePlus}
-                    className="p-3 hover:bg-app-cream transition-colors"
+                    className="p-3 hover:bg-app-cream transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                   >
                     <Plus className="w-4 h-4" />
                   </button>
                 </div>
                 <button
                   type="button"
-                  disabled={availableStock === 0}
+                  disabled={!available}
                   onClick={() => {
-                    if (!inCart) addToCart(product, localQuantity);
+                    if (available && !inCart) addToCart(product, localQuantity);
                   }}
                   className={`flex-1 py-3 font-semibold rounded-xl transition-colors flex-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed active:scale-[0.98] ${
                     inCart
@@ -292,7 +319,7 @@ const ProductPage = () => {
                   }`}
                 >
                   <ShoppingCart className="w-4 h-4" />
-                  {inCart ? "On Cart" : "Add to Cart"}
+                  {!available ? unavailableLabel : inCart ? "On Cart" : "Add to Cart"}
                 </button>
               </div>
             </div>
@@ -323,7 +350,7 @@ const ProductPage = () => {
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 xl:gap-8">
-              {relatedProducts.slice(0, 5).map((rp) => (
+              {relatedProducts.map((rp) => (
                 <ProductCard key={getProductId(rp)} product={rp} />
               ))}
             </div>
