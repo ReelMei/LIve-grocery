@@ -6,6 +6,8 @@ import { isRequestAdmin } from "../utils/requestAuth.js";
 import type { InventoryBalance, Prisma, Product } from "../generated/prisma/client.js";
 
 const BULK_UNITS = new Set(["g", "ml"]);
+const PG_INT4_MAX = 2_147_483_647;
+const PG_INT4_MIN = -2_147_483_648;
 
 const createProductSchema = z
   .object({
@@ -31,17 +33,20 @@ const createProductSchema = z
     basePortionSize: z
       .number()
       .int("Base portion size must be a whole number.")
-      .positive("Base portion size must be greater than 0."),
+      .positive("Base portion size must be greater than 0.")
+      .max(PG_INT4_MAX, `Base portion size cannot exceed ${PG_INT4_MAX}.`),
     portionUnit: z.string().trim().min(1, "Portion unit is required.").max(32),
     priceKobo: z
       .number()
       .int("Price in kobo must be a whole number.")
-      .positive("Price must be greater than 0."),
+      .positive("Price must be greater than 0.")
+      .max(PG_INT4_MAX, `Price in kobo cannot exceed ${PG_INT4_MAX}.`),
     originalPrice: z.number().min(0).optional().default(0),
     initialStock: z
       .number()
       .int("Initial stock must be a whole number.")
       .min(0, "Initial stock cannot be negative.")
+      .max(PG_INT4_MAX, `Initial stock cannot exceed ${PG_INT4_MAX}.`)
       .optional()
       .default(0),
     isOrganic: z.boolean().optional().default(false),
@@ -92,12 +97,14 @@ const updateProductSchema = z
       .number()
       .int("Base portion size must be a whole number.")
       .positive("Base portion size must be greater than 0.")
+      .max(PG_INT4_MAX, `Base portion size cannot exceed ${PG_INT4_MAX}.`)
       .optional(),
     portionUnit: z.string().trim().min(1, "Portion unit is required.").max(32).optional(),
     priceKobo: z
       .number()
       .int("Price in kobo must be a whole number.")
       .positive("Price must be greater than 0.")
+      .max(PG_INT4_MAX, `Price in kobo cannot exceed ${PG_INT4_MAX}.`)
       .optional(),
     originalPrice: z.number().min(0).optional(),
     isOrganic: z.boolean().optional(),
@@ -116,14 +123,20 @@ const stockAdjustmentSchema = z.discriminatedUnion("mode", [
       quantity: z
         .number()
         .int("Stock quantity must be a whole number.")
-        .min(0, "Stock quantity cannot be negative."),
+        .min(0, "Stock quantity cannot be negative.")
+        .max(PG_INT4_MAX, `Stock quantity cannot exceed ${PG_INT4_MAX}.`),
       reason: z.string().trim().min(1, "Reason is required.").max(300),
     })
     .strict(),
   z
     .object({
       mode: z.literal("DELTA"),
-      delta: z.number().int("Stock delta must be a whole number."),
+      delta: z
+        .number()
+        .int("Stock delta must be a whole number.")
+        .min(PG_INT4_MIN, `Stock delta cannot be less than ${PG_INT4_MIN}.`)
+        .max(PG_INT4_MAX, `Stock delta cannot exceed ${PG_INT4_MAX}.`)
+        .refine((value) => value !== 0, "Stock delta cannot be zero."),
       reason: z.string().trim().min(1, "Reason is required.").max(300),
     })
     .strict(),
@@ -386,18 +399,19 @@ export const adjustProductStock = async (req: Request, res: Response) => {
         if (!existingProduct) {
           throw new StockAdjustmentError(404, "Product Not Found");
         }
-        const createdBalance = await tx.inventoryBalance.create({
-          data: {
-            productId,
-            onHand: Math.max(0, existingProduct.stock ?? 0),
-            reserved: 0,
-          },
-        });
-        balance = {
-          id: createdBalance.id,
-          onHand: createdBalance.onHand,
-          reserved: createdBalance.reserved,
-        };
+        const initialOnHand = Math.max(0, existingProduct.stock ?? 0);
+        await tx.$executeRaw`
+          INSERT INTO "InventoryBalance" ("id", "productId", "onHand", "reserved", "createdAt", "updatedAt")
+          VALUES (gen_random_uuid()::text, ${productId}, ${initialOnHand}, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+          ON CONFLICT ("productId") DO NOTHING
+        `;
+        const lockedRows = await tx.$queryRaw<
+          Array<{ id: string; onHand: number; reserved: number }>
+        >`SELECT "id", "onHand", "reserved" FROM "InventoryBalance" WHERE "productId" = ${productId} FOR UPDATE`;
+        balance = lockedRows[0];
+        if (!balance) {
+          throw new StockAdjustmentError(404, "Product Not Found");
+        }
       }
 
       const previousOnHand = balance.onHand;
@@ -412,6 +426,12 @@ export const adjustProductStock = async (req: Request, res: Response) => {
           newOnHand < 0
             ? "Resulting stock cannot be negative."
             : `Resulting stock (${newOnHand}) cannot be less than reserved stock (${reserved}).`;
+        throw new StockAdjustmentError(400, message, { [field]: [message] });
+      }
+
+      if (newOnHand > PG_INT4_MAX || delta > PG_INT4_MAX || delta < PG_INT4_MIN) {
+        const field = input.mode === "SET" ? "quantity" : "delta";
+        const message = `Resulting stock must be between 0 and ${PG_INT4_MAX}.`;
         throw new StockAdjustmentError(400, message, { [field]: [message] });
       }
 

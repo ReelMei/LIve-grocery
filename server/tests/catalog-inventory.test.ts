@@ -734,4 +734,193 @@ test("E02-REQ-09 & INV-3: admin uploads valid image via POST /api/upload, invali
     assert.equal((await request(`/categories/${randomUUID()}`, "PUT", { name: "Blocked" }, customerToken)).status, 403)
     assert.equal((await request(`/products/${randomUUID()}`, "PUT", { name: "Blocked" })).status, 401)
     assert.equal((await request(`/products/${randomUUID()}`, "PUT", { name: "Blocked" }, customerToken)).status, 403)
+    assert.equal((await request(`/products/${randomUUID()}`, "DELETE")).status, 401)
+    assert.equal((await request(`/products/${randomUUID()}`, "DELETE", undefined, customerToken)).status, 403)
+})
+
+test("Review patches: reserved stock sync, INT4 bounds, delta=0 guard, bulk unit normalization, concurrency/legacy fallback, PUT/DELETE 404, and audit Restrict FK", async () => {
+    const PG_INT4_MAX = 2_147_483_647
+
+    // Bulk unit normalization ("ML" -> "ml")
+    const oilRes = await request(
+        "/products",
+        "POST",
+        {
+            name: `Palm Oil ${runId.slice(0, 6)}`,
+            category: "oils",
+            inventoryMode: "BULK",
+            basePortionSize: 250,
+            portionUnit: "ML",
+            priceKobo: 120000,
+            initialStock: 2000,
+        },
+        adminToken,
+    )
+    assert.equal(oilRes.status, 201)
+    const oilId = oilRes.body.product.id
+    createdProductIds.push(oilId)
+    assert.equal(oilRes.body.product.portionUnit, "ml")
+    assert.equal(oilRes.body.product.unit, "250 ml")
+
+    // Available-stock calculation and Product.stock sync when reserved > 0 (negative DELTA + SET + exact boundary)
+    await prisma.inventoryBalance.update({
+        where: { productId: oilId },
+        data: { reserved: 1000 },
+    })
+
+    const negDeltaRes = await request(
+        `/products/${oilId}/stock-adjustments`,
+        "POST",
+        { mode: "DELTA", delta: -500, reason: "Spillage write-off" },
+        adminToken,
+    )
+    assert.equal(negDeltaRes.status, 200)
+    assert.equal(negDeltaRes.body.product.inventory.onHand, 1500)
+    assert.equal(negDeltaRes.body.product.inventory.reserved, 1000)
+    assert.equal(negDeltaRes.body.product.inventory.available, 500)
+    assert.equal(negDeltaRes.body.product.stock, 500)
+
+    const fetchedOil = await request(`/products/${oilId}`)
+    assert.equal(fetchedOil.status, 200)
+    assert.equal(fetchedOil.body.product.stock, 500)
+    assert.equal(fetchedOil.body.product.inventory.available, 500)
+
+    const dbOil = await prisma.product.findUniqueOrThrow({ where: { id: oilId } })
+    assert.equal(dbOil.stock, 500)
+
+    // Exact boundary: newOnHand === reserved -> available = 0
+    const exactBoundaryRes = await request(
+        `/products/${oilId}/stock-adjustments`,
+        "POST",
+        { mode: "SET", quantity: 1000, reason: "Match reserved exactly" },
+        adminToken,
+    )
+    assert.equal(exactBoundaryRes.status, 200)
+    assert.equal(exactBoundaryRes.body.product.inventory.onHand, 1000)
+    assert.equal(exactBoundaryRes.body.product.inventory.available, 0)
+    assert.equal(exactBoundaryRes.body.product.stock, 0)
+
+    // Exact boundary: newOnHand === 0 when reserved === 0
+    await prisma.inventoryBalance.update({
+        where: { productId: oilId },
+        data: { reserved: 0 },
+    })
+    const zeroBoundaryRes = await request(
+        `/products/${oilId}/stock-adjustments`,
+        "POST",
+        { mode: "SET", quantity: 0, reason: "Cleared stock" },
+        adminToken,
+    )
+    assert.equal(zeroBoundaryRes.status, 200)
+    assert.equal(zeroBoundaryRes.body.product.inventory.onHand, 0)
+    assert.equal(zeroBoundaryRes.body.product.stock, 0)
+
+    // DELTA with delta: 0 rejected with 400
+    const zeroDeltaRes = await request(
+        `/products/${oilId}/stock-adjustments`,
+        "POST",
+        { mode: "DELTA", delta: 0, reason: "No-op" },
+        adminToken,
+    )
+    assert.equal(zeroDeltaRes.status, 400)
+    assert.ok(zeroDeltaRes.body.fieldErrors.delta?.length)
+
+    // INT4 bounds enforced with 400 (create + stock adjustment + overflow sum)
+    assert.equal(
+        (
+            await request(
+                "/products",
+                "POST",
+                {
+                    name: "Overflow Price",
+                    category: "oils",
+                    inventoryMode: "PREPACKED",
+                    basePortionSize: 1,
+                    portionUnit: "pack",
+                    priceKobo: PG_INT4_MAX + 1,
+                    initialStock: 0,
+                },
+                adminToken,
+            )
+        ).status,
+        400,
+    )
+    assert.equal(
+        (
+            await request(
+                `/products/${oilId}/stock-adjustments`,
+                "POST",
+                { mode: "SET", quantity: PG_INT4_MAX + 1, reason: "Overflow set" },
+                adminToken,
+            )
+        ).status,
+        400,
+    )
+    const highSet = await request(
+        `/products/${oilId}/stock-adjustments`,
+        "POST",
+        { mode: "SET", quantity: PG_INT4_MAX - 10, reason: "Near max" },
+        adminToken,
+    )
+    assert.equal(highSet.status, 200)
+    const overflowDelta = await request(
+        `/products/${oilId}/stock-adjustments`,
+        "POST",
+        { mode: "DELTA", delta: 100, reason: "Overflow sum" },
+        adminToken,
+    )
+    assert.equal(overflowDelta.status, 400)
+    assert.ok(overflowDelta.body.fieldErrors.delta?.length)
+
+    // Legacy product without InventoryBalance + concurrent stock adjustments (no P2002 race)
+    const legacyProduct = await prisma.product.create({
+        data: {
+            name: `Legacy Garri ${runId.slice(0, 6)}`,
+            price: 500,
+            priceKobo: 50000,
+            image: "",
+            category: "grains-rice",
+            unit: "500 g",
+            inventoryMode: "BULK",
+            basePortionSize: 500,
+            portionUnit: "g",
+            stock: 100,
+        },
+    })
+    createdProductIds.push(legacyProduct.id)
+
+    const concurrent = await Promise.all([
+        request(
+            `/products/${legacyProduct.id}/stock-adjustments`,
+            "POST",
+            { mode: "DELTA", delta: 200, reason: "Concurrent restock A" },
+            adminToken,
+        ),
+        request(
+            `/products/${legacyProduct.id}/stock-adjustments`,
+            "POST",
+            { mode: "DELTA", delta: 300, reason: "Concurrent restock B" },
+            adminToken,
+        ),
+    ])
+    assert.equal(concurrent[0].status, 200)
+    assert.equal(concurrent[1].status, 200)
+    const legacyBalance = await prisma.inventoryBalance.findUniqueOrThrow({ where: { productId: legacyProduct.id } })
+    assert.equal(legacyBalance.onHand, 600)
+    assert.equal(await prisma.stockAdjustment.count({ where: { productId: legacyProduct.id } }), 2)
+
+    // PUT & DELETE 404 on unknown ID, and DELETE succeeds as admin
+    assert.equal((await request(`/products/${randomUUID()}`, "PUT", { name: "Ghost" }, adminToken)).status, 404)
+    assert.equal((await request(`/products/${randomUUID()}`, "DELETE", undefined, adminToken)).status, 404)
+
+    // StockAdjustment.adminUserId ON DELETE RESTRICT prevents deleting admin with audit history
+    await assert.rejects(
+        prisma.user.delete({ where: { id: adminUserId } }),
+        /StockAdjustment_adminUserId_fkey|Foreign key constraint/i,
+    )
+
+    // Deleting a product succeeds as admin
+    const delRes = await request(`/products/${legacyProduct.id}`, "DELETE", undefined, adminToken)
+    assert.equal(delRes.status, 200)
+    assert.equal(await prisma.product.findUnique({ where: { id: legacyProduct.id } }), null)
 })

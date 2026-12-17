@@ -116,7 +116,7 @@ model StockAdjustment {
   productId      String
   product        Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
   adminUserId    String
-  adminUser      User     @relation(fields: [adminUserId], references: [id], onDelete: Cascade)
+  adminUser      User     @relation(fields: [adminUserId], references: [id], onDelete: Restrict)
   mode           String
   previousOnHand Int
   delta          Int
