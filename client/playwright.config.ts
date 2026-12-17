@@ -11,7 +11,12 @@ export default defineConfig({
       command: "npm start",
       cwd: "../server",
       url: "http://127.0.0.1:17000",
-      env: { DATABASE_URL: databaseUrl, JWT_SECRET: randomUUID(), PORT: "17000" },
+      env: {
+        DATABASE_URL: databaseUrl,
+        JWT_SECRET: randomUUID(),
+        PORT: "17000",
+        ADMIN_EMAILS: process.env.ADMIN_EMAILS ?? "playwright-admin@example.com",
+      },
     },
     {
       command: "npm run dev -- --host 127.0.0.1 --port 15173 --strictPort --bypass-lock",

@@ -1,25 +1,44 @@
 import { useState } from "react";
 import { BikeIcon } from "lucide-react";
 import { heroSectionData } from "../../assets/assets";
-import { useNavigate } from "react-router-dom";
+import { Navigate, useLocation, useNavigate } from "react-router-dom";
+import Loading from "../../Components/Loading";
+import { ApiError, type FieldErrors } from "../../api";
 import { useAuth } from "../../Context/AuthContext";
 
 export default function DeliveryLogin() {
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
     const [loading, setLoading] = useState(false);
+    const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
     const [error, setError] = useState("");
-    const { authenticate } = useAuth();
+    const { state, authenticate } = useAuth();
     const navigate = useNavigate();
+    const location = useLocation();
+
+    if (state.status === "restoring") return <Loading />;
+    if (state.status === "authenticated") {
+        const { user } = state.session;
+        const currentRole = user.role ?? (user.isAdmin ? "admin" : "customer");
+        const home = currentRole === "admin" ? "/admin" : currentRole === "courier" ? "/delivery" : "/";
+        return <Navigate to={home} replace />;
+    }
 
     const handleSubmit = async (e: React.SubmitEvent) => {
         e.preventDefault();
+        if (loading) return;
         setLoading(true);
+        setFieldErrors({});
         setError("");
         try {
             await authenticate({ email, password, role: "courier" });
-            navigate("/delivery", { replace: true });
+            const from: unknown = location.state?.from;
+            const destination = typeof from === "string" && from.startsWith("/") && !from.startsWith("//")
+                ? from
+                : "/delivery";
+            navigate(destination, { replace: true });
         } catch (error) {
+            if (error instanceof ApiError) setFieldErrors(error.fieldErrors);
             setError(error instanceof Error ? error.message : "Unable to sign in.");
         } finally {
             setLoading(false);
@@ -52,11 +71,13 @@ export default function DeliveryLogin() {
                     <form onSubmit={handleSubmit} className="bg-white rounded-2xl p-8 space-y-5">
                         <div>
                             <label htmlFor="courier-email" className="block text-sm font-medium text-app-green mb-1.5">Email</label>
-                            <input id="courier-email" type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} className="w-full px-4 py-2.5 rounded-xl border not-focus:border-app-border text-sm transition-colors" placeholder="partner@example.com" />
+                            <input id="courier-email" type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} aria-invalid={Boolean(fieldErrors.email?.length)} className="w-full px-4 py-2.5 rounded-xl border not-focus:border-app-border text-sm transition-colors" placeholder="partner@example.com" />
+                            {fieldErrors.email?.[0] && <p className="mt-1 text-xs text-app-error">{fieldErrors.email[0]}</p>}
                         </div>
                         <div>
                             <label htmlFor="courier-password" className="block text-sm font-medium text-app-green mb-1.5">Password</label>
-                            <input id="courier-password" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} className="w-full px-4 py-2.5 rounded-xl border not-focus:border-app-border text-sm transition-colors" placeholder="******" />
+                            <input id="courier-password" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} aria-invalid={Boolean(fieldErrors.password?.length)} className="w-full px-4 py-2.5 rounded-xl border not-focus:border-app-border text-sm transition-colors" placeholder="******" />
+                            {fieldErrors.password?.[0] && <p className="mt-1 text-xs text-app-error">{fieldErrors.password[0]}</p>}
                         </div>
                         {error && <p role="alert" className="text-sm text-app-error">{error}</p>}
                         <button type="submit" disabled={loading} className="w-full py-3 bg-app-green text-white font-semibold rounded-xl hover:bg-app-green-light transition-colors disabled:opacity-60">

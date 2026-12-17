@@ -86,6 +86,10 @@ test("admins provision couriers and deactivation permanently revokes their sessi
     assert.equal((await request("/auth/login", "POST", { email: courierEmail, password, role: "courier" })).status, 401)
     assert.equal((await request("/auth/login", "POST", { email: courierAdmin, password, role: "courier" })).status, 401)
     assert.equal((await request("/addresses", "GET", undefined, adminToken)).status, 403)
+    assert.equal((await request("/orders", "GET", undefined, adminToken)).status, 403)
+    assert.equal((await request("/orders", "POST", { items: [] }, adminToken)).status, 403)
+    assert.equal((await request(`/orders/${randomUUID()}`, "GET", undefined, adminToken)).status, 404)
+    assert.equal((await request(`/orders/${randomUUID()}/location`, "GET", undefined, adminToken)).status, 404)
     const login = await courierLogin()
     assert.equal(login.status, 200)
     assert.deepEqual(login.body.user, { id: courier.id, name: details.name, email: courierEmail, role: "courier", isAdmin: false })
@@ -93,6 +97,16 @@ test("admins provision couriers and deactivation permanently revokes their sessi
     const session = await request("/auth/me", "GET", undefined, token)
     assert.equal(session.status, 200)
     assert.deepEqual(session.body.user, login.body.user)
+
+    for (const payload of [
+        { id: courier.id, role: "courier" },
+        { id: courier.id, role: "courier", version: -1 },
+        { id: courier.id, role: "admin", version: 0 },
+    ]) {
+        const badToken = jwt.sign(payload, secret)
+        assert.equal((await request("/auth/me", "GET", undefined, badToken)).status, 401)
+        assert.equal((await request("/addresses", "GET", undefined, badToken)).status, 401)
+    }
 
     const path = `${route}/${courier.id}`
     const changeStatus = (isActive: boolean, authToken = adminToken) =>
@@ -363,4 +377,63 @@ test("concurrent default creates and updates leave exactly one default", async (
     ))
     assert.deepEqual(updated.map(({ status }) => status), [200, 200])
     await verifyDefault()
+})
+
+test("courier sessions migration normalizes legacy rows, coalesces null isActive, and rejects duplicates", async () => {
+    await assert.rejects(
+        prisma.deliveryPartner.create({
+            data: {
+                name: "Bad Email",
+                email: ` Bad-${runId}@Example.com `,
+                password: "hash",
+                phone: "+2348000000001",
+            },
+        }),
+        /DeliveryPartner_email_normalized_check/,
+    )
+
+    const migration = await readFile(
+        new URL("../prisma/migrations/20261207000200_courier_sessions/migration.sql", import.meta.url),
+        "utf8",
+    )
+    const statements = (migration.match(/DO \$\$[\s\S]*?END \$\$;|[^;]+;/g) ?? [])
+        .map((part) => part.replace(/;\s*$/, "").trim())
+        .filter((part) => part && part !== "BEGIN" && part !== "COMMIT")
+
+    await prisma.$transaction(async (tx) => {
+        await tx.$executeRawUnsafe(`
+            CREATE TEMP TABLE "DeliveryPartner" (
+                "id" text PRIMARY KEY, "email" text NOT NULL, "isActive" boolean
+            ) ON COMMIT DROP`)
+        await tx.$executeRaw`INSERT INTO "DeliveryPartner" VALUES
+            ('c1', '  Legacy.Courier@Example.COM ', NULL),
+            ('c2', 'active@example.com', true)`
+        for (const statement of statements) {
+            await tx.$executeRawUnsafe(statement)
+        }
+        assert.deepEqual(await tx.$queryRaw`SELECT "id", "email", "isActive", "sessionVersion" FROM "DeliveryPartner" ORDER BY "id"`, [
+            { id: "c1", email: "legacy.courier@example.com", isActive: false, sessionVersion: 0 },
+            { id: "c2", email: "active@example.com", isActive: true, sessionVersion: 0 },
+        ])
+        await assert.rejects(
+            tx.$executeRaw`INSERT INTO "DeliveryPartner" VALUES ('c3', ' Upper@Example.com', true)`,
+            /DeliveryPartner_email_normalized_check/,
+        )
+    })
+
+    await assert.rejects(
+        prisma.$transaction(async (tx) => {
+            await tx.$executeRawUnsafe(`
+                CREATE TEMP TABLE "DeliveryPartner" (
+                    "id" text PRIMARY KEY, "email" text NOT NULL, "isActive" boolean
+                ) ON COMMIT DROP`)
+            await tx.$executeRaw`INSERT INTO "DeliveryPartner" VALUES
+                ('c1', 'dup@example.com', true),
+                ('c2', ' DUP@Example.com ', false)`
+            for (const statement of statements) {
+                await tx.$executeRawUnsafe(statement)
+            }
+        }),
+        /Resolve duplicate courier emails/,
+    )
 })

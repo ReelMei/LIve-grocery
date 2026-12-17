@@ -1,4 +1,5 @@
 import { Request, Response } from "express";
+import { isAdminEmail } from "../config/adminEmails.js";
 import { prisma } from "../config/prisma.js";
 import { timeStamp } from "node:console";
 
@@ -105,12 +106,21 @@ export const getUserOrders = async (req: Request, res: Response) => {
 }
 
 
+async function orderScope(req: Request) {
+    const user = await prisma.user.findUnique({ where: { id: req.user!.id }, select: { email: true } })
+    if (!user) return null
+    const id = req.params.id as string
+    return isAdminEmail(user.email) ? { id } : { id, userId: req.user!.id }
+}
+
 // GET single order
 // GET / api / orders/:id
 
 export const getOrder = async (req: Request, res: Response) => {
+    const where = await orderScope(req)
+    if (!where) return res.status(401).json({ message: "Session expired" })
     const order = await prisma.order.findFirst({
-        where: {id: req.params.id as string, userId: req.user!.id},
+        where,
         include: {deliveryPartner: {select: {name: true, phone: true, avatar: true, vehicleType: true}}}
     })
 
@@ -169,8 +179,10 @@ export const getAllOrders = async (req: Request, res: Response) => {
 // PUT / api / orders/:id/location
 
 export const getOrderLocation = async (req: Request, res: Response) => {
+    const where = await orderScope(req)
+    if (!where) return res.status(401).json({ message: "Session expired" })
     const order = await prisma.order.findFirst({
-        where: {id: req.params.id as string, userId: req.user!.id},
+        where,
         select: {liveLocation: true, status: true}
     })
 
