@@ -1,9 +1,11 @@
-import { Request, Response } from "express";
+import { Request, Response, NextFunction } from "express";
 import { z } from "zod";
 import { isAdminEmail } from "../config/adminEmails.js";
 import { prisma } from "../config/prisma.js";
 import { FulfillmentStatus, PaymentStatus, Prisma } from "../generated/prisma/client.js";
 import {
+  CheckoutError,
+  createOrderPaymentAttempt,
   serializeOrderDetail,
   serializeOrderSummary,
   type StatusHistoryEntry,
@@ -18,6 +20,46 @@ export const createOrder = async (_req: Request, res: Response) => {
   return res.status(410).json({
     message: "POST /api/orders has been retired. Use POST /api/checkout instead.",
   });
+};
+
+// Retry payment on an existing unpaid order
+// POST /api/orders/:id/payment-attempts
+export const createPaymentAttempt = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) => {
+  try {
+    const keyResult = z.uuid().safeParse(req.get("Idempotency-Key"));
+    if (!keyResult.success) {
+      return res.status(400).json({
+        message: "A valid UUID Idempotency-Key header is required.",
+        fieldErrors: {
+          "Idempotency-Key": ["Provide a valid UUID Idempotency-Key header."],
+        },
+      });
+    }
+
+    const result = await createOrderPaymentAttempt({
+      userId: req.user!.id,
+      orderId: req.params.id as string,
+      idempotencyKey: keyResult.data,
+      rawBody: req.body,
+    });
+
+    return res.status(result.statusCode).json({
+      order: result.order,
+      paymentAttempt: result.paymentAttempt,
+    });
+  } catch (error) {
+    if (error instanceof CheckoutError) {
+      return res.status(error.status).json({
+        message: error.message,
+        ...(error.extra ?? {}),
+      });
+    }
+    return next(error);
+  }
 };
 
 // Get User's Orders

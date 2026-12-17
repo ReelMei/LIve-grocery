@@ -7,7 +7,7 @@
     "start": "tsx server.ts",
     "server": "nodemon --exec tsx server.ts",
     "build": "tsc",
-    "test": "tsx --test tests/customer-account.test.ts tests/catalog-inventory.test.ts tests/checkout-payment.test.ts"
+    "test": "tsx --test tests/customer-account.test.ts tests/catalog-inventory.test.ts tests/checkout-payment.test.ts tests/checkout-recovery.test.ts"
   },
   "keywords": [],
   "author": "",

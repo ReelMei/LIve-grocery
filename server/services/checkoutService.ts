@@ -8,10 +8,11 @@ import {
   Prisma,
   StockReservationStatus,
 } from "../generated/prisma/client.js";
+import { inngest } from "../inngest/index.js";
 import { initializeTransaction, PaystackError } from "./paystackService.js";
 
-const RESERVATION_HOLD_MS = 30 * 60 * 1000;
-const RETRY_WINDOW_MS = 24 * 60 * 60 * 1000;
+export const RESERVATION_HOLD_MS = 30 * 60 * 1000;
+export const RETRY_WINDOW_MS = 24 * 60 * 60 * 1000;
 
 export type OrderNextAction =
   | "CONTINUE_PAYMENT"
@@ -385,6 +386,62 @@ function buildReference(orderId: string): string {
   return `lg_${shortOrder}_${rand}`;
 }
 
+function canonicalizeValue(value: unknown): unknown {
+  if (Array.isArray(value)) {
+    return value.map(canonicalizeValue);
+  }
+  if (value !== null && typeof value === "object") {
+    const sorted: Record<string, unknown> = {};
+    for (const key of Object.keys(value as Record<string, unknown>).sort()) {
+      sorted[key] = canonicalizeValue((value as Record<string, unknown>)[key]);
+    }
+    return sorted;
+  }
+  return value;
+}
+
+function buildRetryFingerprint(rawBody: unknown): string {
+  const normalized = rawBody === undefined ? {} : rawBody;
+  return createHash("sha256")
+    .update(JSON.stringify(canonicalizeValue(normalized)))
+    .digest("hex");
+}
+
+function isStrictEmptyObject(value: unknown): boolean {
+  if (value === undefined) return true;
+  if (value === null || typeof value !== "object" || Array.isArray(value)) {
+    return false;
+  }
+  return Object.keys(value as Record<string, unknown>).length === 0;
+}
+
+async function emitReservationCreatedEvent(params: {
+  orderId: string;
+  paymentAttemptId: string;
+  reference: string;
+  reservationBatchId: string;
+}): Promise<void> {
+  if (!process.env.INNGEST_EVENT_KEY) {
+    return;
+  }
+  try {
+    await inngest.send({
+      name: "checkout/reservation.created",
+      data: params,
+    });
+  } catch (emitError) {
+    console.warn(
+      JSON.stringify({
+        event: "checkout.reservation_inngest_send_failed",
+        orderId: params.orderId,
+        paymentAttemptId: params.paymentAttemptId,
+        reference: params.reference,
+        reason: emitError instanceof Error ? emitError.message : "Unknown error",
+      }),
+    );
+  }
+}
+
 export async function createCheckout(params: {
   userId: string;
   idempotencyKey: string;
@@ -696,6 +753,7 @@ export async function createCheckout(params: {
       return {
         replayed: false as const,
         orderId,
+        batchId,
         paymentAttemptId: attempt.id,
         reference: attempt.reference,
         totalKobo,
@@ -758,6 +816,13 @@ export async function createCheckout(params: {
       },
       { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted },
     );
+
+    await emitReservationCreatedEvent({
+      orderId: phase1.orderId,
+      paymentAttemptId: phase1.paymentAttemptId,
+      reference: phase1.reference,
+      reservationBatchId: phase1.batchId,
+    });
 
     console.info(
       JSON.stringify({
@@ -867,6 +932,519 @@ export async function createCheckout(params: {
       throw new CheckoutError(
         503,
         "Payment service is temporarily unavailable. Your order was created and stock is held.",
+        { orderId: phase1.orderId, retryable: true },
+      );
+    }
+
+    throw new CheckoutError(
+      502,
+      "Payment initialization failed. Please try again.",
+      { orderId: phase1.orderId },
+    );
+  }
+}
+
+export async function createOrderPaymentAttempt(params: {
+  userId: string;
+  orderId: string;
+  idempotencyKey: string;
+  rawBody?: unknown;
+}): Promise<{
+  statusCode: 200 | 201;
+  order: OrderDetailDTO;
+  paymentAttempt: PaymentAttemptSummaryDTO;
+}> {
+  const { userId, orderId, idempotencyKey, rawBody } = params;
+  const fingerprint = buildRetryFingerprint(rawBody);
+
+  const phase1 = await prisma.$transaction(
+    async (tx) => {
+      const lockedOrders = await tx.$queryRaw<
+        {
+          id: string;
+          userId: string;
+          totalKobo: number;
+          paymentStatus: PaymentStatus;
+          fulfillmentStatus: FulfillmentStatus;
+          retryExpiresAt: Date;
+          statusHistory: Prisma.JsonValue;
+        }[]
+      >`
+        SELECT "id", "userId", "totalKobo", "paymentStatus", "fulfillmentStatus", "retryExpiresAt", "statusHistory"
+        FROM "Order"
+        WHERE "id" = ${orderId}
+        FOR UPDATE
+      `;
+
+      if (lockedOrders.length === 0 || lockedOrders[0].userId !== userId) {
+        throw new CheckoutError(404, "Order not found.");
+      }
+      const order = lockedOrders[0];
+
+      const user = await tx.user.findUnique({
+        where: { id: userId },
+        select: { id: true, email: true },
+      });
+      if (!user) {
+        throw new CheckoutError(401, "Session expired");
+      }
+
+      // 1. Check exact (orderId, idempotencyKey) replay or fingerprint conflict first (E03-REQ-08, E03-REQ-09)
+      const existingAttempt = await tx.paymentAttempt.findUnique({
+        where: { orderId_idempotencyKey: { orderId, idempotencyKey } },
+      });
+
+      if (existingAttempt) {
+        if (existingAttempt.requestFingerprint !== fingerprint) {
+          throw new CheckoutError(
+            409,
+            "This Idempotency-Key was already used with a different payment retry request.",
+          );
+        }
+        if (existingAttempt.status === PaymentAttemptStatus.INITIALIZING) {
+          throw new CheckoutError(
+            409,
+            "Payment initialization is already in progress. Please wait a moment and try again.",
+            { orderId },
+          );
+        }
+        if (existingAttempt.status === PaymentAttemptStatus.FAILED) {
+          const activeHoldCount = await tx.stockReservation.count({
+            where: {
+              orderId,
+              status: StockReservationStatus.ACTIVE,
+            },
+          });
+          if (activeHoldCount > 0) {
+            throw new CheckoutError(
+              503,
+              "Payment service is temporarily unavailable. Your stock hold is still active.",
+              { orderId, retryable: true },
+            );
+          }
+          throw new CheckoutError(
+            502,
+            existingAttempt.failureReason || "Payment initialization failed. Please try again.",
+            { orderId },
+          );
+        }
+
+        const fullOrder = await tx.order.findUniqueOrThrow({
+          where: { id: orderId },
+          include: {
+            items: true,
+            paymentAttempts: { orderBy: { createdAt: "desc" }, take: 1 },
+            deliveryPartner: { select: { name: true, phone: true, avatar: true, vehicleType: true } },
+          },
+        });
+
+        return {
+          reused: true as const,
+          order: serializeOrderDetail(fullOrder),
+          paymentAttempt: serializePaymentAttempt(existingAttempt),
+        };
+      }
+
+      // 2. For a fresh Idempotency-Key, enforce strict empty-object body
+      if (!isStrictEmptyObject(rawBody)) {
+        throw new CheckoutError(400, "Invalid request body.", {
+          fieldErrors: {
+            body: ["Payment retry requests must send an empty JSON object."],
+          },
+        });
+      }
+
+      // 3. Validate order eligibility for retry (E03-REQ-10)
+      const now = new Date();
+      if (order.paymentStatus === PaymentStatus.PAID) {
+        throw new CheckoutError(409, "This order has already been paid.");
+      }
+      if (order.fulfillmentStatus === FulfillmentStatus.CANCELLED) {
+        throw new CheckoutError(409, "This order has been cancelled and cannot be paid.");
+      }
+      if (now.getTime() >= order.retryExpiresAt.getTime()) {
+        throw new CheckoutError(409, "The 24-hour payment retry window for this order has expired.");
+      }
+
+      // 4. Enforce single active attempt per order (INV-3 / AD-4)
+      const inFlightAttempt = await tx.paymentAttempt.findFirst({
+        where: {
+          orderId,
+          status: { in: [PaymentAttemptStatus.INITIALIZING, PaymentAttemptStatus.ACTIVE] },
+        },
+        orderBy: { createdAt: "desc" },
+      });
+
+      const activeReservations = await tx.stockReservation.findMany({
+        where: {
+          orderId,
+          status: StockReservationStatus.ACTIVE,
+        },
+        orderBy: { productId: "asc" },
+      });
+
+      if (inFlightAttempt) {
+        if (inFlightAttempt.status === PaymentAttemptStatus.INITIALIZING) {
+          throw new CheckoutError(
+            409,
+            "Payment initialization is already in progress. Please wait a moment and try again.",
+            { orderId },
+          );
+        }
+
+        const hasUnexpiredHold =
+          activeReservations.length > 0 &&
+          activeReservations.every((r) => r.expiresAt.getTime() > now.getTime());
+
+        if (inFlightAttempt.authorizationUrl && hasUnexpiredHold) {
+          const fullOrder = await tx.order.findUniqueOrThrow({
+            where: { id: orderId },
+            include: {
+              items: true,
+              paymentAttempts: { orderBy: { createdAt: "desc" }, take: 1 },
+              deliveryPartner: { select: { name: true, phone: true, avatar: true, vehicleType: true } },
+            },
+          });
+
+          return {
+            reused: true as const,
+            order: serializeOrderDetail(fullOrder),
+            paymentAttempt: serializePaymentAttempt(inFlightAttempt),
+          };
+        }
+
+        // Active attempt has no valid unexpired hold -> expire it before creating a fresh attempt
+        await tx.paymentAttempt.update({
+          where: { id: inFlightAttempt.id },
+          data: {
+            status: PaymentAttemptStatus.EXPIRED,
+            failureReason: "Superseded by a new payment attempt after hold expiry.",
+          },
+        });
+      }
+
+      // 5. Reuse existing active hold or reacquire stock at original quoted order prices (INV-1, INV-2)
+      let batchId: string;
+      const newExpiresAt = new Date(now.getTime() + RESERVATION_HOLD_MS);
+
+      if (activeReservations.length > 0) {
+        batchId = activeReservations[0].batchId;
+        if (activeReservations.some((r) => r.expiresAt.getTime() <= now.getTime())) {
+          await tx.stockReservation.updateMany({
+            where: { id: { in: activeReservations.map((r) => r.id) } },
+            data: { expiresAt: newExpiresAt, extendedAt: null },
+          });
+        }
+      } else {
+        const orderItems = await tx.orderItem.findMany({
+          where: { orderId },
+          orderBy: { productId: "asc" },
+        });
+        if (orderItems.length === 0) {
+          throw new CheckoutError(409, "Order has no items to reserve.");
+        }
+
+        const productIds = orderItems.map((item) => item.productId);
+        const lockedBalances = await tx.$queryRaw<
+          { id: string; productId: string; onHand: number; reserved: number }[]
+        >`
+          SELECT "id", "productId", "onHand", "reserved"
+          FROM "InventoryBalance"
+          WHERE "productId" = ANY(${productIds}::text[])
+          ORDER BY "productId" ASC
+          FOR UPDATE
+        `;
+        const balanceByProductId = new Map(lockedBalances.map((b) => [b.productId, b]));
+
+        for (const item of orderItems) {
+          const balance = balanceByProductId.get(item.productId);
+          const available = balance ? balance.onHand - balance.reserved : 0;
+          if (!balance || available < item.unitsRequired) {
+            throw new CheckoutError(
+              409,
+              `Insufficient stock for ${item.productName}. Some items in this order are no longer available.`,
+              {
+                productId: item.productId,
+                productName: item.productName,
+                available,
+                unitsRequired: item.unitsRequired,
+              },
+            );
+          }
+        }
+
+        batchId = randomUUID();
+        for (const item of orderItems) {
+          const balance = balanceByProductId.get(item.productId)!;
+          const nextReserved = balance.reserved + item.unitsRequired;
+          const nextAvailable = balance.onHand - nextReserved;
+
+          await tx.inventoryBalance.update({
+            where: { id: balance.id },
+            data: { reserved: nextReserved },
+          });
+          await tx.product.update({
+            where: { id: item.productId },
+            data: { stock: nextAvailable },
+          });
+          await tx.stockReservation.create({
+            data: {
+              batchId,
+              orderId,
+              inventoryBalanceId: balance.id,
+              productId: item.productId,
+              quantity: item.unitsRequired,
+              status: StockReservationStatus.ACTIVE,
+              expiresAt: newExpiresAt,
+            },
+          });
+        }
+      }
+
+      const reference = buildReference(orderId);
+      const attempt = await tx.paymentAttempt.create({
+        data: {
+          orderId,
+          idempotencyKey,
+          requestFingerprint: fingerprint,
+          provider: "PAYSTACK",
+          reference,
+          amountKobo: order.totalKobo,
+          currency: "NGN",
+          status: PaymentAttemptStatus.INITIALIZING,
+          reconcileUntil: new Date(now.getTime() + RETRY_WINDOW_MS),
+        },
+      });
+
+      await tx.order.update({
+        where: { id: orderId },
+        data: {
+          paymentStatus: PaymentStatus.PENDING,
+          statusHistory: appendHistory(order.statusHistory, {
+            paymentStatus: PaymentStatus.PENDING,
+            fulfillmentStatus: order.fulfillmentStatus,
+            note: "New payment attempt started on existing order.",
+            timestamp: now.toISOString(),
+          }),
+        },
+      });
+
+      return {
+        reused: false as const,
+        orderId,
+        batchId,
+        paymentAttemptId: attempt.id,
+        reference: attempt.reference,
+        totalKobo: order.totalKobo,
+        userEmail: user.email,
+      };
+    },
+    { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted },
+  );
+
+  if (phase1.reused) {
+    return {
+      statusCode: 200,
+      order: phase1.order,
+      paymentAttempt: phase1.paymentAttempt,
+    };
+  }
+
+  // External HTTP call to Paystack outside any DB transaction (AD-5)
+  const clientUrl = (process.env.CLIENT_URL || "http://localhost:5173").replace(/\/$/, "");
+  const callbackUrl = `${clientUrl}/checkout/return?orderId=${phase1.orderId}`;
+
+  try {
+    const initialized = await initializeTransaction({
+      email: phase1.userEmail,
+      amountKobo: phase1.totalKobo,
+      reference: phase1.reference,
+      callbackUrl,
+      metadata: {
+        orderId: phase1.orderId,
+        paymentAttemptId: phase1.paymentAttemptId,
+        userId,
+        retry: true,
+      },
+    });
+
+    const result = await prisma.$transaction(
+      async (tx) => {
+        const lockedOrders = await tx.$queryRaw<
+          { id: string; paymentStatus: PaymentStatus }[]
+        >`
+          SELECT "id", "paymentStatus" FROM "Order" WHERE "id" = ${phase1.orderId} FOR UPDATE
+        `;
+        const currentAttempt = await tx.paymentAttempt.findUnique({
+          where: { id: phase1.paymentAttemptId },
+          select: { status: true },
+        });
+        if (
+          lockedOrders.length === 0 ||
+          lockedOrders[0].paymentStatus === PaymentStatus.PAID ||
+          !currentAttempt ||
+          currentAttempt.status !== PaymentAttemptStatus.INITIALIZING
+        ) {
+          throw new CheckoutError(409, "This order has already been paid.");
+        }
+
+        const updatedAttempt = await tx.paymentAttempt.update({
+          where: { id: phase1.paymentAttemptId },
+          data: {
+            status: PaymentAttemptStatus.ACTIVE,
+            authorizationUrl: initialized.authorizationUrl,
+            accessCode: initialized.accessCode,
+            providerStatus: "pending",
+          },
+        });
+
+        const fullOrder = await tx.order.findUniqueOrThrow({
+          where: { id: phase1.orderId },
+          include: {
+            items: true,
+            paymentAttempts: { orderBy: { createdAt: "desc" }, take: 1 },
+            deliveryPartner: { select: { name: true, phone: true, avatar: true, vehicleType: true } },
+          },
+        });
+
+        return {
+          statusCode: 201 as const,
+          order: serializeOrderDetail(fullOrder),
+          paymentAttempt: serializePaymentAttempt(updatedAttempt),
+        };
+      },
+      { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted },
+    );
+
+    await emitReservationCreatedEvent({
+      orderId: phase1.orderId,
+      paymentAttemptId: phase1.paymentAttemptId,
+      reference: phase1.reference,
+      reservationBatchId: phase1.batchId,
+    });
+
+    console.info(
+      JSON.stringify({
+        event: "payment_attempt.initialized",
+        orderId: phase1.orderId,
+        paymentAttemptId: phase1.paymentAttemptId,
+        reference: phase1.reference,
+        totalKobo: phase1.totalKobo,
+      }),
+    );
+
+    return result;
+  } catch (error) {
+    if (error instanceof CheckoutError) {
+      throw error;
+    }
+
+    const isRetryable = error instanceof PaystackError ? error.retryable : false;
+    const failureReason =
+      error instanceof Error ? error.message : "Failed to initialize Paystack transaction.";
+
+    await prisma.$transaction(
+      async (tx) => {
+        const lockedOrders = await tx.$queryRaw<
+          { id: string; paymentStatus: PaymentStatus; statusHistory: Prisma.JsonValue }[]
+        >`
+          SELECT "id", "paymentStatus", "statusHistory" FROM "Order" WHERE "id" = ${phase1.orderId} FOR UPDATE
+        `;
+        if (lockedOrders.length === 0 || lockedOrders[0].paymentStatus === PaymentStatus.PAID) {
+          return;
+        }
+        const currentAttempt = await tx.paymentAttempt.findUnique({
+          where: { id: phase1.paymentAttemptId },
+          select: { status: true },
+        });
+        if (!currentAttempt || currentAttempt.status !== PaymentAttemptStatus.INITIALIZING) {
+          return;
+        }
+
+        const now = new Date();
+
+        if (!isRetryable) {
+          const activeReservations = await tx.stockReservation.findMany({
+            where: { orderId: phase1.orderId, status: StockReservationStatus.ACTIVE },
+            orderBy: { productId: "asc" },
+          });
+
+          if (activeReservations.length > 0) {
+            const productIds = activeReservations.map((r) => r.productId);
+            const lockedBalances = await tx.$queryRaw<
+              { id: string; productId: string; onHand: number; reserved: number }[]
+            >`
+              SELECT "id", "productId", "onHand", "reserved"
+              FROM "InventoryBalance"
+              WHERE "productId" = ANY(${productIds}::text[])
+              ORDER BY "productId" ASC
+              FOR UPDATE
+            `;
+            const balanceMap = new Map(lockedBalances.map((b) => [b.productId, b]));
+
+            for (const res of activeReservations) {
+              const balance = balanceMap.get(res.productId);
+              if (balance) {
+                const nextReserved = Math.max(0, balance.reserved - res.quantity);
+                const nextAvailable = balance.onHand - nextReserved;
+                await tx.inventoryBalance.update({
+                  where: { id: balance.id },
+                  data: { reserved: nextReserved },
+                });
+                await tx.product.update({
+                  where: { id: res.productId },
+                  data: { stock: nextAvailable },
+                });
+              }
+              await tx.stockReservation.update({
+                where: { id: res.id },
+                data: { status: StockReservationStatus.RELEASED, releasedAt: now },
+              });
+            }
+          }
+        }
+
+        await tx.paymentAttempt.update({
+          where: { id: phase1.paymentAttemptId },
+          data: {
+            status: PaymentAttemptStatus.FAILED,
+            failureReason,
+          },
+        });
+
+        await tx.order.update({
+          where: { id: phase1.orderId },
+          data: {
+            paymentStatus: PaymentStatus.FAILED,
+            statusHistory: appendHistory(lockedOrders[0].statusHistory, {
+              paymentStatus: PaymentStatus.FAILED,
+              fulfillmentStatus: FulfillmentStatus.AWAITING_PAYMENT,
+              note: isRetryable
+                ? "Payment gateway temporarily unavailable on retry; stock hold kept."
+                : "Payment retry rejected by Paystack; stock hold released.",
+              timestamp: now.toISOString(),
+            }),
+          },
+        });
+      },
+      { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted },
+    );
+
+    console.error(
+      JSON.stringify({
+        event: "payment_attempt.paystack_init_failed",
+        orderId: phase1.orderId,
+        paymentAttemptId: phase1.paymentAttemptId,
+        reference: phase1.reference,
+        retryable: isRetryable,
+        reason: failureReason,
+      }),
+    );
+
+    if (isRetryable) {
+      throw new CheckoutError(
+        503,
+        "Payment service is temporarily unavailable. Your stock hold is still active.",
         { orderId: phase1.orderId, retryable: true },
       );
     }

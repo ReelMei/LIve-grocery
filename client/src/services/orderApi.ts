@@ -57,6 +57,22 @@ export async function submitCheckout(
   );
 }
 
+export async function retryOrderPayment(
+  orderId: string,
+  idempotencyKey: string,
+  token: string,
+): Promise<CheckoutResponse> {
+  return apiRequest<CheckoutResponse>(
+    `/orders/${encodeURIComponent(orderId)}/payment-attempts`,
+    {
+      method: "POST",
+      headers: { "Idempotency-Key": idempotencyKey },
+      body: JSON.stringify({}),
+    },
+    token,
+  );
+}
+
 export async function fetchMyOrders(
   token: string,
   filters?: { paymentStatus?: PaymentStatus; fulfillmentStatus?: FulfillmentStatus },

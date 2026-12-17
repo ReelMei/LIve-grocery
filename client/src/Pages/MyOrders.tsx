@@ -1,10 +1,10 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Calendar, ChevronRight, Package } from "lucide-react";
 import { ApiError } from "../api";
 import Loading from "../Components/Loading";
 import { useAuth } from "../Context/AuthContext";
-import { fetchMyOrders } from "../services/orderApi";
+import { fetchMyOrders, retryOrderPayment } from "../services/orderApi";
 import type { OrderSummary } from "../Types";
 import { formatNairaFromKobo } from "../utils/portions";
 
@@ -65,12 +65,64 @@ const MyOrders = () => {
   const [loadError, setLoadError] = useState("");
   const [activeTab, setActiveTab] = useState<OrderTab>("all");
   const [refreshTick, setRefreshTick] = useState(0);
+  const [retryingOrderId, setRetryingOrderId] = useState<string | null>(null);
+  const [retryErrors, setRetryErrors] = useState<Record<string, string>>({});
+  const retryKeysRef = useRef<Map<string, string>>(new Map());
 
   const reload = useCallback(() => {
     setLoading(true);
     setLoadError("");
     setRefreshTick((n) => n + 1);
   }, []);
+
+  const handleRetryPayment = useCallback(
+    async (orderId: string) => {
+      if (!token || retryingOrderId) return;
+      setRetryingOrderId(orderId);
+      setRetryErrors((prev) => {
+        const next = { ...prev };
+        delete next[orderId];
+        return next;
+      });
+
+      let key = retryKeysRef.current.get(orderId);
+      if (!key) {
+        key = crypto.randomUUID();
+        retryKeysRef.current.set(orderId, key);
+      }
+
+      try {
+        const response = await retryOrderPayment(orderId, key, token);
+        if (response.paymentAttempt.authorizationUrl) {
+          window.location.assign(response.paymentAttempt.authorizationUrl);
+          return;
+        }
+        setRetryingOrderId(null);
+        setRetryErrors((prev) => ({
+          ...prev,
+          [orderId]: "Could not open Paystack checkout. Please try again.",
+        }));
+      } catch (error) {
+        setRetryingOrderId(null);
+        if (error instanceof ApiError) {
+          if (error.status === 401) {
+            expireSession(token);
+            return;
+          }
+          if (error.status === 502 || error.status === 503) {
+            retryKeysRef.current.delete(orderId);
+          }
+          setRetryErrors((prev) => ({ ...prev, [orderId]: error.message }));
+        } else {
+          setRetryErrors((prev) => ({
+            ...prev,
+            [orderId]: "Could not start a new payment session. Please try again.",
+          }));
+        }
+      }
+    },
+    [token, retryingOrderId, expireSession],
+  );
 
   useEffect(() => {
     if (!token) return;
@@ -225,12 +277,37 @@ const MyOrders = () => {
                   )}
 
                   {/* Footer: Total & Actions */}
+                  {retryErrors[order.id] && (
+                    <p role="alert" className="text-xs text-app-error font-medium mb-2">
+                      {retryErrors[order.id]}
+                    </p>
+                  )}
+
                   <div className="flex items-center justify-between pt-3 border-t border-app-cream-dark flex-wrap gap-3">
                     <span className="text-sm font-bold text-app-green">
                       {formatNairaFromKobo(order.totalKobo)}
                     </span>
 
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      {order.nextAction === "RETRY_PAYMENT" && (
+                        <button
+                          type="button"
+                          disabled={retryingOrderId === order.id}
+                          onClick={() => void handleRetryPayment(order.id)}
+                          className="px-3.5 py-2 bg-app-orange text-white text-xs font-semibold rounded-xl hover:bg-app-orange-dark transition-colors disabled:opacity-55"
+                        >
+                          {retryingOrderId === order.id ? "Opening Paystack…" : "Retry Payment"}
+                        </button>
+                      )}
+                      {order.nextAction === "CONTINUE_PAYMENT" &&
+                        order.latestPaymentAttempt?.authorizationUrl && (
+                          <a
+                            href={order.latestPaymentAttempt.authorizationUrl}
+                            className="px-3.5 py-2 bg-app-orange text-white text-xs font-semibold rounded-xl hover:bg-app-orange-dark transition-colors"
+                          >
+                            Continue Payment
+                          </a>
+                        )}
                       {order.paymentStatus === "PENDING" && (
                         <Link
                           to={`/checkout/return?orderId=${order.id}`}

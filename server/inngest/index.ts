@@ -3,6 +3,11 @@ import { prisma } from "../config/prisma.js";
 import { FulfillmentStatus } from "../generated/prisma/client.js";
 import sendEmail from "../config/nodemailer.js";
 import { verifyAndConfirmPaystackEvent } from "../services/paymentConfirmationService.js";
+import {
+  processReservationExpiryCheck,
+  reconcileUnconfirmedPayments,
+  sweepExpiredReservations,
+} from "../services/reservationRecoveryService.js";
 
 const LOW_STOCK_THRESHOLD = 6;
 
@@ -271,4 +276,81 @@ const processPaystackEvent = inngest.createFunction(
   },
 );
 
-export const functions = [lowStockAlert, sendMonthlyOffers, processPaystackEvent];
+const expireStockReservation = inngest.createFunction(
+  {
+    id: "expire-stock-reservation",
+    name: "Expire Stock Reservation",
+    triggers: [{ event: "checkout/reservation.created" }],
+  },
+  async ({ event, step }) => {
+    const orderId = String(event.data?.orderId ?? "");
+    const paymentAttemptId = String(event.data?.paymentAttemptId ?? "");
+    const reservationBatchId =
+      typeof event.data?.reservationBatchId === "string" && event.data.reservationBatchId.length > 0
+        ? event.data.reservationBatchId
+        : undefined;
+
+    if (!orderId || !paymentAttemptId) {
+      return { outcome: "SKIPPED", reason: "Missing orderId or paymentAttemptId" };
+    }
+
+    await step.sleep("wait-initial-hold", "30m");
+
+    const firstCheck = await step.run("check-at-30m", async () => {
+      return processReservationExpiryCheck({
+        orderId,
+        paymentAttemptId,
+        reservationBatchId,
+      });
+    });
+
+    if (firstCheck.outcome !== "EXTENDED") {
+      return firstCheck;
+    }
+
+    await step.sleep("wait-extension", "10m");
+
+    return step.run("final-expiry-at-40m", async () => {
+      return processReservationExpiryCheck({
+        orderId,
+        paymentAttemptId,
+        reservationBatchId,
+      });
+    });
+  },
+);
+
+const sweepExpiredReservationsJob = inngest.createFunction(
+  {
+    id: "sweep-expired-reservations",
+    name: "Sweep Expired Reservations",
+    triggers: [cron("*/2 * * * *")],
+  },
+  async ({ step }) => {
+    return step.run("sweep-expired-reservations", async () => {
+      return sweepExpiredReservations();
+    });
+  },
+);
+
+const reconcileUnconfirmedPaymentsJob = inngest.createFunction(
+  {
+    id: "reconcile-unconfirmed-payments",
+    name: "Reconcile Unconfirmed Payments",
+    triggers: [cron("*/10 * * * *")],
+  },
+  async ({ step }) => {
+    return step.run("reconcile-unconfirmed-payments", async () => {
+      return reconcileUnconfirmedPayments();
+    });
+  },
+);
+
+export const functions = [
+  lowStockAlert,
+  sendMonthlyOffers,
+  processPaystackEvent,
+  expireStockReservation,
+  sweepExpiredReservationsJob,
+  reconcileUnconfirmedPaymentsJob,
+];

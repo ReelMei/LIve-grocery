@@ -13,17 +13,26 @@ const apiBase = "http://127.0.0.1:17000/api";
 const paystackSecret = process.env.PAYSTACK_SECRET_KEY ?? "sk_test_playwright_checkout_secret";
 const runId = randomUUID().slice(0, 8);
 const shopperEmail = `e2e-checkout-${runId}@example.com`;
+const shopperRetryEmail = `e2e-retry-${runId}@example.com`;
+const shopperLateEmail = `e2e-late-${runId}@example.com`;
 const shopperPassword = "e2e-checkout-password";
 const productName = `E2E Tomatoes ${runId}`;
 const productSku = `E2E-TOM-${runId}`;
+const limitedProductName = `E2E Limited Honey ${runId}`;
+const limitedProductSku = `E2E-HON-${runId}`;
 
 let paystackServer: Server;
 const initializedTransactions = new Map<
   string,
   { amount: number; callbackUrl: string; reference: string }
 >();
+const verifyOverrides = new Map<
+  string,
+  { status: string; amount?: number; gateway_response?: string }
+>();
 
 let seededProductId = "";
+let limitedProductId = "";
 
 test.beforeAll(async () => {
   const databaseUrl = process.env.TEST_DATABASE_URL;
@@ -82,17 +91,18 @@ test.beforeAll(async () => {
     if (req.method === "GET" && url.startsWith("/transaction/verify/")) {
       const reference = decodeURIComponent(url.slice("/transaction/verify/".length));
       const tx = initializedTransactions.get(reference);
+      const override = verifyOverrides.get(reference);
       res.writeHead(200, { "Content-Type": "application/json" });
       res.end(
         JSON.stringify({
           status: true,
           message: "Verification successful",
           data: {
-            status: "success",
+            status: override?.status ?? "success",
             reference,
-            amount: tx?.amount ?? 0,
+            amount: override?.amount ?? tx?.amount ?? 0,
             currency: "NGN",
-            gateway_response: "Successful",
+            gateway_response: override?.gateway_response ?? "Successful",
             paid_at: new Date().toISOString(),
           },
         }),
@@ -107,7 +117,7 @@ test.beforeAll(async () => {
   paystackServer.listen(17099, "127.0.0.1");
   await once(paystackServer, "listening");
 
-  // Seed one active stocked product in DB
+  // Seed active stocked products in DB
   const output = execFileSync(
     process.execPath,
     [
@@ -133,7 +143,26 @@ test.beforeAll(async () => {
              inventoryBalance: { create: { onHand: 10, reserved: 0 } },
            },
          });
+         const limited = await prisma.product.create({
+           data: {
+             sku: ${JSON.stringify(limitedProductSku)},
+             name: ${JSON.stringify(limitedProductName)},
+             description: "Limited batch honey",
+             price: 3000,
+             priceKobo: 300000,
+             image: "/uploads/test.png",
+             category: "groceries",
+             inventoryMode: "PREPACKED",
+             basePortionSize: 1,
+             portionUnit: "jar",
+             unit: "1 jar",
+             stock: 1,
+             isActive: true,
+             inventoryBalance: { create: { onHand: 1, reserved: 0 } },
+           },
+         });
          console.log("PRODUCT_ID:" + product.id);
+         console.log("LIMITED_ID:" + limited.id);
          await prisma.$disconnect();
        })();`,
     ],
@@ -144,8 +173,10 @@ test.beforeAll(async () => {
     },
   );
   const match = output.match(/PRODUCT_ID:([0-9a-f-]+)/i);
-  if (!match) throw new Error(`Failed to seed product: ${output}`);
+  const limitedMatch = output.match(/LIMITED_ID:([0-9a-f-]+)/i);
+  if (!match || !limitedMatch) throw new Error(`Failed to seed products: ${output}`);
   seededProductId = match[1];
+  limitedProductId = limitedMatch[1];
 });
 
 test.afterAll(async () => {
@@ -160,12 +191,16 @@ test.afterAll(async () => {
       "-e",
       `import { prisma } from "./config/prisma.ts";
        (async () => {
-         const user = await prisma.user.findUnique({ where: { email: ${JSON.stringify(shopperEmail)} } });
-         if (user) {
-           await prisma.order.deleteMany({ where: { userId: user.id } });
-           await prisma.user.delete({ where: { id: user.id } });
+         const emails = ${JSON.stringify([shopperEmail, shopperRetryEmail, shopperLateEmail])};
+         const users = await prisma.user.findMany({ where: { email: { in: emails } } });
+         if (users.length > 0) {
+           const userIds = users.map((u) => u.id);
+           await prisma.order.deleteMany({ where: { userId: { in: userIds } } });
+           await prisma.user.deleteMany({ where: { id: { in: userIds } } });
          }
-         await prisma.product.deleteMany({ where: { sku: ${JSON.stringify(productSku)} } });
+         await prisma.product.deleteMany({
+           where: { sku: { in: ${JSON.stringify([productSku, limitedProductSku])} } },
+         });
          await prisma.$disconnect();
        })();`,
     ],
@@ -308,4 +343,281 @@ test("E03-REQ-07: shopper completes 2-step NGN checkout, redirects to Paystack, 
   await expect(page).toHaveURL(/\/orders$/);
   await expect(page.getByText(`Order #${orderId.slice(-8).toUpperCase()}`)).toBeVisible();
   await expect(page.getByText("Paid · Confirmed")).toBeVisible();
+});
+
+test("E03-REQ-10: shopper retries an expired payment on the same order and completes payment", async ({
+  page,
+}) => {
+  test.setTimeout(60_000);
+  const databaseUrl = process.env.TEST_DATABASE_URL!;
+
+  // 1. Register shopper and checkout 1 portion of seededProductId
+  await page.goto("/login");
+  await page.getByRole("button", { name: "Create An Account" }).click();
+  await page.getByLabel("Name").fill("Amaka Retry");
+  await page.getByLabel("Email").fill(shopperRetryEmail);
+  await page.getByLabel("Password").fill(shopperPassword);
+  await page.getByRole("button", { name: "Create Account" }).click();
+  await expect(page).toHaveURL(/\/$/);
+
+  await page.goto(`/products/${seededProductId}`);
+  await page.getByRole("button", { name: "Add to Cart" }).click();
+  const cart = page.getByRole("complementary", { name: "Shopping Cart" });
+  await cart.getByRole("button", { name: /proceed to checkout|checkout/i }).click();
+  await expect(page).toHaveURL(/\/checkout$/);
+
+  await page.getByLabel("Label").fill("Home");
+  await page.getByLabel("Street address").fill("22 Adeola Odeku, VI");
+  await page.getByLabel("City").fill("Lagos");
+  await page.getByLabel("State").fill("Lagos");
+  await page.getByLabel("Postal / Zip code").fill("106104");
+  await page.getByRole("button", { name: /Continue to Review & Pay/i }).click();
+  await page.getByRole("button", { name: /Pay ₦2,500 with Paystack/i }).click();
+
+  await expect(page).toHaveURL(/http:\/\/127\.0\.0\.1:17099\/pay\//, { timeout: 15_000 });
+  const firstRef = (await page.getByTestId("paystack-ref").textContent())!.trim();
+
+  await page.locator("#return-link").click();
+  await expect(page).toHaveURL(/\/checkout\/return\?orderId=/);
+  const orderId = new URL(page.url()).searchParams.get("orderId")!;
+
+  // 2. Mark first attempt abandoned and expire hold via recovery service
+  verifyOverrides.set(firstRef, { status: "abandoned", gateway_response: "Abandoned" });
+  await execFileAsync(
+    process.execPath,
+    [
+      tsxCli,
+      "-e",
+      `import { prisma } from "./config/prisma.ts";
+       import { processReservationExpiryCheck } from "./services/reservationRecoveryService.ts";
+       (async () => {
+         const attempt = await prisma.paymentAttempt.findUniqueOrThrow({
+           where: { reference: ${JSON.stringify(firstRef)} },
+         });
+         const res = await processReservationExpiryCheck({
+           orderId: ${JSON.stringify(orderId)},
+           paymentAttemptId: attempt.id,
+           now: new Date(Date.now() + 31 * 60 * 1000),
+         });
+         if (res.outcome !== "RELEASED") {
+           throw new Error("Expected RELEASED, got " + JSON.stringify(res));
+         }
+         await prisma.$disconnect();
+       })();`,
+    ],
+    {
+      cwd: "../server",
+      env: {
+        ...process.env,
+        DATABASE_URL: databaseUrl,
+        PAYSTACK_BASE_URL: "http://127.0.0.1:17099",
+        PAYSTACK_SECRET_KEY: paystackSecret,
+      },
+    },
+  );
+
+  // 3. Return page detects EXPIRED and shows same-order Retry Payment button
+  await expect(page.getByText("Payment Not Completed")).toBeVisible({ timeout: 10_000 });
+  const retryBtn = page.getByRole("button", { name: /Retry Payment — ₦2,500/i });
+  await expect(retryBtn).toBeVisible();
+  await retryBtn.click();
+
+  // 4. Redirects to Paystack with a NEW reference for the SAME order
+  await expect(page).toHaveURL(/http:\/\/127\.0\.0\.1:17099\/pay\//, { timeout: 15_000 });
+  const retryRef = (await page.getByTestId("paystack-ref").textContent())!.trim();
+  expect(retryRef).not.toBe(firstRef);
+
+  await page.locator("#return-link").click();
+  await expect(page).toHaveURL(new RegExp(`/checkout/return\\?orderId=${orderId}$`));
+
+  // 5. Confirm second attempt via signed webhook + worker
+  const tx2 = initializedTransactions.get(retryRef)!;
+  const eventKey = `e2e_retry_evt_${randomUUID()}`;
+  const webhookBody = JSON.stringify({
+    event: "charge.success",
+    data: { id: eventKey, reference: retryRef, amount: tx2.amount, currency: "NGN" },
+  });
+  const signature = createHmac("sha512", paystackSecret)
+    .update(Buffer.from(webhookBody, "utf8"))
+    .digest("hex");
+
+  const hookRes = await fetch(`${apiBase}/payments/paystack/webhook`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-paystack-signature": signature },
+    body: webhookBody,
+  });
+  expect(hookRes.status).toBe(200);
+
+  await execFileAsync(
+    process.execPath,
+    [
+      tsxCli,
+      "-e",
+      `import { prisma } from "./config/prisma.ts";
+       import { verifyAndConfirmPaystackEvent } from "./services/paymentConfirmationService.ts";
+       (async () => {
+         const evt = await prisma.paymentEvent.findFirstOrThrow({
+           where: { providerEventKey: ${JSON.stringify(eventKey)} },
+         });
+         const result = await verifyAndConfirmPaystackEvent(evt.id);
+         if (result.outcome !== "CONFIRMED") {
+           throw new Error("Expected CONFIRMED, got " + JSON.stringify(result));
+         }
+         await prisma.$disconnect();
+       })();`,
+    ],
+    {
+      cwd: "../server",
+      env: {
+        ...process.env,
+        DATABASE_URL: databaseUrl,
+        PAYSTACK_BASE_URL: "http://127.0.0.1:17099",
+        PAYSTACK_SECRET_KEY: paystackSecret,
+      },
+    },
+  );
+
+  await expect(page.getByText("Payment Confirmed")).toBeVisible({ timeout: 10_000 });
+  await page.getByRole("link", { name: "View Order" }).click();
+  await expect(page).toHaveURL(new RegExp(`/orders/${orderId}$`));
+  await expect(page.getByText("Paid · Confirmed")).toBeVisible();
+});
+
+test("E03-REQ-12: late verified payment with stock shortfall shows ADMIN_REVIEW reassurance UI without Contact Support button", async ({
+  page,
+}) => {
+  test.setTimeout(60_000);
+  const databaseUrl = process.env.TEST_DATABASE_URL!;
+
+  // 1. Register shopper and checkout the last 1 jar of limitedProductId
+  await page.goto("/login");
+  await page.getByRole("button", { name: "Create An Account" }).click();
+  await page.getByLabel("Name").fill("Amaka Late");
+  await page.getByLabel("Email").fill(shopperLateEmail);
+  await page.getByLabel("Password").fill(shopperPassword);
+  await page.getByRole("button", { name: "Create Account" }).click();
+  await expect(page).toHaveURL(/\/$/);
+
+  await page.goto(`/products/${limitedProductId}`);
+  await page.getByRole("button", { name: "Add to Cart" }).click();
+  const cart = page.getByRole("complementary", { name: "Shopping Cart" });
+  await cart.getByRole("button", { name: /proceed to checkout|checkout/i }).click();
+  await expect(page).toHaveURL(/\/checkout$/);
+
+  await page.getByLabel("Label").fill("Home");
+  await page.getByLabel("Street address").fill("8 Isaac John, GRA");
+  await page.getByLabel("City").fill("Ikeja");
+  await page.getByLabel("State").fill("Lagos");
+  await page.getByLabel("Postal / Zip code").fill("100271");
+  await page.getByRole("button", { name: /Continue to Review & Pay/i }).click();
+  await page.getByRole("button", { name: /Pay ₦3,000 with Paystack/i }).click();
+
+  await expect(page).toHaveURL(/http:\/\/127\.0\.0\.1:17099\/pay\//, { timeout: 15_000 });
+  const lateRef = (await page.getByTestId("paystack-ref").textContent())!.trim();
+
+  await page.locator("#return-link").click();
+  await expect(page).toHaveURL(/\/checkout\/return\?orderId=/);
+  const orderId = new URL(page.url()).searchParams.get("orderId")!;
+
+  // 2. Expire hold and deplete stock to 0
+  verifyOverrides.set(lateRef, { status: "abandoned", gateway_response: "Abandoned" });
+  await execFileAsync(
+    process.execPath,
+    [
+      tsxCli,
+      "-e",
+      `import { prisma } from "./config/prisma.ts";
+       import { processReservationExpiryCheck } from "./services/reservationRecoveryService.ts";
+       (async () => {
+         const attempt = await prisma.paymentAttempt.findUniqueOrThrow({
+           where: { reference: ${JSON.stringify(lateRef)} },
+         });
+         await processReservationExpiryCheck({
+           orderId: ${JSON.stringify(orderId)},
+           paymentAttemptId: attempt.id,
+           now: new Date(Date.now() + 31 * 60 * 1000),
+         });
+         await prisma.inventoryBalance.update({
+           where: { productId: ${JSON.stringify(limitedProductId)} },
+           data: { onHand: 0, reserved: 0 },
+         });
+         await prisma.product.update({
+           where: { id: ${JSON.stringify(limitedProductId)} },
+           data: { stock: 0 },
+         });
+         await prisma.$disconnect();
+       })();`,
+    ],
+    {
+      cwd: "../server",
+      env: {
+        ...process.env,
+        DATABASE_URL: databaseUrl,
+        PAYSTACK_BASE_URL: "http://127.0.0.1:17099",
+        PAYSTACK_SECRET_KEY: paystackSecret,
+      },
+    },
+  );
+
+  // 3. Late verified payment arrives via webhook -> routed to ADMIN_REVIEW
+  verifyOverrides.delete(lateRef);
+  const tx = initializedTransactions.get(lateRef)!;
+  const eventKey = `e2e_late_evt_${randomUUID()}`;
+  const webhookBody = JSON.stringify({
+    event: "charge.success",
+    data: { id: eventKey, reference: lateRef, amount: tx.amount, currency: "NGN" },
+  });
+  const signature = createHmac("sha512", paystackSecret)
+    .update(Buffer.from(webhookBody, "utf8"))
+    .digest("hex");
+
+  const hookRes = await fetch(`${apiBase}/payments/paystack/webhook`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-paystack-signature": signature },
+    body: webhookBody,
+  });
+  expect(hookRes.status).toBe(200);
+
+  await execFileAsync(
+    process.execPath,
+    [
+      tsxCli,
+      "-e",
+      `import { prisma } from "./config/prisma.ts";
+       import { verifyAndConfirmPaystackEvent } from "./services/paymentConfirmationService.ts";
+       (async () => {
+         const evt = await prisma.paymentEvent.findFirstOrThrow({
+           where: { providerEventKey: ${JSON.stringify(eventKey)} },
+         });
+         const result = await verifyAndConfirmPaystackEvent(evt.id);
+         if (result.outcome !== "ADMIN_REVIEW") {
+           throw new Error("Expected ADMIN_REVIEW, got " + JSON.stringify(result));
+         }
+         await prisma.$disconnect();
+       })();`,
+    ],
+    {
+      cwd: "../server",
+      env: {
+        ...process.env,
+        DATABASE_URL: databaseUrl,
+        PAYSTACK_BASE_URL: "http://127.0.0.1:17099",
+        PAYSTACK_SECRET_KEY: paystackSecret,
+      },
+    },
+  );
+
+  // 4. Verify ADMIN_REVIEW UI copy & absence of Contact Support button
+  await page.reload();
+  await expect(page.getByText("Payment Received · Under Review")).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByRole("heading", { name: "We received your payment" })).toBeVisible();
+  await expect(page.getByText(/Please don't pay again/i)).toBeVisible();
+  await expect(page.getByRole("button", { name: /Contact Support/i })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: /Contact Support/i })).toHaveCount(0);
+
+  // 5. Track in My Orders -> Admin Review tab shows the order
+  await page.getByRole("link", { name: "Track in My Orders" }).click();
+  await expect(page).toHaveURL(/\/orders$/);
+  await page.getByRole("button", { name: "Admin Review" }).click();
+  await expect(page.getByText(`Order #${orderId.slice(-8).toUpperCase()}`)).toBeVisible();
 });
