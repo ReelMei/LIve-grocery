@@ -1,0 +1,3 @@
+# Keep legacy product category slugs alongside nullable Category foreign keys with transactional rename cascades
+
+Products originally stored a required `Product.category` string with no `Category` table. We added a persisted `Category` table with unique slugs, linked `Product.categoryId` as a nullable foreign key (`onDelete: SetNull`), and kept `Product.category` populated and synchronized inside a transaction whenever an admin renames a category slug via `PUT /api/categories/:id`. Keeping both columns allows Story 2.1 callers and existing product filters to work without requiring pre-seeded category rows while ensuring category renames do not orphan linked products (`E02-REQ-05`, `E02-REQ-08`). Source: `story-browse-and-manage-catalog-plan.md`, commit `dae324a`.
