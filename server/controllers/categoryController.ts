@@ -5,6 +5,19 @@ import { invalidFields } from "../middleware/validation.js";
 import { isRequestAdmin } from "../utils/requestAuth.js";
 
 const SLUG_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const PG_INT4_MAX = 2_147_483_647;
+const PG_INT4_MIN = -2_147_483_648;
+
+function isSafeImageUrl(value: string): boolean {
+  if (value === "") return true;
+  if (value.startsWith("/") && !value.startsWith("//")) return true;
+  try {
+    const parsed = new URL(value);
+    return parsed.protocol === "http:" || parsed.protocol === "https:";
+  } catch {
+    return false;
+  }
+}
 
 function slugify(input: string): string {
   return input
@@ -23,10 +36,22 @@ const createCategorySchema = z
       .toLowerCase()
       .max(120)
       .optional(),
-    image: z.string().trim().max(2000).optional().default(""),
+    image: z
+      .string()
+      .trim()
+      .max(2000)
+      .refine(isSafeImageUrl, "Image must be an http(s) URL or relative path.")
+      .optional()
+      .default(""),
     description: z.string().trim().max(1000).optional().default(""),
     isActive: z.boolean().optional().default(true),
-    sortOrder: z.number().int("Sort order must be a whole number.").optional().default(0),
+    sortOrder: z
+      .number()
+      .int("Sort order must be a whole number.")
+      .min(PG_INT4_MIN, `Sort order cannot be less than ${PG_INT4_MIN}.`)
+      .max(PG_INT4_MAX, `Sort order cannot exceed ${PG_INT4_MAX}.`)
+      .optional()
+      .default(0),
   })
   .strict()
   .superRefine((data, ctx) => {
@@ -51,10 +76,20 @@ const updateCategorySchema = z
       .max(120)
       .regex(SLUG_REGEX, "Slug must contain lowercase letters, numbers, and hyphens only.")
       .optional(),
-    image: z.string().trim().max(2000).optional(),
+    image: z
+      .string()
+      .trim()
+      .max(2000)
+      .refine(isSafeImageUrl, "Image must be an http(s) URL or relative path.")
+      .optional(),
     description: z.string().trim().max(1000).optional(),
     isActive: z.boolean().optional(),
-    sortOrder: z.number().int("Sort order must be a whole number.").optional(),
+    sortOrder: z
+      .number()
+      .int("Sort order must be a whole number.")
+      .min(PG_INT4_MIN, `Sort order cannot be less than ${PG_INT4_MIN}.`)
+      .max(PG_INT4_MAX, `Sort order cannot exceed ${PG_INT4_MAX}.`)
+      .optional(),
   })
   .strict()
   .refine((data) => Object.keys(data).length > 0, {

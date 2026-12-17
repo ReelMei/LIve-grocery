@@ -478,9 +478,71 @@ test("E02-REQ-05 & E02-REQ-08: admin manages categories and shoppers browse acti
     assert.equal(updateCat.status, 200)
     assert.equal(updateCat.body.category.description, "Updated harvest")
 
+    // Auto-generated slug when slug is omitted on POST /api/categories
+    const autoSlugCatRes = await request(
+        "/categories",
+        "POST",
+        {
+            name: `Fresh Herbs & Spices ${runId.slice(0, 4)}`,
+            description: "Auto slug test",
+        },
+        adminToken,
+    )
+    assert.equal(autoSlugCatRes.status, 201)
+    const autoSlugCat = autoSlugCatRes.body.category
+    createdCategoryIds.push(autoSlugCat.id)
+    assert.equal(autoSlugCat.slug, `fresh-herbs-spices-${runId.slice(0, 4)}`)
+
+    // Out-of-range sortOrder & unsafe image URL -> 400
+    assert.equal(
+        (await request("/categories", "POST", { name: "Overflow", slug: `overflow-${runId.slice(0, 6)}`, sortOrder: 2_147_483_648 }, adminToken)).status,
+        400,
+    )
+    assert.equal(
+        (await request("/categories", "POST", { name: "BadImg", slug: `badimg-${runId.slice(0, 6)}`, image: "javascript:alert(1)" }, adminToken)).status,
+        400,
+    )
+
+    // Duplicate slug on PUT /api/categories/:id -> 409
+    const dupSlugPut = await request(
+        `/categories/${catA.id}`,
+        "PUT",
+        { slug: slugB },
+        adminToken,
+    )
+    assert.equal(dupSlugPut.status, 409)
+    assert.ok(dupSlugPut.body.fieldErrors.slug.length)
+
+    // Out-of-range sortOrder on PUT -> 400
+    assert.equal(
+        (await request(`/categories/${catA.id}`, "PUT", { sortOrder: -2_147_483_649 }, adminToken)).status,
+        400,
+    )
+
     // Missing category update -> 404
     const missingCat = await request(`/categories/${randomUUID()}`, "PUT", { name: "Ghost" }, adminToken)
     assert.equal(missingCat.status, 404)
+
+    // Active stocked non-flash-deal product with high originalPrice (must be excluded from flash deals)
+    const regularStockedRes = await request(
+        "/products",
+        "POST",
+        {
+            name: `Regular HighPrice ${runId.slice(0, 6)}`,
+            categoryId: catA.id,
+            inventoryMode: "PREPACKED",
+            basePortionSize: 1,
+            portionUnit: "pack",
+            priceKobo: 110000,
+            originalPrice: 2000,
+            initialStock: 10,
+            isFlashDeal: false,
+        },
+        adminToken,
+    )
+    assert.equal(regularStockedRes.status, 201)
+    const regularStocked = regularStockedRes.body.product
+    createdProductIds.push(regularStocked.id)
 
     // Create active flash-deal product, zero-available flash-deal product, and inactive flash-deal product
     const activeDealRes = await request(
@@ -554,24 +616,79 @@ test("E02-REQ-05 & E02-REQ-08: admin manages categories and shoppers browse acti
     assert.equal(inactiveDeal.isActive, false)
     assert.equal(inactiveDeal.isAvailable, false)
 
-    // Flash deals return only active products with available > 0
+    // Flash deals return only active flash-deal products with available > 0
     const dealsRes = await request("/products/flash-deals")
     assert.equal(dealsRes.status, 200)
     const dealIds = dealsRes.body.products.map((p: { id: string }) => p.id)
     assert.ok(dealIds.includes(activeDeal.id))
     assert.ok(!dealIds.includes(reservedOutDeal.id))
     assert.ok(!dealIds.includes(inactiveDeal.id))
+    assert.ok(!dealIds.includes(regularStocked.id))
 
-    // Filtered catalog by category hides inactive for shoppers, shows for admin with includeInactive=true
+    // Zero-available product detail reports isAvailable: false
+    const zeroAvailDetail = await request(`/products/${reservedOutDeal.id}`)
+    assert.equal(zeroAvailDetail.status, 200)
+    assert.equal(zeroAvailDetail.body.product.isActive, true)
+    assert.equal(zeroAvailDetail.body.product.inventory.available, 0)
+    assert.equal(zeroAvailDetail.body.product.isAvailable, false)
+
+    // Filtered catalog by category hides inactive for shoppers (even with includeInactive=true)
     const catList = await request(`/products?category=${encodeURIComponent(slugA)}`)
     assert.equal(catList.status, 200)
     const catListIds = catList.body.products.map((p: { id: string }) => p.id)
     assert.ok(catListIds.includes(activeDeal.id))
     assert.ok(!catListIds.includes(inactiveDeal.id))
 
+    const unauthIncludeProducts = await request(`/products?category=${encodeURIComponent(slugA)}&includeInactive=true`)
+    assert.equal(unauthIncludeProducts.status, 200)
+    assert.ok(!unauthIncludeProducts.body.products.some((p: { id: string }) => p.id === inactiveDeal.id))
+
+    const customerIncludeProducts = await request(
+        `/products?category=${encodeURIComponent(slugA)}&includeInactive=true`,
+        "GET",
+        undefined,
+        customerToken,
+    )
+    assert.equal(customerIncludeProducts.status, 200)
+    assert.ok(!customerIncludeProducts.body.products.some((p: { id: string }) => p.id === inactiveDeal.id))
+
     const adminCatList = await request(`/products?category=${encodeURIComponent(slugA)}&includeInactive=true`, "GET", undefined, adminToken)
     assert.equal(adminCatList.status, 200)
     assert.ok(adminCatList.body.products.some((p: { id: string }) => p.id === inactiveDeal.id))
+
+    // Positive search match, whitespace " all " category, and non-finite/whitespace price filters
+    const positiveSearch = await request(`/products?search=${encodeURIComponent(`Deal Tomatoes ${runId.slice(0, 6)}`)}`)
+    assert.equal(positiveSearch.status, 200)
+    assert.ok(positiveSearch.body.products.some((p: { id: string }) => p.id === activeDeal.id))
+
+    const paddedAllCat = await request(`/products?category=${encodeURIComponent(" all ")}`)
+    assert.equal(paddedAllCat.status, 200)
+    assert.ok(paddedAllCat.body.products.some((p: { id: string }) => p.id === activeDeal.id))
+
+    const infinitePrice = await request("/products?minPrice=Infinity&maxPrice=-Infinity")
+    assert.equal(infinitePrice.status, 200)
+    assert.ok(infinitePrice.body.products.some((p: { id: string }) => p.id === activeDeal.id))
+
+    // Renaming a category slug cascades to linked products
+    const renamedSlugA = `renamed-produce-${runId.slice(0, 6)}`
+    const renameCatRes = await request(
+        `/categories/${catA.id}`,
+        "PUT",
+        { slug: renamedSlugA },
+        adminToken,
+    )
+    assert.equal(renameCatRes.status, 200)
+    assert.equal(renameCatRes.body.category.slug, renamedSlugA)
+
+    const newSlugProducts = await request(`/products?category=${encodeURIComponent(renamedSlugA)}`)
+    assert.equal(newSlugProducts.status, 200)
+    const renamedDeal = newSlugProducts.body.products.find((p: { id: string }) => p.id === activeDeal.id)
+    assert.ok(renamedDeal)
+    assert.equal(renamedDeal.category, renamedSlugA)
+
+    const oldSlugProducts = await request(`/products?category=${encodeURIComponent(slugA)}`)
+    assert.equal(oldSlugProducts.status, 200)
+    assert.ok(!oldSlugProducts.body.products.some((p: { id: string }) => p.id === activeDeal.id))
 
     // Empty match returns []
     const emptySearch = await request(`/products?search=no-such-item-${runId}`)
@@ -653,10 +770,12 @@ test("E02-REQ-06, E02-REQ-07, E02-REQ-08, E02-REQ-10: product detail, 404, valid
     assert.equal(updatedRes.body.product.inventory.onHand, 2000)
     assert.equal(updatedRes.body.product.isFlashDeal, true)
 
-    // INV-1 violations on PUT -> 400
+    // INV-1 violations & unsafe image / unlinking categoryId without category on PUT -> 400
     assert.equal((await request(`/products/${p1.id}`, "PUT", { priceKobo: 0 }, adminToken)).status, 400)
     assert.equal((await request(`/products/${p1.id}`, "PUT", { basePortionSize: 0 }, adminToken)).status, 400)
     assert.equal((await request(`/products/${p1.id}`, "PUT", { portionUnit: "kg" }, adminToken)).status, 400)
+    assert.equal((await request(`/products/${p1.id}`, "PUT", { image: "javascript:alert(1)" }, adminToken)).status, 400)
+    assert.equal((await request(`/products/${p1.id}`, "PUT", { categoryId: null }, adminToken)).status, 400)
 
     // INV-2 violation: direct stock mutation on PUT -> 400
     assert.equal((await request(`/products/${p1.id}`, "PUT", { stock: 9999 }, adminToken)).status, 400)
@@ -716,7 +835,28 @@ test("E02-REQ-09 & INV-3: admin uploads valid image via POST /api/upload, invali
     const bigUpload = await uploadFile(oversized, "huge.png", adminToken)
     assert.equal(bigUpload.status, 400)
 
-    // Valid PNG as admin -> 200 and reachable at imageUrl
+    // 0-byte image file -> 400
+    const emptyUpload = await uploadFile(new Blob([], { type: "image/png" }), "empty.png", adminToken)
+    assert.equal(emptyUpload.status, 400)
+
+    // Spoofed MIME (HTML bytes with image/png Content-Type) -> 400
+    const spoofedUpload = await uploadFile(new Blob(["<script>alert(1)</script>"], { type: "image/png" }), "fake.png", adminToken)
+    assert.equal(spoofedUpload.status, 400)
+
+    // Wrong form field name -> 400 with field-specific message (not MIME error)
+    const wrongFieldForm = new FormData()
+    wrongFieldForm.append("file", new Blob([pngBytes], { type: "image/png" }), "wrong.png")
+    const wrongFieldRes = await fetch(`${baseUrl}/upload`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${adminToken}` },
+        body: wrongFieldForm,
+    })
+    assert.equal(wrongFieldRes.status, 400)
+    const wrongFieldBody = await wrongFieldRes.json()
+    assert.match(wrongFieldBody.message, /image/i)
+    assert.doesNotMatch(wrongFieldBody.message, /PNG, JPEG, and WebP/)
+
+    // Valid PNG as admin -> 200 and reachable at imageUrl with nosniff header
     const validUpload = await uploadFile(new Blob([pngBytes], { type: "image/png" }), "valid.png", adminToken)
     assert.equal(validUpload.status, 200)
     assert.ok(typeof validUpload.body.imageUrl === "string" && validUpload.body.imageUrl.startsWith("/uploads/"))
@@ -724,8 +864,22 @@ test("E02-REQ-09 & INV-3: admin uploads valid image via POST /api/upload, invali
 
     const fetchedImage = await fetch(`${originUrl}${validUpload.body.imageUrl}`)
     assert.equal(fetchedImage.status, 200)
+    assert.equal(fetchedImage.headers.get("x-content-type-options"), "nosniff")
     const fetchedBuf = Buffer.from(await fetchedImage.arrayBuffer())
     assert.deepEqual(fetchedBuf, pngBytes)
+
+    // Valid JPEG and WebP magic-byte uploads -> 200
+    const jpegBytes = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01])
+    const jpegUpload = await uploadFile(new Blob([jpegBytes], { type: "image/jpeg" }), "valid.jpg", adminToken)
+    assert.equal(jpegUpload.status, 200)
+    assert.ok(jpegUpload.body.imageUrl.endsWith(".jpg"))
+    uploadedFiles.push(path.basename(jpegUpload.body.imageUrl))
+
+    const webpBytes = Buffer.from("RIFF\x1a\x00\x00\x00WEBPVP8 ", "latin1")
+    const webpUpload = await uploadFile(new Blob([webpBytes], { type: "image/webp" }), "valid.webp", adminToken)
+    assert.equal(webpUpload.status, 200)
+    assert.ok(webpUpload.body.imageUrl.endsWith(".webp"))
+    uploadedFiles.push(path.basename(webpUpload.body.imageUrl))
 
     // INV-3 on category and product PUT routes
     assert.equal((await request("/categories", "POST", { name: "Blocked", slug: `blocked-${runId.slice(0, 6)}` })).status, 401)

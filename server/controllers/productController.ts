@@ -9,6 +9,17 @@ const BULK_UNITS = new Set(["g", "ml"]);
 const PG_INT4_MAX = 2_147_483_647;
 const PG_INT4_MIN = -2_147_483_648;
 
+function isSafeImageUrl(value: string): boolean {
+  if (value === "") return true;
+  if (value.startsWith("/") && !value.startsWith("//")) return true;
+  try {
+    const parsed = new URL(value);
+    return parsed.protocol === "http:" || parsed.protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
 const createProductSchema = z
   .object({
     name: z.string().trim().min(1, "Product name is required.").max(200),
@@ -28,7 +39,13 @@ const createProductSchema = z
       .optional()
       .nullable()
       .transform((value) => (value ? value : null)),
-    image: z.string().trim().max(2000).optional().default(""),
+    image: z
+      .string()
+      .trim()
+      .max(2000)
+      .refine(isSafeImageUrl, "Image must be an http(s) URL or relative path.")
+      .optional()
+      .default(""),
     inventoryMode: z.enum(["PREPACKED", "BULK"]).default("PREPACKED"),
     basePortionSize: z
       .number()
@@ -91,7 +108,12 @@ const updateProductSchema = z
       .optional()
       .nullable()
       .transform((value) => (value === undefined ? undefined : value ? value : null)),
-    image: z.string().trim().max(2000).optional(),
+    image: z
+      .string()
+      .trim()
+      .max(2000)
+      .refine(isSafeImageUrl, "Image must be an http(s) URL or relative path.")
+      .optional(),
     inventoryMode: z.enum(["PREPACKED", "BULK"]).optional(),
     basePortionSize: z
       .number()
@@ -224,8 +246,8 @@ export const getProducts = async (req: Request, res: Response) => {
     andFilters.push({ isActive: true });
   }
 
-  if (typeof category === "string" && category.trim() && category !== "all") {
-    const trimmedCategory = category.trim();
+  const trimmedCategory = typeof category === "string" ? category.trim() : "";
+  if (trimmedCategory && trimmedCategory !== "all") {
     andFilters.push({
       OR: [{ category: trimmedCategory }, { categoryId: trimmedCategory }],
     });
@@ -243,13 +265,17 @@ export const getProducts = async (req: Request, res: Response) => {
     });
   }
 
-  if (minPrice || maxPrice) {
+  if (minPrice !== undefined || maxPrice !== undefined) {
     const priceFilter: Prisma.FloatFilter = {};
-    if (minPrice !== undefined && minPrice !== "" && !Number.isNaN(Number(minPrice))) {
-      priceFilter.gte = Number(minPrice);
+    const parsedMin =
+      typeof minPrice === "string" && minPrice.trim() !== "" ? Number(minPrice) : NaN;
+    const parsedMax =
+      typeof maxPrice === "string" && maxPrice.trim() !== "" ? Number(maxPrice) : NaN;
+    if (Number.isFinite(parsedMin)) {
+      priceFilter.gte = parsedMin;
     }
-    if (maxPrice !== undefined && maxPrice !== "" && !Number.isNaN(Number(maxPrice))) {
-      priceFilter.lte = Number(maxPrice);
+    if (Number.isFinite(parsedMax)) {
+      priceFilter.lte = parsedMax;
     }
     if (priceFilter.gte !== undefined || priceFilter.lte !== undefined) {
       andFilters.push({ price: priceFilter });
@@ -359,6 +385,13 @@ export const createProduct = async (req: Request, res: Response) => {
       res.status(409).json({
         message: "A product with this SKU already exists.",
         fieldErrors: { sku: ["SKU is already in use."] },
+      });
+      return;
+    }
+    if (isPrismaError(error, "P2003")) {
+      res.status(400).json({
+        message: "Please check the submitted fields.",
+        fieldErrors: { categoryId: ["Selected category does not exist."] },
       });
       return;
     }
@@ -546,10 +579,15 @@ export const updateProduct = async (req: Request, res: Response) => {
 
   if (data.categoryId !== undefined) {
     if (data.categoryId === null) {
-      updateData.categoryId = null;
-      if (data.category !== undefined) {
-        updateData.category = data.category;
+      if (data.category === undefined) {
+        res.status(400).json({
+          message: "Please check the submitted fields.",
+          fieldErrors: { category: ["Provide a category when clearing categoryId."] },
+        });
+        return;
       }
+      updateData.categoryId = null;
+      updateData.category = data.category;
     } else {
       const foundCategory = await prisma.category.findUnique({
         where: { id: data.categoryId },
@@ -588,6 +626,13 @@ export const updateProduct = async (req: Request, res: Response) => {
       res.status(409).json({
         message: "A product with this SKU already exists.",
         fieldErrors: { sku: ["SKU is already in use."] },
+      });
+      return;
+    }
+    if (isPrismaError(error, "P2003")) {
+      res.status(400).json({
+        message: "Please check the submitted fields.",
+        fieldErrors: { categoryId: ["Selected category does not exist."] },
       });
       return;
     }
