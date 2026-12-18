@@ -1,5 +1,5 @@
 import { NavLink, Outlet } from "react-router-dom";
-import { PlusIcon, PackageSearchIcon, ShoppingBagIcon, LogOutIcon, BarChart3Icon, ShieldIcon, Truck, TagsIcon } from "lucide-react";
+import { PlusIcon, PackageSearchIcon, ShoppingBagIcon, LogOutIcon, BarChart3Icon, ShieldIcon, Truck, TagsIcon, SlidersHorizontal } from "lucide-react";
 import Navbar from "../../Components/Navbar";
 
 export default function AdminLayout() {
@@ -11,6 +11,7 @@ export default function AdminLayout() {
         { to: "/admin/products", label: "Products", icon: PackageSearchIcon },
         { to: "/admin/orders", label: "Orders", icon: ShoppingBagIcon },
         { to: "/admin/delivery-partners", label: "Delivery Partners", icon: Truck },
+        { to: "/admin/delivery-settings", label: "Delivery Settings", icon: SlidersHorizontal },
         { to: "/", label: "Exit", icon: LogOutIcon },
     ]
 

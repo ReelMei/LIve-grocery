@@ -21,10 +21,42 @@ export interface ApiSavedAddress {
   lng: number | null;
 }
 
+export interface UpdateDeliverySettingsPayload {
+  flatFeeKobo: number;
+  freeDeliveryThresholdKobo: number | null;
+}
+
 export async function fetchDeliverySettings(signal?: AbortSignal): Promise<DeliverySettings> {
   const { settings } = await apiRequest<{ settings: DeliverySettings }>(
     "/delivery-settings",
     { signal },
+  );
+  return settings;
+}
+
+export async function fetchAdminDeliverySettings(
+  token: string,
+  signal?: AbortSignal,
+): Promise<DeliverySettings> {
+  const { settings } = await apiRequest<{ settings: DeliverySettings }>(
+    "/admin/delivery-settings",
+    { signal },
+    token,
+  );
+  return settings;
+}
+
+export async function updateDeliverySettings(
+  payload: UpdateDeliverySettingsPayload,
+  token: string,
+): Promise<DeliverySettings> {
+  const { settings } = await apiRequest<{ settings: DeliverySettings }>(
+    "/admin/delivery-settings",
+    {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    },
+    token,
   );
   return settings;
 }

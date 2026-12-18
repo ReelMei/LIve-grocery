@@ -20,6 +20,7 @@ import AdminProducts from './Pages/admin/AdminProducts'
 import AdminProductForm from './Pages/admin/AdminProductForm'
 import AdminOrders from './Pages/admin/AdminOrders'
 import AdminDeliveryPartners from './Pages/admin/AdminDeliveryPartners'
+import AdminDeliverySettings from './Pages/admin/AdminDeliverySettings'
 import DeliveryLogin from './Pages/delivery/DeliveryLogin'
 import DeliveryLayout from './Pages/delivery/DeliveryLayout'
 import DeliveryDashboard from './Pages/delivery/DeliveryDashboard'
@@ -64,6 +65,7 @@ const App = () => {
             <Route path='products/:id/edit' element={<AdminProductForm />} />
             <Route path='orders' element={<AdminOrders />} />
             <Route path='delivery-partners' element={<AdminDeliveryPartners />} />
+            <Route path='delivery-settings' element={<AdminDeliverySettings />} />
           </Route>
         </Route>
 

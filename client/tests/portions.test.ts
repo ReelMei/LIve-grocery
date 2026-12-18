@@ -4,6 +4,8 @@ import {
   calculatePortionSummary,
   formatAvailableStock,
   formatNairaFromKobo,
+  koboToNairaInput,
+  parseNairaInputToKobo,
 } from "../src/utils/portions.ts";
 
 test("formatNairaFromKobo formats integer kobo amounts into NGN strings", () => {
@@ -12,6 +14,23 @@ test("formatNairaFromKobo formats integer kobo amounts into NGN strings", () => 
   assert.equal(formatNairaFromKobo(240000), "₦2,400");
   assert.equal(formatNairaFromKobo(80050), "₦800.50");
   assert.equal(formatNairaFromKobo(1250000), "₦12,500");
+});
+
+test("parseNairaInputToKobo and koboToNairaInput convert without float drift", () => {
+  assert.equal(parseNairaInputToKobo("0"), 0);
+  assert.equal(parseNairaInputToKobo("1500"), 150000);
+  assert.equal(parseNairaInputToKobo("19.99"), 1999);
+  assert.equal(parseNairaInputToKobo("1500.5"), 150050);
+  assert.equal(parseNairaInputToKobo("1500.05"), 150005);
+  assert.equal(parseNairaInputToKobo("-100"), null);
+  assert.equal(parseNairaInputToKobo("19.999"), null);
+  assert.equal(parseNairaInputToKobo("abc"), null);
+  assert.equal(parseNairaInputToKobo(""), null);
+
+  assert.equal(koboToNairaInput(0), "0");
+  assert.equal(koboToNairaInput(150000), "1500");
+  assert.equal(koboToNairaInput(1999), "19.99");
+  assert.equal(koboToNairaInput(150050), "1500.50");
 });
 
 test("E02-REQ-04: calculates bulk portion summary for 3 portions of 500 g rice at ₦800", () => {

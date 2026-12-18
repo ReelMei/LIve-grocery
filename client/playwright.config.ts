@@ -5,6 +5,7 @@ const databaseUrl = process.env.TEST_DATABASE_URL
 if (!databaseUrl) throw new Error("Set TEST_DATABASE_URL to a disposable migrated PostgreSQL database")
 
 export default defineConfig({
+  workers: 1,
   use: { baseURL: "http://127.0.0.1:15173", channel: process.env.PLAYWRIGHT_CHANNEL },
   webServer: [
     {

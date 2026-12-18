@@ -47,6 +47,24 @@ export function formatNairaFromKobo(kobo: number): string {
   return `${sign}₦${formatted}`;
 }
 
+const MAX_KOBO = 2_147_483_647;
+
+export function parseNairaInputToKobo(raw: string): number | null {
+  const trimmed = raw.trim();
+  if (!/^\d+(?:\.\d{1,2})?$/.test(trimmed)) return null;
+  const [whole, frac = ""] = trimmed.split(".");
+  const kobo = Number(whole) * 100 + Number(frac.padEnd(2, "0"));
+  if (!Number.isSafeInteger(kobo) || kobo > MAX_KOBO) return null;
+  return kobo;
+}
+
+export function koboToNairaInput(kobo: number): string {
+  const safeKobo = Math.max(0, Math.round(kobo));
+  const whole = Math.floor(safeKobo / 100);
+  const frac = safeKobo % 100;
+  return frac === 0 ? String(whole) : `${whole}.${String(frac).padStart(2, "0")}`;
+}
+
 export function calculatePortionSummary(
   product: PortionProductInput,
   portions: number,

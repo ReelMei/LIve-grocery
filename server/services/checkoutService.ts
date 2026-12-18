@@ -164,6 +164,39 @@ export async function getDeliverySettings(
   };
 }
 
+export interface UpdateDeliverySettingsInput {
+  flatFeeKobo: number;
+  freeDeliveryThresholdKobo: number | null;
+  updatedByUserId?: string | null;
+}
+
+export async function updateDeliverySettings(
+  input: UpdateDeliverySettingsInput,
+  client: Prisma.TransactionClient | typeof prisma = prisma,
+): Promise<DeliverySettingsDTO> {
+  const row = await client.deliverySettings.upsert({
+    where: { id: "default" },
+    create: {
+      id: "default",
+      flatFeeKobo: input.flatFeeKobo,
+      freeDeliveryThresholdKobo: input.freeDeliveryThresholdKobo,
+      updatedByUserId: input.updatedByUserId ?? null,
+    },
+    update: {
+      flatFeeKobo: input.flatFeeKobo,
+      freeDeliveryThresholdKobo: input.freeDeliveryThresholdKobo,
+      updatedByUserId: input.updatedByUserId ?? null,
+    },
+  });
+
+  return {
+    id: "default",
+    flatFeeKobo: row.flatFeeKobo,
+    freeDeliveryThresholdKobo: row.freeDeliveryThresholdKobo,
+    updatedAt: row.updatedAt.toISOString(),
+  };
+}
+
 export function calculateDeliveryFeeKobo(
   subtotalKobo: number,
   settings: Pick<DeliverySettingsDTO, "flatFeeKobo" | "freeDeliveryThresholdKobo">,
