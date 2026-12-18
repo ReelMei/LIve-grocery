@@ -12,8 +12,10 @@ import {
 } from "../services/checkoutService.js";
 import {
   assignOrderToCourier,
+  cancelCustomerOrder,
   DispatchError,
   guardAdminStatusUpdate,
+  reassignOrderToCourier,
 } from "../services/dispatchService.js";
 import { invalidFields } from "../middleware/validation.js";
 
@@ -21,6 +23,13 @@ const paymentStatusQuerySchema = z.enum(PaymentStatus);
 const fulfillmentStatusQuerySchema = z.enum(FulfillmentStatus);
 const assignOrderBodySchema = z.strictObject({
   courierId: z.string().trim().min(1, "Select a delivery partner."),
+});
+const reassignOrderBodySchema = z.strictObject({
+  courierId: z.string().trim().min(1, "Select a delivery partner."),
+  reason: z.string().trim().max(500, "Reason must be 500 characters or fewer.").optional(),
+});
+const cancelOrderBodySchema = z.strictObject({
+  reason: z.string().trim().max(500, "Reason must be 500 characters or fewer.").optional(),
 });
 
 // Retired legacy endpoint
@@ -159,6 +168,67 @@ export const assignOrder = async (
       orderId: req.params.id as string,
       courierId: parsed.data.courierId,
       adminUserId: req.user!.id,
+    });
+    return res.json({ order });
+  } catch (error) {
+    if (error instanceof DispatchError) {
+      return res.status(error.status).json({
+        message: error.message,
+        ...(error.extra ?? {}),
+      });
+    }
+    return next(error);
+  }
+};
+
+// Reassign {Admin} unaccepted order to another active courier
+// POST /api/orders/:id/reassign
+export const reassignOrder = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) => {
+  const parsed = reassignOrderBodySchema.safeParse(req.body);
+  if (!parsed.success) {
+    return invalidFields(res, parsed.error);
+  }
+
+  try {
+    const order = await reassignOrderToCourier({
+      orderId: req.params.id as string,
+      courierId: parsed.data.courierId,
+      adminUserId: req.user!.id,
+      reason: parsed.data.reason,
+    });
+    return res.json({ order });
+  } catch (error) {
+    if (error instanceof DispatchError) {
+      return res.status(error.status).json({
+        message: error.message,
+        ...(error.extra ?? {}),
+      });
+    }
+    return next(error);
+  }
+};
+
+// Cancel {Customer} own order before OUT_FOR_DELIVERY
+// POST /api/orders/:id/cancel
+export const cancelOrder = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) => {
+  const parsed = cancelOrderBodySchema.safeParse(req.body ?? {});
+  if (!parsed.success) {
+    return invalidFields(res, parsed.error);
+  }
+
+  try {
+    const order = await cancelCustomerOrder({
+      orderId: req.params.id as string,
+      userId: req.user!.id,
+      reason: parsed.data.reason,
     });
     return res.json({ order });
   } catch (error) {

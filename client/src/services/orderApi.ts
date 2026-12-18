@@ -191,6 +191,44 @@ export async function assignOrderToCourier(
   return order;
 }
 
+export async function reassignOrderToCourier(
+  orderId: string,
+  courierId: string,
+  token: string,
+  reason?: string,
+): Promise<AdminOrder> {
+  const trimmedReason = reason?.trim();
+  const { order } = await apiRequest<{ order: AdminOrder }>(
+    `/orders/${encodeURIComponent(orderId)}/reassign`,
+    {
+      method: "POST",
+      body: JSON.stringify({
+        courierId,
+        ...(trimmedReason ? { reason: trimmedReason } : {}),
+      }),
+    },
+    token,
+  );
+  return order;
+}
+
+export async function cancelCustomerOrder(
+  orderId: string,
+  token: string,
+  reason?: string,
+): Promise<OrderDetail> {
+  const trimmedReason = reason?.trim();
+  const { order } = await apiRequest<{ order: OrderDetail }>(
+    `/orders/${encodeURIComponent(orderId)}/cancel`,
+    {
+      method: "POST",
+      body: JSON.stringify(trimmedReason ? { reason: trimmedReason } : {}),
+    },
+    token,
+  );
+  return order;
+}
+
 export async function updateAdminOrderStatus(
   orderId: string,
   fulfillmentStatus: FulfillmentStatus,

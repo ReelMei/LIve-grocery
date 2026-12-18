@@ -3,7 +3,12 @@ import { randomUUID } from "node:crypto";
 import { once } from "node:events";
 import { after, before, test } from "node:test";
 import bcrypt from "bcrypt";
-import { FulfillmentStatus, PaymentStatus } from "../generated/prisma/client.js";
+import {
+  FulfillmentStatus,
+  PaymentAttemptStatus,
+  PaymentStatus,
+  StockReservationStatus,
+} from "../generated/prisma/client.js";
 
 const databaseUrl = process.env.TEST_DATABASE_URL;
 assert.ok(databaseUrl, "Set TEST_DATABASE_URL to a migrated disposable PostgreSQL database");
@@ -24,9 +29,10 @@ process.env.JWT_SECRET = jwtSecret;
 process.env.ADMIN_EMAILS = adminEmail;
 delete process.env.INNGEST_EVENT_KEY;
 
-const [{ app }, { prisma }] = await Promise.all([
+const [{ app }, { prisma }, { confirmVerifiedPaymentAttempt }] = await Promise.all([
   import("../server.js"),
   import("../config/prisma.js"),
+  import("../services/paymentConfirmationService.js"),
 ]);
 
 const server = app.listen(0, "127.0.0.1");
@@ -65,6 +71,8 @@ let courier2Id = "";
 let courier2Token = "";
 let inactiveCourierId = "";
 const createdOrderIds: string[] = [];
+const createdProductIds: string[] = [];
+const createdCategoryIds: string[] = [];
 
 async function seedOrder(params: {
   userId: string;
@@ -200,7 +208,15 @@ before(async () => {
 after(async () => {
   await new Promise<void>((resolve) => server.close(() => resolve()));
   if (createdOrderIds.length > 0) {
+    await prisma.stockReservation.deleteMany({ where: { orderId: { in: createdOrderIds } } });
     await prisma.order.deleteMany({ where: { id: { in: createdOrderIds } } });
+  }
+  if (createdProductIds.length > 0) {
+    await prisma.inventoryBalance.deleteMany({ where: { productId: { in: createdProductIds } } });
+    await prisma.product.deleteMany({ where: { id: { in: createdProductIds } } });
+  }
+  if (createdCategoryIds.length > 0) {
+    await prisma.category.deleteMany({ where: { id: { in: createdCategoryIds } } });
   }
   await prisma.deliveryPartner.deleteMany({
     where: { id: { in: [courier1Id, courier2Id, inactiveCourierId].filter(Boolean) } },
@@ -542,7 +558,611 @@ test("E04-REQ-03: deactivated or stale-session courier JWT is rejected immediate
     body: { email: courier2Email, password: courierPassword, role: "courier" },
   });
   assert.equal(freshLogin.status, 200);
+  courier2Token = freshLogin.data!.token;
 
-  const listFresh = await api("GET", "/api/courier/orders", { token: freshLogin.data!.token });
+  const listFresh = await api("GET", "/api/courier/orders", { token: courier2Token });
   assert.equal(listFresh.status, 200);
+});
+
+test("E04-REQ-10, E04-REQ-11, E04-REQ-12: admin reassignment rotates OTP, revokes former courier, and blocks post-acceptance", async () => {
+  const order = await seedOrder({
+    userId: customer1Id,
+    paymentStatus: PaymentStatus.PAID,
+    fulfillmentStatus: FulfillmentStatus.CONFIRMED,
+  });
+
+  // Cannot reassign before assignment -> 409
+  const reassignBeforeAssign = await api("POST", `/api/orders/${order.id}/reassign`, {
+    token: adminToken,
+    body: { courierId: courier2Id },
+  });
+  assert.equal(reassignBeforeAssign.status, 409);
+
+  // Assign to courier1
+  const assignRes = await api("POST", `/api/orders/${order.id}/assign`, {
+    token: adminToken,
+    body: { courierId: courier1Id },
+  });
+  assert.equal(assignRes.status, 200);
+
+  // Fetch initial OTP as owning customer
+  const initialCustomerGet = await api("GET", `/api/orders/${order.id}`, { token: customer1Token });
+  assert.equal(initialCustomerGet.status, 200);
+  const priorOtp = initialCustomerGet.data!.order.deliveryOtp as string;
+  assert.match(priorOtp, /^\d{6}$/);
+
+  // Simulate prior OTP failures/lockout to verify reset on reassignment
+  await prisma.order.update({
+    where: { id: order.id },
+    data: {
+      otpFailedAttempts: 3,
+      otpLockedUntil: new Date(Date.now() + 60_000),
+    },
+  });
+
+  // Role gates: customer & courier -> 403
+  assert.equal(
+    (
+      await api("POST", `/api/orders/${order.id}/reassign`, {
+        token: customer1Token,
+        body: { courierId: courier2Id },
+      })
+    ).status,
+    403,
+  );
+  assert.equal(
+    (
+      await api("POST", `/api/orders/${order.id}/reassign`, {
+        token: courier1Token,
+        body: { courierId: courier2Id },
+      })
+    ).status,
+    403,
+  );
+
+  // Validation & conflict checks: invalid body -> 400, missing courier -> 400, inactive -> 409, same -> 409
+  assert.equal(
+    (
+      await api("POST", `/api/orders/${order.id}/reassign`, {
+        token: adminToken,
+        body: {},
+      })
+    ).status,
+    400,
+  );
+  assert.equal(
+    (
+      await api("POST", `/api/orders/${order.id}/reassign`, {
+        token: adminToken,
+        body: { courierId: randomUUID() },
+      })
+    ).status,
+    400,
+  );
+  assert.equal(
+    (
+      await api("POST", `/api/orders/${order.id}/reassign`, {
+        token: adminToken,
+        body: { courierId: inactiveCourierId },
+      })
+    ).status,
+    409,
+  );
+  assert.equal(
+    (
+      await api("POST", `/api/orders/${order.id}/reassign`, {
+        token: adminToken,
+        body: { courierId: courier1Id },
+      })
+    ).status,
+    409,
+  );
+
+  // Valid reassignment to courier2 with reason -> 200
+  const reassignRes = await api("POST", `/api/orders/${order.id}/reassign`, {
+    token: adminToken,
+    body: { courierId: courier2Id, reason: "First courier delayed in traffic" },
+  });
+  assert.equal(reassignRes.status, 200);
+  assert.equal(reassignRes.data!.order.fulfillmentStatus, "ASSIGNED");
+  assert.equal(reassignRes.data!.order.deliveryPartner.id, courier2Id);
+  assert.equal(reassignRes.data!.order.courierAcceptedAt, null);
+  assert.equal("deliveryOtp" in reassignRes.data!.order, false);
+
+  const historyEntry = reassignRes.data!.order.statusHistory.at(-1);
+  assert.equal(historyEntry.fulfillmentStatus, "ASSIGNED");
+  assert.equal(historyEntry.actor.role, "admin");
+  assert.equal(historyEntry.actor.id, adminUserId);
+  assert.match(historyEntry.note, /First courier delayed in traffic/);
+
+  // Verify DB OTP counters reset and OTP strictly rotated
+  const dbAfterReassign = await prisma.order.findUnique({ where: { id: order.id } });
+  assert.ok(dbAfterReassign);
+  assert.equal(dbAfterReassign.otpFailedAttempts, 0);
+  assert.equal(dbAfterReassign.otpLockedUntil, null);
+
+  const rotatedCustomerGet = await api("GET", `/api/orders/${order.id}`, { token: customer1Token });
+  assert.equal(rotatedCustomerGet.status, 200);
+  const rotatedOtp = rotatedCustomerGet.data!.order.deliveryOtp as string;
+  assert.match(rotatedOtp, /^\d{6}$/);
+  assert.notEqual(rotatedOtp, priorOtp);
+  assert.equal(rotatedCustomerGet.data!.order.deliveryPartner.id, courier2Id);
+
+  // Former courier1 immediately loses visibility and mutation access (INV-2 / E04-REQ-12)
+  const c1List = await api("GET", "/api/courier/orders", { token: courier1Token });
+  assert.equal(c1List.status, 200);
+  assert.equal(c1List.data!.orders.some((o: any) => o.id === order.id), false);
+
+  assert.equal(
+    (await api("POST", `/api/courier/orders/${order.id}/accept`, { token: courier1Token })).status,
+    403,
+  );
+  assert.equal(
+    (
+      await api("PATCH", `/api/courier/orders/${order.id}/status`, {
+        token: courier1Token,
+        body: { fulfillmentStatus: "PACKED" },
+      })
+    ).status,
+    403,
+  );
+  assert.equal(
+    (
+      await api("POST", `/api/courier/orders/${order.id}/verify-otp`, {
+        token: courier1Token,
+        body: { otp: priorOtp },
+      })
+    ).status,
+    403,
+  );
+
+  // New courier2 sees the order and accepts it
+  const c2List = await api("GET", "/api/courier/orders", { token: courier2Token });
+  assert.equal(c2List.status, 200);
+  assert.ok(c2List.data!.orders.some((o: any) => o.id === order.id));
+
+  const acceptRes = await api("POST", `/api/courier/orders/${order.id}/accept`, {
+    token: courier2Token,
+  });
+  assert.equal(acceptRes.status, 200);
+
+  // Post-acceptance reassignment -> 409 without changing assignment, OTP, or history (E04-REQ-11)
+  const historyLenBefore = acceptRes.data!.order.statusHistory.length;
+  const reassignAfterAccept = await api("POST", `/api/orders/${order.id}/reassign`, {
+    token: adminToken,
+    body: { courierId: courier1Id },
+  });
+  assert.equal(reassignAfterAccept.status, 409);
+
+  const dbAfterRejected = await prisma.order.findUnique({ where: { id: order.id } });
+  assert.equal(dbAfterRejected?.deliveryPartnerId, courier2Id);
+  assert.equal(dbAfterRejected?.deliveryOtp, rotatedOtp);
+  assert.equal((dbAfterRejected?.statusHistory as unknown[]).length, historyLenBefore);
+
+  // Progress to PACKED -> reassign still 409
+  assert.equal(
+    (
+      await api("PATCH", `/api/courier/orders/${order.id}/status`, {
+        token: courier2Token,
+        body: { fulfillmentStatus: "PACKED" },
+      })
+    ).status,
+    200,
+  );
+  assert.equal(
+    (
+      await api("POST", `/api/orders/${order.id}/reassign`, {
+        token: adminToken,
+        body: { courierId: courier1Id },
+      })
+    ).status,
+    409,
+  );
+
+  // Progress to OUT_FOR_DELIVERY -> reassign still 409; prior OTP fails; rotated OTP succeeds
+  assert.equal(
+    (
+      await api("PATCH", `/api/courier/orders/${order.id}/status`, {
+        token: courier2Token,
+        body: { fulfillmentStatus: "OUT_FOR_DELIVERY" },
+      })
+    ).status,
+    200,
+  );
+  assert.equal(
+    (
+      await api("POST", `/api/orders/${order.id}/reassign`, {
+        token: adminToken,
+        body: { courierId: courier1Id },
+      })
+    ).status,
+    409,
+  );
+
+  const priorOtpRes = await api("POST", `/api/courier/orders/${order.id}/verify-otp`, {
+    token: courier2Token,
+    body: { otp: priorOtp },
+  });
+  assert.equal(priorOtpRes.status, 400);
+
+  const rotatedOtpRes = await api("POST", `/api/courier/orders/${order.id}/verify-otp`, {
+    token: courier2Token,
+    body: { otp: rotatedOtp },
+  });
+  assert.equal(rotatedOtpRes.status, 200);
+  assert.equal(rotatedOtpRes.data!.order.fulfillmentStatus, "DELIVERED");
+
+  // Reassign DELIVERED -> 409
+  assert.equal(
+    (
+      await api("POST", `/api/orders/${order.id}/reassign`, {
+        token: adminToken,
+        body: { courierId: courier1Id },
+      })
+    ).status,
+    409,
+  );
+});
+
+test("E04-REQ-13 & E04-REQ-14: customer cancellation across all pre-delivery stages, stock release, and role/stage guards", async () => {
+  // 1. AWAITING_PAYMENT: releases ACTIVE StockReservation rows and restores inventory
+  const cat = await prisma.category.create({
+    data: { name: `Cancel Cat ${runId}`, slug: `cancel-cat-${runId}`, description: "test" },
+  });
+  createdCategoryIds.push(cat.id);
+
+  const prod = await prisma.product.create({
+    data: {
+      name: `Cancel Item ${runId}`,
+      description: "test",
+      price: 1000,
+      priceKobo: 100000,
+      image: "https://example.com/item.jpg",
+      category: cat.name,
+      categoryId: cat.id,
+      stock: 7,
+    },
+  });
+  createdProductIds.push(prod.id);
+
+  const invBalance = await prisma.inventoryBalance.create({
+    data: { productId: prod.id, onHand: 10, reserved: 3 },
+  });
+
+  const unpaidOrder = await seedOrder({
+    userId: customer1Id,
+    paymentStatus: PaymentStatus.PENDING,
+    fulfillmentStatus: FulfillmentStatus.AWAITING_PAYMENT,
+  });
+
+  const reservation = await prisma.stockReservation.create({
+    data: {
+      batchId: randomUUID(),
+      orderId: unpaidOrder.id,
+      inventoryBalanceId: invBalance.id,
+      productId: prod.id,
+      quantity: 3,
+      status: StockReservationStatus.ACTIVE,
+      expiresAt: new Date(Date.now() + 30 * 60 * 1000),
+    },
+  });
+
+  const cancelUnpaid = await api("POST", `/api/orders/${unpaidOrder.id}/cancel`, {
+    token: customer1Token,
+    body: { reason: "Changed my mind" },
+  });
+  assert.equal(cancelUnpaid.status, 200);
+  assert.equal(cancelUnpaid.data!.order.fulfillmentStatus, "CANCELLED");
+  assert.equal(cancelUnpaid.data!.order.nextAction, "NONE");
+  assert.equal("deliveryOtp" in cancelUnpaid.data!.order, false);
+  assert.equal(cancelUnpaid.data!.order.statusHistory.at(-1).actor.role, "customer");
+  assert.equal(cancelUnpaid.data!.order.statusHistory.at(-1).actor.id, customer1Id);
+  assert.match(cancelUnpaid.data!.order.statusHistory.at(-1).note, /Changed my mind/);
+
+  const releasedRes = await prisma.stockReservation.findUnique({ where: { id: reservation.id } });
+  assert.equal(releasedRes?.status, StockReservationStatus.RELEASED);
+  const balanceAfter = await prisma.inventoryBalance.findUnique({ where: { productId: prod.id } });
+  assert.equal(balanceAfter?.reserved, 0);
+  const productAfter = await prisma.product.findUnique({ where: { id: prod.id } });
+  assert.equal(productAfter?.stock, 10);
+
+  // Cancelling already-CANCELLED order -> 409
+  assert.equal(
+    (await api("POST", `/api/orders/${unpaidOrder.id}/cancel`, { token: customer1Token })).status,
+    409,
+  );
+
+  // 2. CONFIRMED (PAID): keeps paymentStatus PAID, blocks subsequent assign
+  const confirmedOrder = await seedOrder({
+    userId: customer1Id,
+    paymentStatus: PaymentStatus.PAID,
+    fulfillmentStatus: FulfillmentStatus.CONFIRMED,
+  });
+  const cancelConfirmed = await api("POST", `/api/orders/${confirmedOrder.id}/cancel`, {
+    token: customer1Token,
+  });
+  assert.equal(cancelConfirmed.status, 200);
+  assert.equal(cancelConfirmed.data!.order.fulfillmentStatus, "CANCELLED");
+  assert.equal(cancelConfirmed.data!.order.paymentStatus, "PAID");
+  assert.equal(cancelConfirmed.data!.order.nextAction, "NONE");
+  assert.equal(
+    (
+      await api("POST", `/api/orders/${confirmedOrder.id}/assign`, {
+        token: adminToken,
+        body: { courierId: courier1Id },
+      })
+    ).status,
+    409,
+  );
+
+  // 3. ADMIN_REVIEW (PAID): succeeds and keeps paymentStatus PAID
+  const reviewOrder = await seedOrder({
+    userId: customer1Id,
+    paymentStatus: PaymentStatus.PAID,
+    fulfillmentStatus: FulfillmentStatus.ADMIN_REVIEW,
+  });
+  const cancelReview = await api("POST", `/api/orders/${reviewOrder.id}/cancel`, {
+    token: customer1Token,
+  });
+  assert.equal(cancelReview.status, 200);
+  assert.equal(cancelReview.data!.order.fulfillmentStatus, "CANCELLED");
+  assert.equal(cancelReview.data!.order.paymentStatus, "PAID");
+  assert.equal(cancelReview.data!.order.nextAction, "NONE");
+
+  // 4. ASSIGNED (PAID): clears courier & OTP, revokes courier access, blocks reassign
+  const assignedOrder = await seedOrder({
+    userId: customer1Id,
+    paymentStatus: PaymentStatus.PAID,
+    fulfillmentStatus: FulfillmentStatus.CONFIRMED,
+  });
+  assert.equal(
+    (
+      await api("POST", `/api/orders/${assignedOrder.id}/assign`, {
+        token: adminToken,
+        body: { courierId: courier1Id },
+      })
+    ).status,
+    200,
+  );
+
+  // Role gates before cancelling: non-owner, admin, courier -> 403
+  assert.equal(
+    (await api("POST", `/api/orders/${assignedOrder.id}/cancel`, { token: customer2Token })).status,
+    403,
+  );
+  assert.equal(
+    (await api("POST", `/api/orders/${assignedOrder.id}/cancel`, { token: adminToken })).status,
+    403,
+  );
+  assert.equal(
+    (await api("POST", `/api/orders/${assignedOrder.id}/cancel`, { token: courier1Token })).status,
+    403,
+  );
+
+  const cancelAssigned = await api("POST", `/api/orders/${assignedOrder.id}/cancel`, {
+    token: customer1Token,
+    body: { reason: "No longer home" },
+  });
+  assert.equal(cancelAssigned.status, 200);
+  assert.equal(cancelAssigned.data!.order.fulfillmentStatus, "CANCELLED");
+  assert.equal(cancelAssigned.data!.order.paymentStatus, "PAID");
+  assert.equal(cancelAssigned.data!.order.deliveryPartner, null);
+  assert.equal(cancelAssigned.data!.order.nextAction, "NONE");
+  assert.equal("deliveryOtp" in cancelAssigned.data!.order, false);
+
+  const dbCancelledAssigned = await prisma.order.findUnique({ where: { id: assignedOrder.id } });
+  assert.equal(dbCancelledAssigned?.deliveryPartnerId, null);
+  assert.equal(dbCancelledAssigned?.deliveryOtp, null);
+  assert.equal(dbCancelledAssigned?.assignedAt, null);
+  assert.equal(dbCancelledAssigned?.courierAcceptedAt, null);
+
+  // Courier1 can no longer see or accept/deliver cancelled order; admin cannot reassign
+  const c1AfterCancel = await api("GET", "/api/courier/orders", { token: courier1Token });
+  assert.equal(c1AfterCancel.data!.orders.some((o: any) => o.id === assignedOrder.id), false);
+  assert.equal(
+    (await api("POST", `/api/courier/orders/${assignedOrder.id}/accept`, { token: courier1Token }))
+      .status,
+    403,
+  );
+  assert.equal(
+    (
+      await api("POST", `/api/orders/${assignedOrder.id}/reassign`, {
+        token: adminToken,
+        body: { courierId: courier2Id },
+      })
+    ).status,
+    409,
+  );
+
+  // 5. PACKED (PAID): owning customer can still cancel before OUT_FOR_DELIVERY
+  const packedOrder = await seedOrder({
+    userId: customer1Id,
+    paymentStatus: PaymentStatus.PAID,
+    fulfillmentStatus: FulfillmentStatus.CONFIRMED,
+  });
+  assert.equal(
+    (
+      await api("POST", `/api/orders/${packedOrder.id}/assign`, {
+        token: adminToken,
+        body: { courierId: courier1Id },
+      })
+    ).status,
+    200,
+  );
+  assert.equal(
+    (await api("POST", `/api/courier/orders/${packedOrder.id}/accept`, { token: courier1Token }))
+      .status,
+    200,
+  );
+  assert.equal(
+    (
+      await api("PATCH", `/api/courier/orders/${packedOrder.id}/status`, {
+        token: courier1Token,
+        body: { fulfillmentStatus: "PACKED" },
+      })
+    ).status,
+    200,
+  );
+
+  const cancelPacked = await api("POST", `/api/orders/${packedOrder.id}/cancel`, {
+    token: customer1Token,
+  });
+  assert.equal(cancelPacked.status, 200);
+  assert.equal(cancelPacked.data!.order.fulfillmentStatus, "CANCELLED");
+  assert.equal(cancelPacked.data!.order.paymentStatus, "PAID");
+  assert.equal(cancelPacked.data!.order.deliveryPartner, null);
+  assert.equal("deliveryOtp" in cancelPacked.data!.order, false);
+
+  // Former courier cannot advance cancelled order to OUT_FOR_DELIVERY
+  assert.equal(
+    (
+      await api("PATCH", `/api/courier/orders/${packedOrder.id}/status`, {
+        token: courier1Token,
+        body: { fulfillmentStatus: "OUT_FOR_DELIVERY" },
+      })
+    ).status,
+    403,
+  );
+
+  // 6. OUT_FOR_DELIVERY and DELIVERED: owning customer gets 409
+  const outOrder = await seedOrder({
+    userId: customer1Id,
+    paymentStatus: PaymentStatus.PAID,
+    fulfillmentStatus: FulfillmentStatus.OUT_FOR_DELIVERY,
+  });
+  const cancelOut = await api("POST", `/api/orders/${outOrder.id}/cancel`, {
+    token: customer1Token,
+  });
+  assert.equal(cancelOut.status, 409);
+
+  const deliveredOrder = await seedOrder({
+    userId: customer1Id,
+    paymentStatus: PaymentStatus.PAID,
+    fulfillmentStatus: FulfillmentStatus.DELIVERED,
+  });
+  const cancelDelivered = await api("POST", `/api/orders/${deliveredOrder.id}/cancel`, {
+    token: customer1Token,
+  });
+  assert.equal(cancelDelivered.status, 409);
+});
+
+test("E04-REQ-13: unpaid cancellation abandons open PaymentAttempts and late payment confirmation preserves CANCELLED without committing stock", async () => {
+  const cat = await prisma.category.create({
+    data: { name: `LatePay Cat ${runId}`, slug: `latepay-cat-${runId}`, description: "test" },
+  });
+  createdCategoryIds.push(cat.id);
+
+  const prod = await prisma.product.create({
+    data: {
+      name: `LatePay Item ${runId}`,
+      description: "test",
+      price: 1500,
+      priceKobo: 150000,
+      image: "https://example.com/late.jpg",
+      category: cat.name,
+      categoryId: cat.id,
+      stock: 8,
+    },
+  });
+  createdProductIds.push(prod.id);
+
+  const invBalance = await prisma.inventoryBalance.create({
+    data: { productId: prod.id, onHand: 10, reserved: 2 },
+  });
+
+  const unpaidOrder = await seedOrder({
+    userId: customer1Id,
+    paymentStatus: PaymentStatus.PENDING,
+    fulfillmentStatus: FulfillmentStatus.AWAITING_PAYMENT,
+  });
+
+  await prisma.stockReservation.create({
+    data: {
+      batchId: randomUUID(),
+      orderId: unpaidOrder.id,
+      inventoryBalanceId: invBalance.id,
+      productId: prod.id,
+      quantity: 2,
+      status: StockReservationStatus.ACTIVE,
+      expiresAt: new Date(Date.now() + 30 * 60 * 1000),
+    },
+  });
+
+  const now = new Date();
+  const activeAttempt = await prisma.paymentAttempt.create({
+    data: {
+      orderId: unpaidOrder.id,
+      reference: `lg_late_${runId}_active`,
+      idempotencyKey: randomUUID(),
+      requestFingerprint: randomUUID(),
+      amountKobo: unpaidOrder.totalKobo,
+      currency: "NGN",
+      status: PaymentAttemptStatus.ACTIVE,
+      reconcileUntil: new Date(now.getTime() + 24 * 60 * 60 * 1000),
+    },
+  });
+  const initOrder = await seedOrder({
+    userId: customer1Id,
+    paymentStatus: PaymentStatus.PENDING,
+    fulfillmentStatus: FulfillmentStatus.AWAITING_PAYMENT,
+  });
+  const initAttempt = await prisma.paymentAttempt.create({
+    data: {
+      orderId: initOrder.id,
+      reference: `lg_late_${runId}_init`,
+      idempotencyKey: randomUUID(),
+      requestFingerprint: randomUUID(),
+      amountKobo: initOrder.totalKobo,
+      currency: "NGN",
+      status: PaymentAttemptStatus.INITIALIZING,
+      reconcileUntil: new Date(now.getTime() + 24 * 60 * 60 * 1000),
+    },
+  });
+
+  // Cancel both unpaid orders -> open ACTIVE & INITIALIZING attempts marked ABANDONED, stock released
+  const cancelRes = await api("POST", `/api/orders/${unpaidOrder.id}/cancel`, {
+    token: customer1Token,
+    body: { reason: "Cancelled before paying" },
+  });
+  assert.equal(cancelRes.status, 200);
+  assert.equal(cancelRes.data!.order.fulfillmentStatus, "CANCELLED");
+
+  const cancelInitRes = await api("POST", `/api/orders/${initOrder.id}/cancel`, {
+    token: customer1Token,
+  });
+  assert.equal(cancelInitRes.status, 200);
+  assert.equal(cancelInitRes.data!.order.fulfillmentStatus, "CANCELLED");
+
+  const abandonedActive = await prisma.paymentAttempt.findUnique({ where: { id: activeAttempt.id } });
+  const abandonedInit = await prisma.paymentAttempt.findUnique({ where: { id: initAttempt.id } });
+  assert.equal(abandonedActive?.status, PaymentAttemptStatus.ABANDONED);
+  assert.equal(abandonedActive?.failureReason, "Order cancelled by customer.");
+  assert.equal(abandonedInit?.status, PaymentAttemptStatus.ABANDONED);
+  assert.equal(abandonedInit?.failureReason, "Order cancelled by customer.");
+
+  // Late verified payment confirmation keeps order CANCELLED and does not commit stock
+  const lateOutcome = await confirmVerifiedPaymentAttempt(activeAttempt.id, {
+    reference: activeAttempt.reference,
+    status: "success",
+    amountKobo: unpaidOrder.totalKobo,
+    currency: "NGN",
+    gatewayResponse: "Approved",
+    paidAt: new Date().toISOString(),
+    raw: {},
+  });
+  assert.equal(lateOutcome.outcome, "CANCELLED_LATE_PAYMENT");
+  assert.equal(lateOutcome.orderId, unpaidOrder.id);
+
+  const dbOrder = await prisma.order.findUnique({ where: { id: unpaidOrder.id } });
+  assert.equal(dbOrder?.fulfillmentStatus, FulfillmentStatus.CANCELLED);
+  assert.equal(dbOrder?.paymentStatus, PaymentStatus.PAID);
+  const lastHistory = (dbOrder?.statusHistory as Array<{ fulfillmentStatus: string; note: string }>).at(-1);
+  assert.equal(lastHistory?.fulfillmentStatus, "CANCELLED");
+  assert.match(lastHistory?.note ?? "", /manual refund review/i);
+
+  const balanceAfterLate = await prisma.inventoryBalance.findUnique({ where: { productId: prod.id } });
+  assert.equal(balanceAfterLate?.onHand, 10);
+  assert.equal(balanceAfterLate?.reserved, 0);
+  const productAfterLate = await prisma.product.findUnique({ where: { id: prod.id } });
+  assert.equal(productAfterLate?.stock, 10);
 });

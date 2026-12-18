@@ -1,16 +1,32 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, MapPin, Phone } from "lucide-react";
+import toast from "react-hot-toast";
 import { ApiError } from "../api";
 import Loading from "../Components/Loading";
 import OrderOTP from "../Components/OrderTracking/OrderOTP";
 import OrderTimeLine from "../Components/OrderTracking/OrderTimeLine";
 import { useAuth } from "../Context/AuthContext";
-import { fetchOrderById, retryOrderPayment } from "../services/orderApi";
-import type { OrderDetail } from "../Types";
+import {
+  cancelCustomerOrder,
+  fetchOrderById,
+  retryOrderPayment,
+} from "../services/orderApi";
+import type { FulfillmentStatus, OrderDetail } from "../Types";
 import { formatNairaFromKobo } from "../utils/portions";
 
+const CUSTOMER_CANCELLABLE_STATUSES = new Set<FulfillmentStatus>([
+  "AWAITING_PAYMENT",
+  "CONFIRMED",
+  "ADMIN_REVIEW",
+  "ASSIGNED",
+  "PACKED",
+]);
+
 function getHeaderBadge(order: OrderDetail): { label: string; className: string } {
+  if (order.fulfillmentStatus === "CANCELLED") {
+    return { label: "Cancelled", className: "bg-red-100 text-red-700" };
+  }
   if (order.paymentStatus === "PENDING") {
     return { label: "Verifying Payment", className: "bg-amber-100 text-amber-800" };
   }
@@ -25,9 +41,6 @@ function getHeaderBadge(order: OrderDetail): { label: string; className: string 
   }
   if (order.fulfillmentStatus === "DELIVERED") {
     return { label: "Delivered", className: "bg-green-100 text-green-800" };
-  }
-  if (order.fulfillmentStatus === "CANCELLED") {
-    return { label: "Cancelled", className: "bg-red-100 text-red-700" };
   }
   if (order.fulfillmentStatus === "OUT_FOR_DELIVERY") {
     return { label: "Out for Delivery", className: "bg-blue-100 text-blue-800" };
@@ -55,6 +68,10 @@ const OrderTracking = () => {
   const [retrying, setRetrying] = useState(false);
   const [retryError, setRetryError] = useState("");
   const retryKeyRef = useRef<string | null>(null);
+  const [cancelModalOpen, setCancelModalOpen] = useState(false);
+  const [cancelReason, setCancelReason] = useState("");
+  const [cancelling, setCancelling] = useState(false);
+  const [cancelError, setCancelError] = useState("");
 
   const reload = useCallback(() => {
     setLoading(true);
@@ -62,6 +79,36 @@ const OrderTracking = () => {
     setNotFound(false);
     setRefreshTick((n) => n + 1);
   }, []);
+
+  const handleConfirmCancel = useCallback(async () => {
+    if (!token || !order || cancelling) return;
+    setCancelling(true);
+    setCancelError("");
+    try {
+      const updated = await cancelCustomerOrder(order.id, token, cancelReason);
+      setOrder(updated);
+      setCancelModalOpen(false);
+      setCancelReason("");
+      toast.success("Order cancelled.");
+    } catch (err) {
+      if (err instanceof ApiError) {
+        if (err.status === 401) {
+          expireSession(token);
+          return;
+        }
+        setCancelError(err.message);
+        if (err.status === 409) {
+          fetchOrderById(order.id, token)
+            .then((refreshed) => setOrder(refreshed))
+            .catch(() => undefined);
+        }
+      } else {
+        setCancelError("Could not cancel this order. Please try again.");
+      }
+    } finally {
+      setCancelling(false);
+    }
+  }, [token, order, cancelling, cancelReason, expireSession]);
 
   const handleRetryPayment = useCallback(async () => {
     if (!token || !order || retrying) return;
@@ -176,6 +223,7 @@ const OrderTracking = () => {
   }
 
   const badge = getHeaderBadge(order);
+  const canCancel = CUSTOMER_CANCELLABLE_STATUSES.has(order.fulfillmentStatus);
 
   return (
     <div className="min-h-screen pb-20 bg-app-cream">
@@ -203,13 +251,28 @@ const OrderTracking = () => {
               })}
             </p>
           </div>
-          <span className={`px-4 py-1.5 text-xs font-semibold rounded-full ${badge.className}`}>
-            {badge.label}
-          </span>
+          <div className="flex items-center gap-2.5 flex-wrap">
+            <span className={`px-4 py-1.5 text-xs font-semibold rounded-full ${badge.className}`}>
+              {badge.label}
+            </span>
+            {canCancel && (
+              <button
+                type="button"
+                onClick={() => {
+                  setCancelModalOpen(true);
+                  setCancelReason("");
+                  setCancelError("");
+                }}
+                className="px-3.5 py-1.5 text-xs font-semibold rounded-full border border-red-200 bg-white text-red-700 hover:bg-red-50 transition-colors"
+              >
+                Cancel Order
+              </button>
+            )}
+          </div>
         </div>
 
         {/* Payment status helper notice when not confirmed */}
-        {order.paymentStatus === "PENDING" && (
+        {order.paymentStatus === "PENDING" && order.fulfillmentStatus !== "CANCELLED" && (
           <div className="bg-white rounded-2xl p-5 mb-6 flex items-center justify-between flex-wrap gap-3">
             <div>
               <p className="text-sm font-semibold text-app-green">Payment verification in progress</p>
@@ -395,6 +458,77 @@ const OrderTracking = () => {
           </div>
         </div>
       </div>
+
+      {cancelModalOpen && (
+        <>
+          <div
+            className="fixed inset-0 bg-black/40 backdrop-blur-xs z-50"
+            onClick={() => {
+              if (!cancelling) setCancelModalOpen(false);
+            }}
+          />
+          <div className="fixed inset-0 z-50 flex-center p-4">
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="cancel-order-title"
+              className="bg-white rounded-2xl p-6 w-full max-w-sm shadow-lg border border-app-border animate-fade-in"
+            >
+              <h2 id="cancel-order-title" className="text-lg font-semibold text-red-700 mb-2">
+                Cancel Order
+              </h2>
+              <p className="text-sm text-zinc-600 mb-4">
+                Are you sure you want to cancel this order? This action cannot be undone.
+              </p>
+
+              {cancelError && (
+                <p role="alert" className="text-xs text-red-600 bg-red-50 rounded-lg px-3 py-2 mb-4">
+                  {cancelError}
+                </p>
+              )}
+
+              <div className="mb-4">
+                <label
+                  htmlFor="cancel-order-reason"
+                  className="block text-xs font-medium text-zinc-600 mb-1"
+                >
+                  Reason (optional)
+                </label>
+                <textarea
+                  id="cancel-order-reason"
+                  value={cancelReason}
+                  onChange={(e) => setCancelReason(e.target.value)}
+                  rows={3}
+                  maxLength={500}
+                  placeholder="Let us know why you're cancelling..."
+                  className="w-full px-3 py-2 text-sm rounded-xl border border-app-border focus:border-red-400 outline-none resize-none"
+                />
+              </div>
+
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  disabled={cancelling}
+                  onClick={() => {
+                    if (!cancelling) setCancelModalOpen(false);
+                  }}
+                  className="flex-1 py-2.5 text-sm font-medium text-zinc-600 bg-zinc-100 rounded-xl hover:bg-zinc-200 transition-colors disabled:opacity-50"
+                >
+                  Keep Order
+                </button>
+                <button
+                  type="button"
+                  disabled={cancelling}
+                  onClick={() => void handleConfirmCancel()}
+                  className="flex-1 py-2.5 text-sm font-medium text-white bg-red-600 rounded-xl hover:bg-red-700 transition-colors disabled:opacity-50"
+                >
+                  {cancelling ? "Cancelling..." : "Confirm Cancellation"}
+                </button>
+              </div>
+            </div>
+          </div>
+        </>
+      )}
     </div>
   );
 };

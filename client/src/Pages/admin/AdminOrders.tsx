@@ -8,6 +8,7 @@ import {
     assignOrderToCourier,
     fetchAdminCouriers,
     fetchAdminOrders,
+    reassignOrderToCourier,
     updateAdminOrderStatus,
 } from "../../services/orderApi";
 import type { AdminCourier, AdminOrder, FulfillmentStatus } from "../../Types";
@@ -44,7 +45,9 @@ export default function AdminOrders() {
     const [loading, setLoading] = useState(true);
     const [pageError, setPageError] = useState("");
     const [assignOrderId, setAssignOrderId] = useState<string | null>(null);
+    const [modalMode, setModalMode] = useState<"assign" | "reassign">("assign");
     const [selectedCourierId, setSelectedCourierId] = useState("");
+    const [reassignReason, setReassignReason] = useState("");
     const [assigning, setAssigning] = useState(false);
     const [assignError, setAssignError] = useState("");
     const [resolvingOrderId, setResolvingOrderId] = useState<string | null>(null);
@@ -82,16 +85,45 @@ export default function AdminOrders() {
         return () => controller.abort();
     }, [token, expireSession]);
 
+    const activeModalOrder = assignOrderId
+        ? orders.find((o) => o.id === assignOrderId) ?? null
+        : null;
+    const modalCouriers =
+        modalMode === "reassign" && activeModalOrder?.deliveryPartner
+            ? couriers.filter((c) => c.id !== activeModalOrder.deliveryPartner?.id)
+            : couriers;
+
+    const closeCourierModal = () => {
+        if (assigning) return;
+        setAssignOrderId(null);
+        setSelectedCourierId("");
+        setReassignReason("");
+        setAssignError("");
+    };
+
     const handleAssign = async () => {
         if (!token || !assignOrderId || !selectedCourierId || assigning) return;
         setAssigning(true);
         setAssignError("");
         try {
-            const updated = await assignOrderToCourier(assignOrderId, selectedCourierId, token);
+            const updated =
+                modalMode === "reassign"
+                    ? await reassignOrderToCourier(
+                          assignOrderId,
+                          selectedCourierId,
+                          token,
+                          reassignReason,
+                      )
+                    : await assignOrderToCourier(assignOrderId, selectedCourierId, token);
             setOrders((prev) => prev.map((o) => (o.id === updated.id ? updated : o)));
-            toast.success("Delivery partner assigned!");
+            toast.success(
+                modalMode === "reassign"
+                    ? "Delivery partner reassigned!"
+                    : "Delivery partner assigned!",
+            );
             setAssignOrderId(null);
             setSelectedCourierId("");
+            setReassignReason("");
         } catch (err) {
             if (err instanceof ApiError) {
                 if (err.status === 401) {
@@ -99,8 +131,21 @@ export default function AdminOrders() {
                     return;
                 }
                 setAssignError(err.message);
+                if (err.status === 409) {
+                    setSelectedCourierId("");
+                    Promise.all([fetchAdminOrders(token), fetchAdminCouriers(token)])
+                        .then(([refreshedOrders, refreshedCouriers]) => {
+                            setOrders(refreshedOrders);
+                            setCouriers(refreshedCouriers.filter((c) => c.isActive));
+                        })
+                        .catch(() => undefined);
+                }
             } else {
-                setAssignError("Could not assign delivery partner.");
+                setAssignError(
+                    modalMode === "reassign"
+                        ? "Could not reassign delivery partner."
+                        : "Could not assign delivery partner.",
+                );
             }
         } finally {
             setAssigning(false);
@@ -174,6 +219,14 @@ export default function AdminOrders() {
                                         order.paymentStatus === "PAID" &&
                                         order.fulfillmentStatus === "CONFIRMED" &&
                                         !order.deliveryPartner;
+                                    const canReassign =
+                                        order.fulfillmentStatus === "ASSIGNED" &&
+                                        Boolean(order.deliveryPartner) &&
+                                        !order.courierAcceptedAt;
+                                    const isAcceptedAssigned =
+                                        order.fulfillmentStatus === "ASSIGNED" &&
+                                        Boolean(order.deliveryPartner) &&
+                                        Boolean(order.courierAcceptedAt);
                                     const canResolveReview =
                                         order.paymentStatus === "PAID" &&
                                         order.fulfillmentStatus === "ADMIN_REVIEW";
@@ -204,27 +257,56 @@ export default function AdminOrders() {
                                             </td>
                                             <td className="px-6 py-4">
                                                 {order.deliveryPartner ? (
-                                                    <div className="flex items-center gap-2">
-                                                        <div className="size-6 rounded-full bg-app-green flex-center">
-                                                            <span className="text-white text-[10px] font-semibold">
-                                                                {order.deliveryPartner.name?.charAt(0)}
-                                                            </span>
+                                                    <div className="flex items-center gap-3">
+                                                        <div className="flex items-center gap-2">
+                                                            <div className="size-6 rounded-full bg-app-green flex-center">
+                                                                <span className="text-white text-[10px] font-semibold">
+                                                                    {order.deliveryPartner.name?.charAt(0)}
+                                                                </span>
+                                                            </div>
+                                                            <div>
+                                                                <p className="text-xs font-medium text-zinc-900">
+                                                                    {order.deliveryPartner.name}
+                                                                </p>
+                                                                <p className="text-[10px] text-zinc-500">
+                                                                    {order.deliveryPartner.phone}
+                                                                </p>
+                                                            </div>
                                                         </div>
-                                                        <div>
-                                                            <p className="text-xs font-medium text-zinc-900">
-                                                                {order.deliveryPartner.name}
-                                                            </p>
-                                                            <p className="text-[10px] text-zinc-500">
-                                                                {order.deliveryPartner.phone}
-                                                            </p>
-                                                        </div>
+                                                        {canReassign && (
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => {
+                                                                    setModalMode("reassign");
+                                                                    setAssignOrderId(order.id);
+                                                                    setSelectedCourierId("");
+                                                                    setReassignReason("");
+                                                                    setAssignError("");
+                                                                }}
+                                                                className="px-2.5 py-1 text-xs font-medium bg-amber-50 text-amber-800 rounded-lg hover:bg-amber-100 transition-colors"
+                                                            >
+                                                                Reassign
+                                                            </button>
+                                                        )}
+                                                        {isAcceptedAssigned && (
+                                                            <button
+                                                                type="button"
+                                                                disabled
+                                                                title="Courier has already accepted this order"
+                                                                className="px-2.5 py-1 text-xs font-medium bg-zinc-100 text-zinc-400 rounded-lg cursor-not-allowed"
+                                                            >
+                                                                Reassign
+                                                            </button>
+                                                        )}
                                                     </div>
                                                 ) : canAssign ? (
                                                     <button
                                                         type="button"
                                                         onClick={() => {
+                                                            setModalMode("assign");
                                                             setAssignOrderId(order.id);
                                                             setSelectedCourierId("");
+                                                            setReassignReason("");
                                                             setAssignError("");
                                                         }}
                                                         className="px-3 py-1.5 text-xs font-medium bg-indigo-50 text-indigo-700 rounded-lg hover:bg-indigo-100 transition-colors flex items-center gap-1"
@@ -267,9 +349,7 @@ export default function AdminOrders() {
                 <>
                     <div
                         className="fixed inset-0 bg-app-cream/80 backdrop-blur z-50"
-                        onClick={() => {
-                            if (!assigning) setAssignOrderId(null);
-                        }}
+                        onClick={closeCourierModal}
                     />
                     <div className="fixed inset-0 z-50 flex-center p-4">
                         <div
@@ -279,7 +359,9 @@ export default function AdminOrders() {
                             className="bg-white rounded-2xl p-6 w-full max-w-sm shadow-lg border border-app-border animate-fade-in"
                         >
                             <h2 id="assign-courier-title" className="text-lg font-semibold text-app-green mb-4">
-                                Assign Delivery Partner
+                                {modalMode === "reassign"
+                                    ? "Reassign Delivery Partner"
+                                    : "Assign Delivery Partner"}
                             </h2>
 
                             {assignError && (
@@ -288,13 +370,15 @@ export default function AdminOrders() {
                                 </p>
                             )}
 
-                            {couriers.length === 0 ? (
+                            {modalCouriers.length === 0 ? (
                                 <p className="text-sm text-zinc-500 mb-4">
-                                    No active delivery partners. Please onboard or activate a partner first.
+                                    {modalMode === "reassign"
+                                        ? "No other active delivery partners are available for reassignment."
+                                        : "No active delivery partners. Please onboard or activate a partner first."}
                                 </p>
                             ) : (
-                                <div className="space-y-2 mb-5 max-h-60 overflow-y-auto">
-                                    {couriers.map((courier) => (
+                                <div className="space-y-2 mb-4 max-h-60 overflow-y-auto">
+                                    {modalCouriers.map((courier) => (
                                         <label
                                             key={courier.id}
                                             className={`flex items-center gap-3 p-3 rounded-xl border cursor-pointer transition-colors ${
@@ -329,13 +413,31 @@ export default function AdminOrders() {
                                 </div>
                             )}
 
+                            {modalMode === "reassign" && (
+                                <div className="mb-4">
+                                    <label
+                                        htmlFor="reassign-reason"
+                                        className="block text-xs font-medium text-zinc-600 mb-1"
+                                    >
+                                        Reason (optional)
+                                    </label>
+                                    <input
+                                        id="reassign-reason"
+                                        type="text"
+                                        value={reassignReason}
+                                        onChange={(e) => setReassignReason(e.target.value)}
+                                        maxLength={500}
+                                        placeholder="e.g. Courier unavailable"
+                                        className="w-full px-3 py-2 text-sm rounded-xl border border-app-border focus:border-app-green outline-none"
+                                    />
+                                </div>
+                            )}
+
                             <div className="flex gap-2">
                                 <button
                                     type="button"
                                     disabled={assigning}
-                                    onClick={() => {
-                                        if (!assigning) setAssignOrderId(null);
-                                    }}
+                                    onClick={closeCourierModal}
                                     className="flex-1 py-2.5 text-sm font-medium text-zinc-600 bg-zinc-100 rounded-xl hover:bg-zinc-200 transition-colors disabled:opacity-50"
                                 >
                                     Cancel
@@ -346,7 +448,13 @@ export default function AdminOrders() {
                                     disabled={!selectedCourierId || assigning}
                                     className="flex-1 py-2.5 text-sm font-medium text-white bg-app-green rounded-xl hover:bg-app-green-light transition-colors disabled:opacity-50"
                                 >
-                                    {assigning ? "Assigning..." : "Confirm Assignment"}
+                                    {assigning
+                                        ? modalMode === "reassign"
+                                            ? "Reassigning..."
+                                            : "Assigning..."
+                                        : modalMode === "reassign"
+                                          ? "Confirm Reassignment"
+                                          : "Confirm Assignment"}
                                 </button>
                             </div>
                         </div>

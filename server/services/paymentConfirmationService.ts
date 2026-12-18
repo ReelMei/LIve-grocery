@@ -20,6 +20,7 @@ export interface VerificationOutcome {
     | "CONFIRMED"
     | "ADMIN_REVIEW"
     | "ALREADY_PAID"
+    | "CANCELLED_LATE_PAYMENT"
     | "ALREADY_HANDLED"
     | "IGNORED"
     | "FAILED"
@@ -208,6 +209,34 @@ export async function confirmVerifiedPaymentAttempt(
           orderId: order.id,
           reason: "DUPLICATE_PAYMENT_ATTEMPT",
         };
+      }
+
+      if (order.fulfillmentStatus === FulfillmentStatus.CANCELLED) {
+        await tx.paymentAttempt.update({
+          where: { id: attempt.id },
+          data: {
+            status: PaymentAttemptStatus.SUCCEEDED,
+            providerStatus: "success",
+            verifiedAt: now,
+          },
+        });
+
+        await tx.order.update({
+          where: { id: order.id },
+          data: {
+            paymentStatus: PaymentStatus.PAID,
+            paidAt: now,
+            statusHistory: appendHistory(order.statusHistory, {
+              paymentStatus: PaymentStatus.PAID,
+              fulfillmentStatus: FulfillmentStatus.CANCELLED,
+              note: "Late payment confirmed after customer cancellation; order remains cancelled for manual refund review without committing stock.",
+              timestamp: now.toISOString(),
+            }),
+          },
+        });
+
+        await markPaymentEvent(tx, paymentEventId, PaymentEventStatus.PROCESSED, now, null);
+        return { outcome: "CANCELLED_LATE_PAYMENT" as const, orderId: order.id };
       }
 
       const activeReservations = await tx.stockReservation.findMany({

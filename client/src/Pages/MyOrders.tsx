@@ -18,7 +18,8 @@ const TABS: { key: OrderTab; label: string }[] = [
   { key: "delivered", label: "Delivered" },
 ];
 
-function getOrderTabGroup(order: OrderSummary): Exclude<OrderTab, "all"> {
+function getOrderTabGroup(order: OrderSummary): Exclude<OrderTab, "all"> | null {
+  if (order.fulfillmentStatus === "CANCELLED") return null;
   if (order.fulfillmentStatus === "DELIVERED") return "delivered";
   if (order.fulfillmentStatus === "ADMIN_REVIEW") return "review";
   if (order.paymentStatus !== "PAID") return "pending";
@@ -26,6 +27,9 @@ function getOrderTabGroup(order: OrderSummary): Exclude<OrderTab, "all"> {
 }
 
 function getStatusBadge(order: OrderSummary): { label: string; className: string } {
+  if (order.fulfillmentStatus === "CANCELLED") {
+    return { label: "Cancelled", className: "bg-red-100 text-red-700" };
+  }
   if (order.paymentStatus === "PENDING") {
     return { label: "Verifying Payment", className: "bg-amber-100 text-amber-800" };
   }
@@ -40,9 +44,6 @@ function getStatusBadge(order: OrderSummary): { label: string; className: string
   }
   if (order.fulfillmentStatus === "DELIVERED") {
     return { label: "Delivered", className: "bg-green-100 text-green-800" };
-  }
-  if (order.fulfillmentStatus === "CANCELLED") {
-    return { label: "Cancelled", className: "bg-red-100 text-red-700" };
   }
   if (order.fulfillmentStatus === "OUT_FOR_DELIVERY") {
     return { label: "Out for Delivery", className: "bg-blue-100 text-blue-800" };

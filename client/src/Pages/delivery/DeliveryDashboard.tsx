@@ -61,6 +61,12 @@ export default function DeliveryDashboard() {
         setOrders((prev) => prev.map((o) => (o.id === updated.id ? updated : o)));
     };
 
+    const refreshOrders = (authToken: string) => {
+        fetchCourierOrders(authToken)
+            .then((fetched) => setOrders(fetched))
+            .catch(() => undefined);
+    };
+
     const handleAccept = async (orderId: string) => {
         if (!token || busyOrderId) return;
         setBusyOrderId(orderId);
@@ -76,6 +82,9 @@ export default function DeliveryDashboard() {
                     return;
                 }
                 setError(err.message);
+                if (err.status === 403 || err.status === 409) {
+                    refreshOrders(token);
+                }
             } else {
                 setError("Could not accept order.");
             }
@@ -104,6 +113,9 @@ export default function DeliveryDashboard() {
                     return;
                 }
                 setError(err.message);
+                if (err.status === 403 || err.status === 409) {
+                    refreshOrders(token);
+                }
             } else {
                 setError("Could not update order status.");
             }
@@ -126,6 +138,13 @@ export default function DeliveryDashboard() {
             if (err instanceof ApiError) {
                 if (err.status === 401) {
                     expireSession(token);
+                    return;
+                }
+                if (err.status === 403 || err.status === 409) {
+                    setOtpModalOrderId(null);
+                    setOtp("");
+                    setError(err.message);
+                    refreshOrders(token);
                     return;
                 }
                 setOtpError(err.message);

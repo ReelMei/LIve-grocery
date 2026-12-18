@@ -232,6 +232,10 @@ export function computeNextAction(
   } | null,
   now = new Date(),
 ): OrderNextAction {
+  if (order.fulfillmentStatus === FulfillmentStatus.CANCELLED) {
+    return "NONE";
+  }
+
   if (order.paymentStatus === PaymentStatus.PAID) {
     return order.fulfillmentStatus === FulfillmentStatus.ADMIN_REVIEW
       ? "AWAIT_ADMIN_REVIEW"

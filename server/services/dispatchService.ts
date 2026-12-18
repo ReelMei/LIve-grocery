@@ -2,6 +2,7 @@ import { randomInt, timingSafeEqual } from "node:crypto";
 import { prisma } from "../config/prisma.js";
 import {
   FulfillmentStatus,
+  PaymentAttemptStatus,
   PaymentStatus,
   Prisma,
 } from "../generated/prisma/client.js";
@@ -11,9 +12,25 @@ import {
   type OrderDetailDTO,
   type StatusHistoryEntry,
 } from "./checkoutService.js";
+import { releaseActiveReservationsInTx } from "./reservationRecoveryService.js";
 
 const MAX_OTP_ATTEMPTS = 5;
 const OTP_LOCKOUT_MS = 15 * 60 * 1000;
+const CUSTOMER_CANCELLABLE_STATUSES = new Set<FulfillmentStatus>([
+  FulfillmentStatus.AWAITING_PAYMENT,
+  FulfillmentStatus.CONFIRMED,
+  FulfillmentStatus.ADMIN_REVIEW,
+  FulfillmentStatus.ASSIGNED,
+  FulfillmentStatus.PACKED,
+]);
+
+function generateDeliveryOtp(previousOtp?: string | null): string {
+  let otp = randomInt(100000, 1000000).toString();
+  while (previousOtp && otp === previousOtp) {
+    otp = randomInt(100000, 1000000).toString();
+  }
+  return otp;
+}
 
 export class DispatchError extends Error {
   readonly status: number;
@@ -169,6 +186,175 @@ export async function assignOrderToCourier(params: {
       });
 
       return serializeAdminOrder(updated);
+    },
+    { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted },
+  );
+}
+
+export async function reassignOrderToCourier(params: {
+  orderId: string;
+  courierId: string;
+  adminUserId: string;
+  reason?: string;
+}): Promise<AdminOrderDTO> {
+  const { orderId, courierId, adminUserId, reason } = params;
+
+  return prisma.$transaction(
+    async (tx) => {
+      await lockOrderRow(tx, orderId);
+
+      const order = await tx.order.findUnique({ where: { id: orderId } });
+      if (!order) {
+        throw new DispatchError(404, "Order not found");
+      }
+
+      if (order.fulfillmentStatus !== FulfillmentStatus.ASSIGNED) {
+        throw new DispatchError(
+          409,
+          `Order in ${order.fulfillmentStatus} status cannot be reassigned.`,
+        );
+      }
+
+      if (order.deliveryPartnerId === null) {
+        throw new DispatchError(409, "Order is not currently assigned to a courier.");
+      }
+
+      if (order.courierAcceptedAt !== null) {
+        throw new DispatchError(
+          409,
+          "Order has already been accepted by the courier and cannot be reassigned.",
+        );
+      }
+
+      const lockedCouriers = await tx.$queryRaw<
+        { id: string; name: string; isActive: boolean }[]
+      >`
+        SELECT "id", "name", "isActive"
+        FROM "DeliveryPartner"
+        WHERE "id" = ${courierId}
+        FOR SHARE
+      `;
+      const courier = lockedCouriers[0] ?? null;
+
+      if (!courier) {
+        throw new DispatchError(400, "Selected courier was not found.");
+      }
+
+      if (!courier.isActive) {
+        throw new DispatchError(409, "Selected courier is inactive and cannot be assigned.");
+      }
+
+      if (order.deliveryPartnerId === courier.id) {
+        throw new DispatchError(409, "Order is already assigned to this courier.");
+      }
+
+      const now = new Date();
+      const nextOtp = generateDeliveryOtp(order.deliveryOtp);
+      const trimmedReason = reason?.trim();
+      const note = trimmedReason
+        ? `Reassigned to courier ${courier.name}. Reason: ${trimmedReason}`
+        : `Reassigned to courier ${courier.name}.`;
+      const nextHistory = appendHistory(order.statusHistory, {
+        paymentStatus: order.paymentStatus,
+        fulfillmentStatus: FulfillmentStatus.ASSIGNED,
+        note,
+        timestamp: now.toISOString(),
+        actor: { role: "admin", id: adminUserId },
+      });
+
+      const updated = await tx.order.update({
+        where: { id: orderId },
+        data: {
+          deliveryPartnerId: courier.id,
+          deliveryOtp: nextOtp,
+          assignedAt: now,
+          courierAcceptedAt: null,
+          otpFailedAttempts: 0,
+          otpLockedUntil: null,
+          statusHistory: nextHistory,
+        },
+        include: ADMIN_ORDER_INCLUDE,
+      });
+
+      return serializeAdminOrder(updated);
+    },
+    { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted },
+  );
+}
+
+export async function cancelCustomerOrder(params: {
+  orderId: string;
+  userId: string;
+  reason?: string;
+}): Promise<OrderDetailDTO> {
+  const { orderId, userId, reason } = params;
+
+  return prisma.$transaction(
+    async (tx) => {
+      await lockOrderRow(tx, orderId);
+
+      const order = await tx.order.findUnique({ where: { id: orderId } });
+      if (!order) {
+        throw new DispatchError(404, "Order not found");
+      }
+
+      if (order.userId !== userId) {
+        throw new DispatchError(403, "You do not have permission to cancel this order.");
+      }
+
+      if (!CUSTOMER_CANCELLABLE_STATUSES.has(order.fulfillmentStatus)) {
+        if (order.fulfillmentStatus === FulfillmentStatus.CANCELLED) {
+          throw new DispatchError(409, "Order is already cancelled.");
+        }
+        throw new DispatchError(
+          409,
+          "Orders cannot be cancelled once out for delivery or delivered.",
+        );
+      }
+
+      const now = new Date();
+      if (order.fulfillmentStatus === FulfillmentStatus.AWAITING_PAYMENT) {
+        await releaseActiveReservationsInTx(tx, order.id, now);
+        await tx.paymentAttempt.updateMany({
+          where: {
+            orderId: order.id,
+            status: { in: [PaymentAttemptStatus.INITIALIZING, PaymentAttemptStatus.ACTIVE] },
+          },
+          data: {
+            status: PaymentAttemptStatus.ABANDONED,
+            failureReason: "Order cancelled by customer.",
+          },
+        });
+      }
+
+      const trimmedReason = reason?.trim();
+      const note = trimmedReason
+        ? `Cancelled by customer. Reason: ${trimmedReason}`
+        : "Cancelled by customer.";
+      const nextHistory = appendHistory(order.statusHistory, {
+        paymentStatus: order.paymentStatus,
+        fulfillmentStatus: FulfillmentStatus.CANCELLED,
+        note,
+        timestamp: now.toISOString(),
+        actor: { role: "customer", id: userId },
+      });
+
+      const updated = await tx.order.update({
+        where: { id: orderId },
+        data: {
+          fulfillmentStatus: FulfillmentStatus.CANCELLED,
+          deliveryPartnerId: null,
+          deliveryOtp: null,
+          assignedAt: null,
+          courierAcceptedAt: null,
+          otpFailedAttempts: 0,
+          otpLockedUntil: null,
+          statusHistory: nextHistory,
+        },
+        include: ORDER_DETAIL_INCLUDE,
+      });
+
+      return serializeOrderDetail(updated, { includeOtp: false });
     },
     { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted },
   );

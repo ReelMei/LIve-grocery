@@ -49,7 +49,7 @@ function appendHistory(
   return arr as unknown as Prisma.InputJsonValue;
 }
 
-async function releaseActiveReservationsInTx(
+export async function releaseActiveReservationsInTx(
   tx: Prisma.TransactionClient,
   orderId: string,
   now: Date,
