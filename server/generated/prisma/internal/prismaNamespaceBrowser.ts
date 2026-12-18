@@ -217,6 +217,11 @@ export const OrderScalarFieldEnum = {
   deliveryPartnerId: 'deliveryPartnerId',
   deliveryOtp: 'deliveryOtp',
   liveLocation: 'liveLocation',
+  assignedAt: 'assignedAt',
+  courierAcceptedAt: 'courierAcceptedAt',
+  deliveredAt: 'deliveredAt',
+  otpFailedAttempts: 'otpFailedAttempts',
+  otpLockedUntil: 'otpLockedUntil',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const

@@ -32,11 +32,17 @@ export interface ShippingAddressSnapshot {
   lng: number | null;
 }
 
+export interface StatusHistoryActor {
+  role: "admin" | "courier" | "customer" | "system";
+  id?: string;
+}
+
 export interface StatusHistoryEntry {
   paymentStatus: PaymentStatus;
   fulfillmentStatus: FulfillmentStatus;
   note: string;
   timestamp: string;
+  actor?: StatusHistoryActor;
 }
 
 export interface DeliverySettingsDTO {
@@ -94,12 +100,16 @@ export interface OrderDetailDTO extends OrderSummaryDTO {
   adminReviewReason: string | null;
   statusHistory: StatusHistoryEntry[];
   deliveryPartner: {
+    id: string;
     name: string;
     phone: string;
     avatar?: string | null;
     vehicleType?: string | null;
   } | null;
-  deliveryOtp: string | null;
+  assignedAt: string | null;
+  courierAcceptedAt: string | null;
+  deliveredAt: string | null;
+  deliveryOtp?: string;
   liveLocation: { lat: number; lng: number } | null;
 }
 
@@ -300,12 +310,16 @@ export function serializeOrderItem(item: {
   };
 }
 
+export const ORDER_DETAIL_INCLUDE = {
+  items: true,
+  paymentAttempts: { orderBy: { createdAt: "desc" }, take: 1 },
+  deliveryPartner: {
+    select: { id: true, name: true, phone: true, avatar: true, vehicleType: true },
+  },
+} as const satisfies Prisma.OrderInclude;
+
 type OrderWithRelations = Prisma.OrderGetPayload<{
-  include: {
-    items: true;
-    paymentAttempts: { orderBy: { createdAt: "desc" }; take: 1 };
-    deliveryPartner: { select: { name: true; phone: true; avatar: true; vehicleType: true } };
-  };
+  include: typeof ORDER_DETAIL_INCLUDE;
 }>;
 
 export function serializeOrderSummary(
@@ -337,7 +351,16 @@ export function serializeOrderSummary(
   };
 }
 
-export function serializeOrderDetail(order: OrderWithRelations): OrderDetailDTO {
+const ACTIVE_OTP_STATUSES = new Set<FulfillmentStatus>([
+  FulfillmentStatus.ASSIGNED,
+  FulfillmentStatus.PACKED,
+  FulfillmentStatus.OUT_FOR_DELIVERY,
+]);
+
+export function serializeOrderDetail(
+  order: OrderWithRelations,
+  options?: { includeOtp?: boolean },
+): OrderDetailDTO {
   const summary = serializeOrderSummary(order);
   const rawAddress = order.shippingAddress as unknown as ShippingAddressSnapshot;
   const statusHistory = Array.isArray(order.statusHistory)
@@ -345,7 +368,13 @@ export function serializeOrderDetail(order: OrderWithRelations): OrderDetailDTO 
     : [];
   const rawLoc = order.liveLocation as { lat?: number; lng?: number } | null;
 
-  return {
+  const shouldIncludeOtp =
+    Boolean(options?.includeOtp) &&
+    ACTIVE_OTP_STATUSES.has(order.fulfillmentStatus) &&
+    typeof order.deliveryOtp === "string" &&
+    order.deliveryOtp.length > 0;
+
+  const detail: OrderDetailDTO = {
     ...summary,
     addressId: order.addressId,
     shippingAddress: {
@@ -361,18 +390,27 @@ export function serializeOrderDetail(order: OrderWithRelations): OrderDetailDTO 
     statusHistory,
     deliveryPartner: order.deliveryPartner
       ? {
+          id: order.deliveryPartner.id,
           name: order.deliveryPartner.name,
           phone: order.deliveryPartner.phone,
           avatar: order.deliveryPartner.avatar ?? null,
           vehicleType: order.deliveryPartner.vehicleType ?? null,
         }
       : null,
-    deliveryOtp: order.deliveryOtp ?? null,
+    assignedAt: order.assignedAt ? order.assignedAt.toISOString() : null,
+    courierAcceptedAt: order.courierAcceptedAt ? order.courierAcceptedAt.toISOString() : null,
+    deliveredAt: order.deliveredAt ? order.deliveredAt.toISOString() : null,
     liveLocation:
       rawLoc && typeof rawLoc.lat === "number" && typeof rawLoc.lng === "number"
         ? { lat: rawLoc.lat, lng: rawLoc.lng }
         : null,
   };
+
+  if (shouldIncludeOtp && order.deliveryOtp) {
+    detail.deliveryOtp = order.deliveryOtp;
+  }
+
+  return detail;
 }
 
 function buildCheckoutFingerprint(input: CheckoutInput): string {
@@ -501,7 +539,7 @@ export async function createCheckout(params: {
         include: {
           items: true,
           paymentAttempts: { orderBy: { createdAt: "desc" }, take: 1 },
-          deliveryPartner: { select: { name: true, phone: true, avatar: true, vehicleType: true } },
+          deliveryPartner: { select: { id: true, name: true, phone: true, avatar: true, vehicleType: true } },
         },
       });
 
@@ -838,7 +876,7 @@ export async function createCheckout(params: {
           include: {
             items: true,
             paymentAttempts: { orderBy: { createdAt: "desc" }, take: 1 },
-            deliveryPartner: { select: { name: true, phone: true, avatar: true, vehicleType: true } },
+            deliveryPartner: { select: { id: true, name: true, phone: true, avatar: true, vehicleType: true } },
           },
         });
 
@@ -1067,7 +1105,7 @@ export async function createOrderPaymentAttempt(params: {
           include: {
             items: true,
             paymentAttempts: { orderBy: { createdAt: "desc" }, take: 1 },
-            deliveryPartner: { select: { name: true, phone: true, avatar: true, vehicleType: true } },
+            deliveryPartner: { select: { id: true, name: true, phone: true, avatar: true, vehicleType: true } },
           },
         });
 
@@ -1135,7 +1173,7 @@ export async function createOrderPaymentAttempt(params: {
             include: {
               items: true,
               paymentAttempts: { orderBy: { createdAt: "desc" }, take: 1 },
-              deliveryPartner: { select: { name: true, phone: true, avatar: true, vehicleType: true } },
+              deliveryPartner: { select: { id: true, name: true, phone: true, avatar: true, vehicleType: true } },
             },
           });
 
@@ -1336,7 +1374,7 @@ export async function createOrderPaymentAttempt(params: {
           include: {
             items: true,
             paymentAttempts: { orderBy: { createdAt: "desc" }, take: 1 },
-            deliveryPartner: { select: { name: true, phone: true, avatar: true, vehicleType: true } },
+            deliveryPartner: { select: { id: true, name: true, phone: true, avatar: true, vehicleType: true } },
           },
         });
 

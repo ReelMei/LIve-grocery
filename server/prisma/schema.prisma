@@ -198,6 +198,11 @@ model Order {
   deliveryPartner   DeliveryPartner? @relation(fields: [deliveryPartnerId], references: [id], onDelete: SetNull)
   deliveryOtp       String?          @default("")
   liveLocation      Json?
+  assignedAt        DateTime?
+  courierAcceptedAt DateTime?
+  deliveredAt       DateTime?
+  otpFailedAttempts Int              @default(0)
+  otpLockedUntil    DateTime?
 
   items             OrderItem[]
   stockReservations StockReservation[]
@@ -210,6 +215,7 @@ model Order {
   @@index([userId, createdAt])
   @@index([paymentStatus, retryExpiresAt])
   @@index([fulfillmentStatus, createdAt])
+  @@index([deliveryPartnerId, fulfillmentStatus])
 }
 
 model OrderItem {

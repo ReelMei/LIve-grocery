@@ -31,6 +31,7 @@ export type OrderAvgAggregateOutputType = {
   deliveryFeeKobo: number | null
   taxKobo: number | null
   totalKobo: number | null
+  otpFailedAttempts: number | null
 }
 
 export type OrderSumAggregateOutputType = {
@@ -38,6 +39,7 @@ export type OrderSumAggregateOutputType = {
   deliveryFeeKobo: number | null
   taxKobo: number | null
   totalKobo: number | null
+  otpFailedAttempts: number | null
 }
 
 export type OrderMinAggregateOutputType = {
@@ -59,6 +61,11 @@ export type OrderMinAggregateOutputType = {
   adminReviewReason: string | null
   deliveryPartnerId: string | null
   deliveryOtp: string | null
+  assignedAt: Date | null
+  courierAcceptedAt: Date | null
+  deliveredAt: Date | null
+  otpFailedAttempts: number | null
+  otpLockedUntil: Date | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -82,6 +89,11 @@ export type OrderMaxAggregateOutputType = {
   adminReviewReason: string | null
   deliveryPartnerId: string | null
   deliveryOtp: string | null
+  assignedAt: Date | null
+  courierAcceptedAt: Date | null
+  deliveredAt: Date | null
+  otpFailedAttempts: number | null
+  otpLockedUntil: Date | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -108,6 +120,11 @@ export type OrderCountAggregateOutputType = {
   deliveryPartnerId: number
   deliveryOtp: number
   liveLocation: number
+  assignedAt: number
+  courierAcceptedAt: number
+  deliveredAt: number
+  otpFailedAttempts: number
+  otpLockedUntil: number
   createdAt: number
   updatedAt: number
   _all: number
@@ -119,6 +136,7 @@ export type OrderAvgAggregateInputType = {
   deliveryFeeKobo?: true
   taxKobo?: true
   totalKobo?: true
+  otpFailedAttempts?: true
 }
 
 export type OrderSumAggregateInputType = {
@@ -126,6 +144,7 @@ export type OrderSumAggregateInputType = {
   deliveryFeeKobo?: true
   taxKobo?: true
   totalKobo?: true
+  otpFailedAttempts?: true
 }
 
 export type OrderMinAggregateInputType = {
@@ -147,6 +166,11 @@ export type OrderMinAggregateInputType = {
   adminReviewReason?: true
   deliveryPartnerId?: true
   deliveryOtp?: true
+  assignedAt?: true
+  courierAcceptedAt?: true
+  deliveredAt?: true
+  otpFailedAttempts?: true
+  otpLockedUntil?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -170,6 +194,11 @@ export type OrderMaxAggregateInputType = {
   adminReviewReason?: true
   deliveryPartnerId?: true
   deliveryOtp?: true
+  assignedAt?: true
+  courierAcceptedAt?: true
+  deliveredAt?: true
+  otpFailedAttempts?: true
+  otpLockedUntil?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -196,6 +225,11 @@ export type OrderCountAggregateInputType = {
   deliveryPartnerId?: true
   deliveryOtp?: true
   liveLocation?: true
+  assignedAt?: true
+  courierAcceptedAt?: true
+  deliveredAt?: true
+  otpFailedAttempts?: true
+  otpLockedUntil?: true
   createdAt?: true
   updatedAt?: true
   _all?: true
@@ -309,6 +343,11 @@ export type OrderGroupByOutputType = {
   deliveryPartnerId: string | null
   deliveryOtp: string | null
   liveLocation: runtime.JsonValue | null
+  assignedAt: Date | null
+  courierAcceptedAt: Date | null
+  deliveredAt: Date | null
+  otpFailedAttempts: number
+  otpLockedUntil: Date | null
   createdAt: Date
   updatedAt: Date
   _count: OrderCountAggregateOutputType | null
@@ -358,6 +397,11 @@ export type OrderWhereInput = {
   deliveryPartnerId?: Prisma.StringNullableFilter<"Order"> | string | null
   deliveryOtp?: Prisma.StringNullableFilter<"Order"> | string | null
   liveLocation?: Prisma.JsonNullableFilter<"Order">
+  assignedAt?: Prisma.DateTimeNullableFilter<"Order"> | Date | string | null
+  courierAcceptedAt?: Prisma.DateTimeNullableFilter<"Order"> | Date | string | null
+  deliveredAt?: Prisma.DateTimeNullableFilter<"Order"> | Date | string | null
+  otpFailedAttempts?: Prisma.IntFilter<"Order"> | number
+  otpLockedUntil?: Prisma.DateTimeNullableFilter<"Order"> | Date | string | null
   createdAt?: Prisma.DateTimeFilter<"Order"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Order"> | Date | string
   user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
@@ -390,6 +434,11 @@ export type OrderOrderByWithRelationInput = {
   deliveryPartnerId?: Prisma.SortOrderInput | Prisma.SortOrder
   deliveryOtp?: Prisma.SortOrderInput | Prisma.SortOrder
   liveLocation?: Prisma.SortOrderInput | Prisma.SortOrder
+  assignedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  courierAcceptedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  deliveredAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  otpFailedAttempts?: Prisma.SortOrder
+  otpLockedUntil?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   user?: Prisma.UserOrderByWithRelationInput
@@ -426,6 +475,11 @@ export type OrderWhereUniqueInput = Prisma.AtLeast<{
   deliveryPartnerId?: Prisma.StringNullableFilter<"Order"> | string | null
   deliveryOtp?: Prisma.StringNullableFilter<"Order"> | string | null
   liveLocation?: Prisma.JsonNullableFilter<"Order">
+  assignedAt?: Prisma.DateTimeNullableFilter<"Order"> | Date | string | null
+  courierAcceptedAt?: Prisma.DateTimeNullableFilter<"Order"> | Date | string | null
+  deliveredAt?: Prisma.DateTimeNullableFilter<"Order"> | Date | string | null
+  otpFailedAttempts?: Prisma.IntFilter<"Order"> | number
+  otpLockedUntil?: Prisma.DateTimeNullableFilter<"Order"> | Date | string | null
   createdAt?: Prisma.DateTimeFilter<"Order"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Order"> | Date | string
   user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
@@ -458,6 +512,11 @@ export type OrderOrderByWithAggregationInput = {
   deliveryPartnerId?: Prisma.SortOrderInput | Prisma.SortOrder
   deliveryOtp?: Prisma.SortOrderInput | Prisma.SortOrder
   liveLocation?: Prisma.SortOrderInput | Prisma.SortOrder
+  assignedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  courierAcceptedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  deliveredAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  otpFailedAttempts?: Prisma.SortOrder
+  otpLockedUntil?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   _count?: Prisma.OrderCountOrderByAggregateInput
@@ -492,6 +551,11 @@ export type OrderScalarWhereWithAggregatesInput = {
   deliveryPartnerId?: Prisma.StringNullableWithAggregatesFilter<"Order"> | string | null
   deliveryOtp?: Prisma.StringNullableWithAggregatesFilter<"Order"> | string | null
   liveLocation?: Prisma.JsonNullableWithAggregatesFilter<"Order">
+  assignedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Order"> | Date | string | null
+  courierAcceptedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Order"> | Date | string | null
+  deliveredAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Order"> | Date | string | null
+  otpFailedAttempts?: Prisma.IntWithAggregatesFilter<"Order"> | number
+  otpLockedUntil?: Prisma.DateTimeNullableWithAggregatesFilter<"Order"> | Date | string | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"Order"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"Order"> | Date | string
 }
@@ -515,6 +579,11 @@ export type OrderCreateInput = {
   statusHistory: Prisma.JsonNullValueInput | runtime.InputJsonValue
   deliveryOtp?: string | null
   liveLocation?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  assignedAt?: Date | string | null
+  courierAcceptedAt?: Date | string | null
+  deliveredAt?: Date | string | null
+  otpFailedAttempts?: number
+  otpLockedUntil?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   user: Prisma.UserCreateNestedOneWithoutOrdersInput
@@ -547,6 +616,11 @@ export type OrderUncheckedCreateInput = {
   deliveryPartnerId?: string | null
   deliveryOtp?: string | null
   liveLocation?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  assignedAt?: Date | string | null
+  courierAcceptedAt?: Date | string | null
+  deliveredAt?: Date | string | null
+  otpFailedAttempts?: number
+  otpLockedUntil?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   items?: Prisma.OrderItemUncheckedCreateNestedManyWithoutOrderInput
@@ -573,6 +647,11 @@ export type OrderUpdateInput = {
   statusHistory?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   deliveryOtp?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   liveLocation?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  assignedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  courierAcceptedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  deliveredAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  otpFailedAttempts?: Prisma.IntFieldUpdateOperationsInput | number
+  otpLockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   user?: Prisma.UserUpdateOneRequiredWithoutOrdersNestedInput
@@ -605,6 +684,11 @@ export type OrderUncheckedUpdateInput = {
   deliveryPartnerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   deliveryOtp?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   liveLocation?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  assignedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  courierAcceptedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  deliveredAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  otpFailedAttempts?: Prisma.IntFieldUpdateOperationsInput | number
+  otpLockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   items?: Prisma.OrderItemUncheckedUpdateManyWithoutOrderNestedInput
@@ -634,6 +718,11 @@ export type OrderCreateManyInput = {
   deliveryPartnerId?: string | null
   deliveryOtp?: string | null
   liveLocation?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  assignedAt?: Date | string | null
+  courierAcceptedAt?: Date | string | null
+  deliveredAt?: Date | string | null
+  otpFailedAttempts?: number
+  otpLockedUntil?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -657,6 +746,11 @@ export type OrderUpdateManyMutationInput = {
   statusHistory?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   deliveryOtp?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   liveLocation?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  assignedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  courierAcceptedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  deliveredAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  otpFailedAttempts?: Prisma.IntFieldUpdateOperationsInput | number
+  otpLockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -683,6 +777,11 @@ export type OrderUncheckedUpdateManyInput = {
   deliveryPartnerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   deliveryOtp?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   liveLocation?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  assignedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  courierAcceptedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  deliveredAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  otpFailedAttempts?: Prisma.IntFieldUpdateOperationsInput | number
+  otpLockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -724,6 +823,11 @@ export type OrderCountOrderByAggregateInput = {
   deliveryPartnerId?: Prisma.SortOrder
   deliveryOtp?: Prisma.SortOrder
   liveLocation?: Prisma.SortOrder
+  assignedAt?: Prisma.SortOrder
+  courierAcceptedAt?: Prisma.SortOrder
+  deliveredAt?: Prisma.SortOrder
+  otpFailedAttempts?: Prisma.SortOrder
+  otpLockedUntil?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -733,6 +837,7 @@ export type OrderAvgOrderByAggregateInput = {
   deliveryFeeKobo?: Prisma.SortOrder
   taxKobo?: Prisma.SortOrder
   totalKobo?: Prisma.SortOrder
+  otpFailedAttempts?: Prisma.SortOrder
 }
 
 export type OrderMaxOrderByAggregateInput = {
@@ -754,6 +859,11 @@ export type OrderMaxOrderByAggregateInput = {
   adminReviewReason?: Prisma.SortOrder
   deliveryPartnerId?: Prisma.SortOrder
   deliveryOtp?: Prisma.SortOrder
+  assignedAt?: Prisma.SortOrder
+  courierAcceptedAt?: Prisma.SortOrder
+  deliveredAt?: Prisma.SortOrder
+  otpFailedAttempts?: Prisma.SortOrder
+  otpLockedUntil?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -777,6 +887,11 @@ export type OrderMinOrderByAggregateInput = {
   adminReviewReason?: Prisma.SortOrder
   deliveryPartnerId?: Prisma.SortOrder
   deliveryOtp?: Prisma.SortOrder
+  assignedAt?: Prisma.SortOrder
+  courierAcceptedAt?: Prisma.SortOrder
+  deliveredAt?: Prisma.SortOrder
+  otpFailedAttempts?: Prisma.SortOrder
+  otpLockedUntil?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -786,6 +901,7 @@ export type OrderSumOrderByAggregateInput = {
   deliveryFeeKobo?: Prisma.SortOrder
   taxKobo?: Prisma.SortOrder
   totalKobo?: Prisma.SortOrder
+  otpFailedAttempts?: Prisma.SortOrder
 }
 
 export type OrderScalarRelationFilter = {
@@ -992,6 +1108,11 @@ export type OrderCreateWithoutUserInput = {
   statusHistory: Prisma.JsonNullValueInput | runtime.InputJsonValue
   deliveryOtp?: string | null
   liveLocation?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  assignedAt?: Date | string | null
+  courierAcceptedAt?: Date | string | null
+  deliveredAt?: Date | string | null
+  otpFailedAttempts?: number
+  otpLockedUntil?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   address?: Prisma.AddressCreateNestedOneWithoutOrdersInput
@@ -1022,6 +1143,11 @@ export type OrderUncheckedCreateWithoutUserInput = {
   deliveryPartnerId?: string | null
   deliveryOtp?: string | null
   liveLocation?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  assignedAt?: Date | string | null
+  courierAcceptedAt?: Date | string | null
+  deliveredAt?: Date | string | null
+  otpFailedAttempts?: number
+  otpLockedUntil?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   items?: Prisma.OrderItemUncheckedCreateNestedManyWithoutOrderInput
@@ -1080,6 +1206,11 @@ export type OrderScalarWhereInput = {
   deliveryPartnerId?: Prisma.StringNullableFilter<"Order"> | string | null
   deliveryOtp?: Prisma.StringNullableFilter<"Order"> | string | null
   liveLocation?: Prisma.JsonNullableFilter<"Order">
+  assignedAt?: Prisma.DateTimeNullableFilter<"Order"> | Date | string | null
+  courierAcceptedAt?: Prisma.DateTimeNullableFilter<"Order"> | Date | string | null
+  deliveredAt?: Prisma.DateTimeNullableFilter<"Order"> | Date | string | null
+  otpFailedAttempts?: Prisma.IntFilter<"Order"> | number
+  otpLockedUntil?: Prisma.DateTimeNullableFilter<"Order"> | Date | string | null
   createdAt?: Prisma.DateTimeFilter<"Order"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Order"> | Date | string
 }
@@ -1103,6 +1234,11 @@ export type OrderCreateWithoutAddressInput = {
   statusHistory: Prisma.JsonNullValueInput | runtime.InputJsonValue
   deliveryOtp?: string | null
   liveLocation?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  assignedAt?: Date | string | null
+  courierAcceptedAt?: Date | string | null
+  deliveredAt?: Date | string | null
+  otpFailedAttempts?: number
+  otpLockedUntil?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   user: Prisma.UserCreateNestedOneWithoutOrdersInput
@@ -1133,6 +1269,11 @@ export type OrderUncheckedCreateWithoutAddressInput = {
   deliveryPartnerId?: string | null
   deliveryOtp?: string | null
   liveLocation?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  assignedAt?: Date | string | null
+  courierAcceptedAt?: Date | string | null
+  deliveredAt?: Date | string | null
+  otpFailedAttempts?: number
+  otpLockedUntil?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   items?: Prisma.OrderItemUncheckedCreateNestedManyWithoutOrderInput
@@ -1185,6 +1326,11 @@ export type OrderCreateWithoutItemsInput = {
   statusHistory: Prisma.JsonNullValueInput | runtime.InputJsonValue
   deliveryOtp?: string | null
   liveLocation?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  assignedAt?: Date | string | null
+  courierAcceptedAt?: Date | string | null
+  deliveredAt?: Date | string | null
+  otpFailedAttempts?: number
+  otpLockedUntil?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   user: Prisma.UserCreateNestedOneWithoutOrdersInput
@@ -1216,6 +1362,11 @@ export type OrderUncheckedCreateWithoutItemsInput = {
   deliveryPartnerId?: string | null
   deliveryOtp?: string | null
   liveLocation?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  assignedAt?: Date | string | null
+  courierAcceptedAt?: Date | string | null
+  deliveredAt?: Date | string | null
+  otpFailedAttempts?: number
+  otpLockedUntil?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   stockReservations?: Prisma.StockReservationUncheckedCreateNestedManyWithoutOrderInput
@@ -1257,6 +1408,11 @@ export type OrderUpdateWithoutItemsInput = {
   statusHistory?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   deliveryOtp?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   liveLocation?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  assignedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  courierAcceptedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  deliveredAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  otpFailedAttempts?: Prisma.IntFieldUpdateOperationsInput | number
+  otpLockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   user?: Prisma.UserUpdateOneRequiredWithoutOrdersNestedInput
@@ -1288,6 +1444,11 @@ export type OrderUncheckedUpdateWithoutItemsInput = {
   deliveryPartnerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   deliveryOtp?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   liveLocation?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  assignedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  courierAcceptedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  deliveredAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  otpFailedAttempts?: Prisma.IntFieldUpdateOperationsInput | number
+  otpLockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   stockReservations?: Prisma.StockReservationUncheckedUpdateManyWithoutOrderNestedInput
@@ -1313,6 +1474,11 @@ export type OrderCreateWithoutStockReservationsInput = {
   statusHistory: Prisma.JsonNullValueInput | runtime.InputJsonValue
   deliveryOtp?: string | null
   liveLocation?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  assignedAt?: Date | string | null
+  courierAcceptedAt?: Date | string | null
+  deliveredAt?: Date | string | null
+  otpFailedAttempts?: number
+  otpLockedUntil?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   user: Prisma.UserCreateNestedOneWithoutOrdersInput
@@ -1344,6 +1510,11 @@ export type OrderUncheckedCreateWithoutStockReservationsInput = {
   deliveryPartnerId?: string | null
   deliveryOtp?: string | null
   liveLocation?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  assignedAt?: Date | string | null
+  courierAcceptedAt?: Date | string | null
+  deliveredAt?: Date | string | null
+  otpFailedAttempts?: number
+  otpLockedUntil?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   items?: Prisma.OrderItemUncheckedCreateNestedManyWithoutOrderInput
@@ -1385,6 +1556,11 @@ export type OrderUpdateWithoutStockReservationsInput = {
   statusHistory?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   deliveryOtp?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   liveLocation?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  assignedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  courierAcceptedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  deliveredAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  otpFailedAttempts?: Prisma.IntFieldUpdateOperationsInput | number
+  otpLockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   user?: Prisma.UserUpdateOneRequiredWithoutOrdersNestedInput
@@ -1416,6 +1592,11 @@ export type OrderUncheckedUpdateWithoutStockReservationsInput = {
   deliveryPartnerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   deliveryOtp?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   liveLocation?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  assignedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  courierAcceptedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  deliveredAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  otpFailedAttempts?: Prisma.IntFieldUpdateOperationsInput | number
+  otpLockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   items?: Prisma.OrderItemUncheckedUpdateManyWithoutOrderNestedInput
@@ -1441,6 +1622,11 @@ export type OrderCreateWithoutPaymentAttemptsInput = {
   statusHistory: Prisma.JsonNullValueInput | runtime.InputJsonValue
   deliveryOtp?: string | null
   liveLocation?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  assignedAt?: Date | string | null
+  courierAcceptedAt?: Date | string | null
+  deliveredAt?: Date | string | null
+  otpFailedAttempts?: number
+  otpLockedUntil?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   user: Prisma.UserCreateNestedOneWithoutOrdersInput
@@ -1472,6 +1658,11 @@ export type OrderUncheckedCreateWithoutPaymentAttemptsInput = {
   deliveryPartnerId?: string | null
   deliveryOtp?: string | null
   liveLocation?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  assignedAt?: Date | string | null
+  courierAcceptedAt?: Date | string | null
+  deliveredAt?: Date | string | null
+  otpFailedAttempts?: number
+  otpLockedUntil?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   items?: Prisma.OrderItemUncheckedCreateNestedManyWithoutOrderInput
@@ -1513,6 +1704,11 @@ export type OrderUpdateWithoutPaymentAttemptsInput = {
   statusHistory?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   deliveryOtp?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   liveLocation?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  assignedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  courierAcceptedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  deliveredAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  otpFailedAttempts?: Prisma.IntFieldUpdateOperationsInput | number
+  otpLockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   user?: Prisma.UserUpdateOneRequiredWithoutOrdersNestedInput
@@ -1544,6 +1740,11 @@ export type OrderUncheckedUpdateWithoutPaymentAttemptsInput = {
   deliveryPartnerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   deliveryOtp?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   liveLocation?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  assignedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  courierAcceptedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  deliveredAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  otpFailedAttempts?: Prisma.IntFieldUpdateOperationsInput | number
+  otpLockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   items?: Prisma.OrderItemUncheckedUpdateManyWithoutOrderNestedInput
@@ -1569,6 +1770,11 @@ export type OrderCreateWithoutDeliveryPartnerInput = {
   statusHistory: Prisma.JsonNullValueInput | runtime.InputJsonValue
   deliveryOtp?: string | null
   liveLocation?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  assignedAt?: Date | string | null
+  courierAcceptedAt?: Date | string | null
+  deliveredAt?: Date | string | null
+  otpFailedAttempts?: number
+  otpLockedUntil?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   user: Prisma.UserCreateNestedOneWithoutOrdersInput
@@ -1599,6 +1805,11 @@ export type OrderUncheckedCreateWithoutDeliveryPartnerInput = {
   statusHistory: Prisma.JsonNullValueInput | runtime.InputJsonValue
   deliveryOtp?: string | null
   liveLocation?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  assignedAt?: Date | string | null
+  courierAcceptedAt?: Date | string | null
+  deliveredAt?: Date | string | null
+  otpFailedAttempts?: number
+  otpLockedUntil?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   items?: Prisma.OrderItemUncheckedCreateNestedManyWithoutOrderInput
@@ -1653,6 +1864,11 @@ export type OrderCreateManyUserInput = {
   deliveryPartnerId?: string | null
   deliveryOtp?: string | null
   liveLocation?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  assignedAt?: Date | string | null
+  courierAcceptedAt?: Date | string | null
+  deliveredAt?: Date | string | null
+  otpFailedAttempts?: number
+  otpLockedUntil?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -1676,6 +1892,11 @@ export type OrderUpdateWithoutUserInput = {
   statusHistory?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   deliveryOtp?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   liveLocation?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  assignedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  courierAcceptedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  deliveredAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  otpFailedAttempts?: Prisma.IntFieldUpdateOperationsInput | number
+  otpLockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   address?: Prisma.AddressUpdateOneWithoutOrdersNestedInput
@@ -1706,6 +1927,11 @@ export type OrderUncheckedUpdateWithoutUserInput = {
   deliveryPartnerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   deliveryOtp?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   liveLocation?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  assignedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  courierAcceptedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  deliveredAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  otpFailedAttempts?: Prisma.IntFieldUpdateOperationsInput | number
+  otpLockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   items?: Prisma.OrderItemUncheckedUpdateManyWithoutOrderNestedInput
@@ -1734,6 +1960,11 @@ export type OrderUncheckedUpdateManyWithoutUserInput = {
   deliveryPartnerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   deliveryOtp?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   liveLocation?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  assignedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  courierAcceptedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  deliveredAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  otpFailedAttempts?: Prisma.IntFieldUpdateOperationsInput | number
+  otpLockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -1759,6 +1990,11 @@ export type OrderCreateManyAddressInput = {
   deliveryPartnerId?: string | null
   deliveryOtp?: string | null
   liveLocation?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  assignedAt?: Date | string | null
+  courierAcceptedAt?: Date | string | null
+  deliveredAt?: Date | string | null
+  otpFailedAttempts?: number
+  otpLockedUntil?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -1782,6 +2018,11 @@ export type OrderUpdateWithoutAddressInput = {
   statusHistory?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   deliveryOtp?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   liveLocation?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  assignedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  courierAcceptedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  deliveredAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  otpFailedAttempts?: Prisma.IntFieldUpdateOperationsInput | number
+  otpLockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   user?: Prisma.UserUpdateOneRequiredWithoutOrdersNestedInput
@@ -1812,6 +2053,11 @@ export type OrderUncheckedUpdateWithoutAddressInput = {
   deliveryPartnerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   deliveryOtp?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   liveLocation?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  assignedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  courierAcceptedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  deliveredAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  otpFailedAttempts?: Prisma.IntFieldUpdateOperationsInput | number
+  otpLockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   items?: Prisma.OrderItemUncheckedUpdateManyWithoutOrderNestedInput
@@ -1840,6 +2086,11 @@ export type OrderUncheckedUpdateManyWithoutAddressInput = {
   deliveryPartnerId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   deliveryOtp?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   liveLocation?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  assignedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  courierAcceptedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  deliveredAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  otpFailedAttempts?: Prisma.IntFieldUpdateOperationsInput | number
+  otpLockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -1865,6 +2116,11 @@ export type OrderCreateManyDeliveryPartnerInput = {
   statusHistory: Prisma.JsonNullValueInput | runtime.InputJsonValue
   deliveryOtp?: string | null
   liveLocation?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  assignedAt?: Date | string | null
+  courierAcceptedAt?: Date | string | null
+  deliveredAt?: Date | string | null
+  otpFailedAttempts?: number
+  otpLockedUntil?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -1888,6 +2144,11 @@ export type OrderUpdateWithoutDeliveryPartnerInput = {
   statusHistory?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   deliveryOtp?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   liveLocation?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  assignedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  courierAcceptedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  deliveredAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  otpFailedAttempts?: Prisma.IntFieldUpdateOperationsInput | number
+  otpLockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   user?: Prisma.UserUpdateOneRequiredWithoutOrdersNestedInput
@@ -1918,6 +2179,11 @@ export type OrderUncheckedUpdateWithoutDeliveryPartnerInput = {
   statusHistory?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   deliveryOtp?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   liveLocation?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  assignedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  courierAcceptedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  deliveredAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  otpFailedAttempts?: Prisma.IntFieldUpdateOperationsInput | number
+  otpLockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   items?: Prisma.OrderItemUncheckedUpdateManyWithoutOrderNestedInput
@@ -1946,6 +2212,11 @@ export type OrderUncheckedUpdateManyWithoutDeliveryPartnerInput = {
   statusHistory?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   deliveryOtp?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   liveLocation?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  assignedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  courierAcceptedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  deliveredAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  otpFailedAttempts?: Prisma.IntFieldUpdateOperationsInput | number
+  otpLockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -2021,6 +2292,11 @@ export type OrderSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   deliveryPartnerId?: boolean
   deliveryOtp?: boolean
   liveLocation?: boolean
+  assignedAt?: boolean
+  courierAcceptedAt?: boolean
+  deliveredAt?: boolean
+  otpFailedAttempts?: boolean
+  otpLockedUntil?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
@@ -2054,6 +2330,11 @@ export type OrderSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensi
   deliveryPartnerId?: boolean
   deliveryOtp?: boolean
   liveLocation?: boolean
+  assignedAt?: boolean
+  courierAcceptedAt?: boolean
+  deliveredAt?: boolean
+  otpFailedAttempts?: boolean
+  otpLockedUntil?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
@@ -2083,6 +2364,11 @@ export type OrderSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensi
   deliveryPartnerId?: boolean
   deliveryOtp?: boolean
   liveLocation?: boolean
+  assignedAt?: boolean
+  courierAcceptedAt?: boolean
+  deliveredAt?: boolean
+  otpFailedAttempts?: boolean
+  otpLockedUntil?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
@@ -2112,11 +2398,16 @@ export type OrderSelectScalar = {
   deliveryPartnerId?: boolean
   deliveryOtp?: boolean
   liveLocation?: boolean
+  assignedAt?: boolean
+  courierAcceptedAt?: boolean
+  deliveredAt?: boolean
+  otpFailedAttempts?: boolean
+  otpLockedUntil?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type OrderOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "userId" | "addressId" | "shippingAddress" | "currency" | "paymentMethod" | "subtotalKobo" | "deliveryFeeKobo" | "taxKobo" | "totalKobo" | "paymentStatus" | "fulfillmentStatus" | "idempotencyKey" | "requestFingerprint" | "retryExpiresAt" | "paidAt" | "adminReviewReason" | "statusHistory" | "deliveryPartnerId" | "deliveryOtp" | "liveLocation" | "createdAt" | "updatedAt", ExtArgs["result"]["order"]>
+export type OrderOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "userId" | "addressId" | "shippingAddress" | "currency" | "paymentMethod" | "subtotalKobo" | "deliveryFeeKobo" | "taxKobo" | "totalKobo" | "paymentStatus" | "fulfillmentStatus" | "idempotencyKey" | "requestFingerprint" | "retryExpiresAt" | "paidAt" | "adminReviewReason" | "statusHistory" | "deliveryPartnerId" | "deliveryOtp" | "liveLocation" | "assignedAt" | "courierAcceptedAt" | "deliveredAt" | "otpFailedAttempts" | "otpLockedUntil" | "createdAt" | "updatedAt", ExtArgs["result"]["order"]>
 export type OrderInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   address?: boolean | Prisma.Order$addressArgs<ExtArgs>
@@ -2169,6 +2460,11 @@ export type $OrderPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs 
     deliveryPartnerId: string | null
     deliveryOtp: string | null
     liveLocation: runtime.JsonValue | null
+    assignedAt: Date | null
+    courierAcceptedAt: Date | null
+    deliveredAt: Date | null
+    otpFailedAttempts: number
+    otpLockedUntil: Date | null
     createdAt: Date
     updatedAt: Date
   }, ExtArgs["result"]["order"]>
@@ -2621,6 +2917,11 @@ export interface OrderFieldRefs {
   readonly deliveryPartnerId: Prisma.FieldRef<"Order", 'String'>
   readonly deliveryOtp: Prisma.FieldRef<"Order", 'String'>
   readonly liveLocation: Prisma.FieldRef<"Order", 'Json'>
+  readonly assignedAt: Prisma.FieldRef<"Order", 'DateTime'>
+  readonly courierAcceptedAt: Prisma.FieldRef<"Order", 'DateTime'>
+  readonly deliveredAt: Prisma.FieldRef<"Order", 'DateTime'>
+  readonly otpFailedAttempts: Prisma.FieldRef<"Order", 'Int'>
+  readonly otpLockedUntil: Prisma.FieldRef<"Order", 'DateTime'>
   readonly createdAt: Prisma.FieldRef<"Order", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"Order", 'DateTime'>
 }

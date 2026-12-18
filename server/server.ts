@@ -9,6 +9,7 @@ import productRouter from "./routes/productRoutes.js";
 import uploadRouter, { UPLOADS_DIR } from "./routes/uploadRoutes.js";
 import orderRouter from "./routes/orderRoutes.js";
 import courierRouter from "./routes/courierRoutes.js";
+import courierDeliveryRouter from "./routes/courierDeliveryRoutes.js";
 import checkoutRouter from "./routes/checkoutRoutes.js";
 import paymentWebhookRouter from "./routes/paymentWebhookRoutes.js";
 import deliverySettingsRouter from "./routes/deliverySettingsRoutes.js";
@@ -52,6 +53,7 @@ app.use('/api/checkout', checkoutRouter)
 app.use('/api/delivery-settings', deliverySettingsRouter)
 app.use('/api/admin/delivery-settings', adminDeliverySettingsRouter)
 app.use('/api/admin/couriers', courierRouter)
+app.use('/api/courier', courierDeliveryRouter)
 app.use("/api/inngest", serve({ client: inngest, functions }));
 
 // Error Handle

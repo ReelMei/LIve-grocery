@@ -1,7 +1,10 @@
 import { apiRequest } from "../api";
 import type {
+  AdminCourier,
+  AdminOrder,
   CheckoutPayload,
   CheckoutResponse,
+  CourierOrder,
   DeliverySettings,
   FulfillmentStatus,
   OrderDetail,
@@ -146,4 +149,117 @@ export function calculateDeliveryFeeKobo(
     return 0;
   }
   return settings.flatFeeKobo;
+}
+
+export async function fetchAdminOrders(
+  token: string,
+  signal?: AbortSignal,
+): Promise<AdminOrder[]> {
+  const { orders } = await apiRequest<{ orders: AdminOrder[] }>(
+    "/orders/all",
+    { signal },
+    token,
+  );
+  return orders;
+}
+
+export async function fetchAdminCouriers(
+  token: string,
+  signal?: AbortSignal,
+): Promise<AdminCourier[]> {
+  const { couriers } = await apiRequest<{ couriers: AdminCourier[] }>(
+    "/admin/couriers",
+    { signal },
+    token,
+  );
+  return couriers;
+}
+
+export async function assignOrderToCourier(
+  orderId: string,
+  courierId: string,
+  token: string,
+): Promise<AdminOrder> {
+  const { order } = await apiRequest<{ order: AdminOrder }>(
+    `/orders/${encodeURIComponent(orderId)}/assign`,
+    {
+      method: "POST",
+      body: JSON.stringify({ courierId }),
+    },
+    token,
+  );
+  return order;
+}
+
+export async function updateAdminOrderStatus(
+  orderId: string,
+  fulfillmentStatus: FulfillmentStatus,
+  token: string,
+  note?: string,
+): Promise<OrderDetail> {
+  const { order } = await apiRequest<{ order: OrderDetail }>(
+    `/orders/${encodeURIComponent(orderId)}/status`,
+    {
+      method: "PUT",
+      body: JSON.stringify({ fulfillmentStatus, ...(note ? { note } : {}) }),
+    },
+    token,
+  );
+  return order;
+}
+
+export async function fetchCourierOrders(
+  token: string,
+  signal?: AbortSignal,
+): Promise<CourierOrder[]> {
+  const { orders } = await apiRequest<{ orders: CourierOrder[] }>(
+    "/courier/orders",
+    { signal },
+    token,
+  );
+  return orders;
+}
+
+export async function acceptCourierOrder(
+  orderId: string,
+  token: string,
+): Promise<CourierOrder> {
+  const { order } = await apiRequest<{ order: CourierOrder }>(
+    `/courier/orders/${encodeURIComponent(orderId)}/accept`,
+    { method: "POST" },
+    token,
+  );
+  return order;
+}
+
+export async function advanceCourierOrderStatus(
+  orderId: string,
+  fulfillmentStatus: "PACKED" | "OUT_FOR_DELIVERY",
+  token: string,
+): Promise<CourierOrder> {
+  const { order } = await apiRequest<{ order: CourierOrder }>(
+    `/courier/orders/${encodeURIComponent(orderId)}/status`,
+    {
+      method: "PATCH",
+      body: JSON.stringify({ fulfillmentStatus }),
+    },
+    token,
+  );
+  return order;
+}
+
+export async function verifyCourierOrderOtp(
+  orderId: string,
+  otp: string,
+  token: string,
+): Promise<CourierOrder> {
+  const { order } = await apiRequest<{ order: CourierOrder }>(
+    `/courier/orders/${encodeURIComponent(orderId)}/verify-otp`,
+    {
+      method: "POST",
+      body: JSON.stringify({ otp }),
+    },
+    token,
+  );
+  return order;
 }

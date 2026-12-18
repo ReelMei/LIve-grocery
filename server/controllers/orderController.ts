@@ -6,13 +6,22 @@ import { FulfillmentStatus, PaymentStatus, Prisma } from "../generated/prisma/cl
 import {
   CheckoutError,
   createOrderPaymentAttempt,
+  ORDER_DETAIL_INCLUDE,
   serializeOrderDetail,
   serializeOrderSummary,
-  type StatusHistoryEntry,
 } from "../services/checkoutService.js";
+import {
+  assignOrderToCourier,
+  DispatchError,
+  guardAdminStatusUpdate,
+} from "../services/dispatchService.js";
+import { invalidFields } from "../middleware/validation.js";
 
 const paymentStatusQuerySchema = z.enum(PaymentStatus);
 const fulfillmentStatusQuerySchema = z.enum(FulfillmentStatus);
+const assignOrderBodySchema = z.strictObject({
+  courierId: z.string().trim().min(1, "Select a delivery partner."),
+});
 
 // Retired legacy endpoint
 // POST /api/orders
@@ -107,34 +116,69 @@ async function orderScope(req: Request) {
   const user = await prisma.user.findUnique({ where: { id: req.user!.id }, select: { email: true } });
   if (!user) return null;
   const id = req.params.id as string;
-  return isAdminEmail(user.email) ? { id } : { id, userId: req.user!.id };
+  const isAdmin = isAdminEmail(user.email);
+  return {
+    isAdmin,
+    where: isAdmin ? { id } : { id, userId: req.user!.id },
+  };
 }
 
 // GET single order
 // GET /api/orders/:id
 export const getOrder = async (req: Request, res: Response) => {
-  const where = await orderScope(req);
-  if (!where) return res.status(401).json({ message: "Session expired" });
+  const scope = await orderScope(req);
+  if (!scope) return res.status(401).json({ message: "Session expired" });
 
   const order = await prisma.order.findFirst({
-    where,
-    include: {
-      items: true,
-      paymentAttempts: { orderBy: { createdAt: "desc" }, take: 1 },
-      deliveryPartner: { select: { name: true, phone: true, avatar: true, vehicleType: true } },
-    },
+    where: scope.where,
+    include: ORDER_DETAIL_INCLUDE,
   });
 
   if (!order) {
     return res.status(404).json({ message: "Order not found" });
   }
 
-  return res.json({ order: serializeOrderDetail(order) });
+  const includeOtp = !scope.isAdmin && order.userId === req.user!.id;
+  return res.json({ order: serializeOrderDetail(order, { includeOtp }) });
+};
+
+// Assign {Admin} order to an active courier
+// POST /api/orders/:id/assign
+export const assignOrder = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) => {
+  const parsed = assignOrderBodySchema.safeParse(req.body);
+  if (!parsed.success) {
+    return invalidFields(res, parsed.error);
+  }
+
+  try {
+    const order = await assignOrderToCourier({
+      orderId: req.params.id as string,
+      courierId: parsed.data.courierId,
+      adminUserId: req.user!.id,
+    });
+    return res.json({ order });
+  } catch (error) {
+    if (error instanceof DispatchError) {
+      return res.status(error.status).json({
+        message: error.message,
+        ...(error.extra ?? {}),
+      });
+    }
+    return next(error);
+  }
 };
 
 // Update {Admin} order fulfillment status
 // PUT /api/orders/:id/status
-export const updateOrderStatus = async (req: Request, res: Response) => {
+export const updateOrderStatus = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) => {
   const rawStatus = req.body?.fulfillmentStatus ?? req.body?.status;
   const parsedStatus = fulfillmentStatusQuerySchema.safeParse(rawStatus);
   if (!parsedStatus.success) {
@@ -144,39 +188,25 @@ export const updateOrderStatus = async (req: Request, res: Response) => {
     });
   }
 
-  const note = typeof req.body?.note === "string" ? req.body.note.trim() : "";
-  const order = await prisma.order.findUnique({
-    where: { id: req.params.id as string },
-  });
+  const note = typeof req.body?.note === "string" ? req.body.note.trim() : undefined;
 
-  if (!order) {
-    return res.status(404).json({ message: "Order not found" });
+  try {
+    const order = await guardAdminStatusUpdate({
+      orderId: req.params.id as string,
+      targetStatus: parsedStatus.data,
+      note,
+      adminUserId: req.user!.id,
+    });
+    return res.json({ order });
+  } catch (error) {
+    if (error instanceof DispatchError) {
+      return res.status(error.status).json({
+        message: error.message,
+        ...(error.extra ?? {}),
+      });
+    }
+    return next(error);
   }
-
-  const history = Array.isArray(order.statusHistory)
-    ? [...(order.statusHistory as unknown as StatusHistoryEntry[])]
-    : [];
-  history.push({
-    paymentStatus: order.paymentStatus,
-    fulfillmentStatus: parsedStatus.data,
-    note: note || `Fulfillment updated to ${parsedStatus.data}`,
-    timestamp: new Date().toISOString(),
-  });
-
-  const updated = await prisma.order.update({
-    where: { id: req.params.id as string },
-    data: {
-      fulfillmentStatus: parsedStatus.data,
-      statusHistory: history as unknown as Prisma.InputJsonValue,
-    },
-    include: {
-      items: true,
-      paymentAttempts: { orderBy: { createdAt: "desc" }, take: 1 },
-      deliveryPartner: { select: { name: true, phone: true, avatar: true, vehicleType: true } },
-    },
-  });
-
-  return res.json({ order: serializeOrderDetail(updated) });
 };
 
 // Get All {Admin} orders
@@ -193,17 +223,15 @@ export const getAllOrders = async (req: Request, res: Response) => {
   const orders = await prisma.order.findMany({
     where,
     include: {
-      items: true,
-      paymentAttempts: { orderBy: { createdAt: "desc" }, take: 1 },
-      user: { select: { name: true, email: true } },
-      deliveryPartner: { select: { name: true, phone: true, email: true, avatar: true, vehicleType: true } },
+      ...ORDER_DETAIL_INCLUDE,
+      user: { select: { name: true, email: true, phone: true } },
     },
     orderBy: { createdAt: "desc" },
   });
 
   return res.json({
     orders: orders.map((order) => ({
-      ...serializeOrderDetail(order),
+      ...serializeOrderDetail(order, { includeOtp: false }),
       user: order.user,
     })),
   });
@@ -212,11 +240,11 @@ export const getAllOrders = async (req: Request, res: Response) => {
 // Get order location
 // GET /api/orders/:id/location
 export const getOrderLocation = async (req: Request, res: Response) => {
-  const where = await orderScope(req);
-  if (!where) return res.status(401).json({ message: "Session expired" });
+  const scope = await orderScope(req);
+  if (!scope) return res.status(401).json({ message: "Session expired" });
 
   const order = await prisma.order.findFirst({
-    where,
+    where: scope.where,
     select: { liveLocation: true, fulfillmentStatus: true },
   });
 

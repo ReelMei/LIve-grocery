@@ -42,4 +42,19 @@ export const customer = async (req: Request, res: Response, next: NextFunction) 
     next()
 }
 
+export const courier = async (req: Request, res: Response, next: NextFunction) => {
+    if (!req.courierSession) {
+        return res.status(403).json({ message: "Courier access is required" })
+    }
+    const partner = await prisma.deliveryPartner.findUnique({
+        where: { id: req.courierSession.id },
+        select: { id: true, name: true, email: true, isActive: true, sessionVersion: true },
+    })
+    if (!partner || !partner.isActive || partner.sessionVersion !== req.courierSession.version) {
+        return res.status(401).json({ message: "Session expired" })
+    }
+    req.courier = { id: partner.id, name: partner.name, email: partner.email }
+    next()
+}
+
 export default authenticate(false);

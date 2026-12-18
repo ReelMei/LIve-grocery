@@ -8,7 +8,7 @@
     "server": "nodemon --exec tsx server.ts",
     "build": "tsc",
     "seed": "tsx prisma/seed.ts",
-    "test": "tsx --test tests/customer-account.test.ts tests/catalog-inventory.test.ts tests/checkout-payment.test.ts tests/checkout-recovery.test.ts tests/delivery-settings.test.ts"
+    "test": "tsx --test tests/customer-account.test.ts tests/catalog-inventory.test.ts tests/checkout-payment.test.ts tests/checkout-recovery.test.ts tests/delivery-settings.test.ts tests/dispatch-delivery.test.ts"
   },
   "keywords": [],
   "author": "",

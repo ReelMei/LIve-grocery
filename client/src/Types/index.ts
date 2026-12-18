@@ -202,6 +202,10 @@ export interface OrderStatusHistoryEntry {
     fulfillmentStatus: FulfillmentStatus;
     note: string;
     timestamp: string;
+    actor?: {
+        role: "admin" | "courier" | "customer" | "system";
+        id?: string;
+    };
 }
 
 export interface OrderSummary {
@@ -227,13 +231,44 @@ export interface OrderDetail extends OrderSummary {
     adminReviewReason: string | null;
     statusHistory: OrderStatusHistoryEntry[];
     deliveryPartner: {
+        id?: string;
         name: string;
         phone: string;
         avatar?: string | null;
         vehicleType?: string | null;
     } | null;
-    deliveryOtp: string | null;
+    assignedAt?: string | null;
+    courierAcceptedAt?: string | null;
+    deliveredAt?: string | null;
+    deliveryOtp?: string | null;
     liveLocation: { lat: number; lng: number } | null;
+}
+
+export interface AdminCourier {
+    id: string;
+    name: string;
+    email: string;
+    phone: string;
+    avatar: string | null;
+    vehicleType: string | null;
+    isActive: boolean;
+    createdAt: string;
+    updatedAt: string;
+}
+
+export interface AdminOrder extends OrderDetail {
+    user: {
+        name: string;
+        email: string;
+        phone?: string | null;
+    };
+}
+
+export interface CourierOrder extends OrderDetail {
+    customer: {
+        name: string;
+        phone: string;
+    };
 }
 
 export interface InlineCheckoutAddress {

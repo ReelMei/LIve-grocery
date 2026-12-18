@@ -3,7 +3,6 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, MapPin, Phone } from "lucide-react";
 import { ApiError } from "../api";
 import Loading from "../Components/Loading";
-import LiveMap from "../Components/OrderTracking/LiveMap";
 import OrderOTP from "../Components/OrderTracking/OrderOTP";
 import OrderTimeLine from "../Components/OrderTracking/OrderTimeLine";
 import { useAuth } from "../Context/AuthContext";
@@ -279,10 +278,9 @@ const OrderTracking = () => {
         )}
 
         <div className="grid lg:grid-cols-3 gap-6">
-          {/* Left Side - Timeline + Map + OTP */}
+          {/* Left Side - Timeline + OTP */}
           <div className="lg:col-span-2 space-y-6">
             <OrderOTP order={order} />
-            <LiveMap order={order} liveLocation={order.liveLocation} />
             <OrderTimeLine order={order} />
 
             {order.deliveryPartner &&

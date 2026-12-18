@@ -18,7 +18,7 @@ export default function OrderOTP({ order }: { order: OrderDetail }) {
           <p className="text-xs text-white/70">Share this with your delivery partner</p>
         </div>
       </div>
-      <div className="flex gap-2 mt-2">
+      <div data-testid="delivery-otp-digits" className="flex gap-2 mt-2">
         {order.deliveryOtp.split("").map((digit: string, i: number) => (
           <div
             key={i}
