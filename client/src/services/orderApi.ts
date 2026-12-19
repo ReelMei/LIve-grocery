@@ -1,7 +1,9 @@
 import { apiRequest } from "../api";
 import type {
   AdminCourier,
+  AdminDashboardResponse,
   AdminOrder,
+  AdminOrderFilters,
   CheckoutPayload,
   CheckoutResponse,
   CourierOrder,
@@ -151,12 +153,28 @@ export function calculateDeliveryFeeKobo(
   return settings.flatFeeKobo;
 }
 
-export async function fetchAdminOrders(
+export async function fetchAdminDashboard(
   token: string,
   signal?: AbortSignal,
+): Promise<AdminDashboardResponse> {
+  return apiRequest<AdminDashboardResponse>(
+    "/admin/dashboard",
+    { signal },
+    token,
+  );
+}
+
+export async function fetchAdminOrders(
+  token: string,
+  filters?: AdminOrderFilters,
+  signal?: AbortSignal,
 ): Promise<AdminOrder[]> {
+  const params = new URLSearchParams();
+  if (filters?.fulfillmentStatus) params.set("fulfillmentStatus", filters.fulfillmentStatus);
+  if (filters?.paymentStatus) params.set("paymentStatus", filters.paymentStatus);
+  const query = params.toString();
   const { orders } = await apiRequest<{ orders: AdminOrder[] }>(
-    "/orders/all",
+    `/admin/orders${query ? `?${query}` : ""}`,
     { signal },
     token,
   );

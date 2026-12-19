@@ -11,30 +11,21 @@ import {
     reassignOrderToCourier,
     updateAdminOrderStatus,
 } from "../../services/orderApi";
-import type { AdminCourier, AdminOrder, FulfillmentStatus } from "../../Types";
+import type {
+    AdminCourier,
+    AdminOrder,
+    AdminOrderFilters,
+    FulfillmentStatus,
+    PaymentStatus,
+} from "../../Types";
+import {
+    FULFILLMENT_COLORS,
+    FULFILLMENT_LABELS,
+    FULFILLMENT_STATUS_VALUES,
+    PAYMENT_LABELS,
+    PAYMENT_STATUS_VALUES,
+} from "../../utils/orderStatus";
 import { formatNairaFromKobo } from "../../utils/portions";
-
-const FULFILLMENT_LABELS: Record<FulfillmentStatus, string> = {
-    AWAITING_PAYMENT: "Awaiting Payment",
-    CONFIRMED: "Confirmed",
-    ADMIN_REVIEW: "Admin Review",
-    ASSIGNED: "Assigned",
-    PACKED: "Packed",
-    OUT_FOR_DELIVERY: "Out for Delivery",
-    DELIVERED: "Delivered",
-    CANCELLED: "Cancelled",
-};
-
-const FULFILLMENT_COLORS: Record<FulfillmentStatus, string> = {
-    AWAITING_PAYMENT: "bg-zinc-100 text-zinc-700",
-    CONFIRMED: "bg-amber-100 text-amber-800",
-    ADMIN_REVIEW: "bg-orange-100 text-orange-800",
-    ASSIGNED: "bg-indigo-100 text-indigo-800",
-    PACKED: "bg-cyan-100 text-cyan-800",
-    OUT_FOR_DELIVERY: "bg-purple-100 text-purple-800",
-    DELIVERED: "bg-green-100 text-green-800",
-    CANCELLED: "bg-red-100 text-red-800",
-};
 
 export default function AdminOrders() {
     const { state, expireSession } = useAuth();
@@ -42,8 +33,13 @@ export default function AdminOrders() {
 
     const [orders, setOrders] = useState<AdminOrder[]>([]);
     const [couriers, setCouriers] = useState<AdminCourier[]>([]);
-    const [loading, setLoading] = useState(true);
+    const [initialLoading, setInitialLoading] = useState(true);
+    const [ordersLoading, setOrdersLoading] = useState(false);
     const [pageError, setPageError] = useState("");
+    const [fulfillmentFilter, setFulfillmentFilter] = useState<FulfillmentStatus | "">("");
+    const [paymentFilter, setPaymentFilter] = useState<PaymentStatus | "">("");
+    const [reloadKey, setReloadKey] = useState(0);
+
     const [assignOrderId, setAssignOrderId] = useState<string | null>(null);
     const [modalMode, setModalMode] = useState<"assign" | "reassign">("assign");
     const [selectedCourierId, setSelectedCourierId] = useState("");
@@ -52,18 +48,48 @@ export default function AdminOrders() {
     const [assignError, setAssignError] = useState("");
     const [resolvingOrderId, setResolvingOrderId] = useState<string | null>(null);
 
+    const activeFilters: AdminOrderFilters = {
+        ...(fulfillmentFilter ? { fulfillmentStatus: fulfillmentFilter } : {}),
+        ...(paymentFilter ? { paymentStatus: paymentFilter } : {}),
+    };
+
     useEffect(() => {
         if (!token) return;
         const controller = new AbortController();
 
-        Promise.all([
-            fetchAdminOrders(token, controller.signal),
-            fetchAdminCouriers(token, controller.signal),
-        ])
-            .then(([fetchedOrders, fetchedCouriers]) => {
+        fetchAdminCouriers(token, controller.signal)
+            .then((fetchedCouriers) => {
+                if (controller.signal.aborted) return;
+                setCouriers(fetchedCouriers.filter((c) => c.isActive));
+            })
+            .catch((err: unknown) => {
+                if (controller.signal.aborted) return;
+                if (err instanceof ApiError) {
+                    if (err.status === 401) {
+                        expireSession(token);
+                        return;
+                    }
+                    setPageError(err.message);
+                } else {
+                    setPageError("Could not load delivery partners.");
+                }
+            });
+
+        return () => controller.abort();
+    }, [token, expireSession, reloadKey]);
+
+    useEffect(() => {
+        if (!token) return;
+        const controller = new AbortController();
+        const filters: AdminOrderFilters = {
+            ...(fulfillmentFilter ? { fulfillmentStatus: fulfillmentFilter } : {}),
+            ...(paymentFilter ? { paymentStatus: paymentFilter } : {}),
+        };
+
+        fetchAdminOrders(token, filters, controller.signal)
+            .then((fetchedOrders) => {
                 if (controller.signal.aborted) return;
                 setOrders(fetchedOrders);
-                setCouriers(fetchedCouriers.filter((c) => c.isActive));
                 setPageError("");
             })
             .catch((err: unknown) => {
@@ -79,11 +105,36 @@ export default function AdminOrders() {
                 }
             })
             .finally(() => {
-                if (!controller.signal.aborted) setLoading(false);
+                if (!controller.signal.aborted) {
+                    setInitialLoading(false);
+                    setOrdersLoading(false);
+                }
             });
 
         return () => controller.abort();
-    }, [token, expireSession]);
+    }, [token, expireSession, fulfillmentFilter, paymentFilter, reloadKey]);
+
+    const handleRetry = () => {
+        setOrdersLoading(true);
+        setPageError("");
+        setReloadKey((k) => k + 1);
+    };
+
+    const handleFulfillmentFilterChange = (value: string) => {
+        setOrdersLoading(true);
+        setFulfillmentFilter(value as FulfillmentStatus | "");
+    };
+
+    const handlePaymentFilterChange = (value: string) => {
+        setOrdersLoading(true);
+        setPaymentFilter(value as PaymentStatus | "");
+    };
+
+    const handleClearFilters = () => {
+        setOrdersLoading(true);
+        setFulfillmentFilter("");
+        setPaymentFilter("");
+    };
 
     const activeModalOrder = assignOrderId
         ? orders.find((o) => o.id === assignOrderId) ?? null
@@ -115,7 +166,11 @@ export default function AdminOrders() {
                           reassignReason,
                       )
                     : await assignOrderToCourier(assignOrderId, selectedCourierId, token);
-            setOrders((prev) => prev.map((o) => (o.id === updated.id ? updated : o)));
+            setOrders((prev) =>
+                prev
+                    .map((o) => (o.id === updated.id ? updated : o))
+                    .filter((o) => !fulfillmentFilter || o.fulfillmentStatus === fulfillmentFilter),
+            );
             toast.success(
                 modalMode === "reassign"
                     ? "Delivery partner reassigned!"
@@ -133,7 +188,10 @@ export default function AdminOrders() {
                 setAssignError(err.message);
                 if (err.status === 409) {
                     setSelectedCourierId("");
-                    Promise.all([fetchAdminOrders(token), fetchAdminCouriers(token)])
+                    Promise.all([
+                        fetchAdminOrders(token, activeFilters),
+                        fetchAdminCouriers(token),
+                    ])
                         .then(([refreshedOrders, refreshedCouriers]) => {
                             setOrders(refreshedOrders);
                             setCouriers(refreshedCouriers.filter((c) => c.isActive));
@@ -159,7 +217,9 @@ export default function AdminOrders() {
         try {
             const updated = await updateAdminOrderStatus(orderId, "CONFIRMED", token);
             setOrders((prev) =>
-                prev.map((o) => (o.id === updated.id ? { ...o, ...updated } : o)),
+                prev
+                    .map((o) => (o.id === updated.id ? { ...o, ...updated } : o))
+                    .filter((o) => !fulfillmentFilter || o.fulfillmentStatus === fulfillmentFilter),
             );
             toast.success("Order confirmed for dispatch.");
         } catch (err) {
@@ -177,21 +237,95 @@ export default function AdminOrders() {
         }
     };
 
-    if (loading) return <Loading />;
+    if (initialLoading) return <Loading />;
+
+    const hasActiveFilters = Boolean(fulfillmentFilter || paymentFilter);
 
     return (
         <>
             <div className="bg-white rounded-2xl shadow-sm border border-app-border overflow-hidden">
-                <div className="px-6 py-5 border-b border-app-border flex items-center justify-between gap-4">
-                    <h1 className="text-xl font-semibold text-zinc-900">Orders</h1>
-                    <span className="text-xs text-zinc-500">
-                        {orders.length} {orders.length === 1 ? "order" : "orders"}
-                    </span>
+                <div className="px-6 py-5 border-b border-app-border flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+                    <div className="flex items-center gap-3">
+                        <h1 className="text-xl font-semibold text-zinc-900">Orders</h1>
+                        <span className="text-xs text-zinc-500">
+                            {ordersLoading
+                                ? "Updating..."
+                                : `${orders.length} ${orders.length === 1 ? "order" : "orders"}`}
+                        </span>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-3">
+                        <div className="flex items-center gap-2">
+                            <label
+                                htmlFor="admin-fulfillment-filter"
+                                className="text-xs font-medium text-zinc-600"
+                            >
+                                Fulfillment
+                            </label>
+                            <select
+                                id="admin-fulfillment-filter"
+                                aria-label="Filter by fulfillment status"
+                                value={fulfillmentFilter}
+                                onChange={(e) => handleFulfillmentFilterChange(e.target.value)}
+                                className="px-3 py-1.5 text-sm rounded-xl border border-app-border bg-white text-zinc-800 focus:border-app-green outline-none"
+                            >
+                                <option value="">All Fulfillment Statuses</option>
+                                {FULFILLMENT_STATUS_VALUES.map((status) => (
+                                    <option key={status} value={status}>
+                                        {FULFILLMENT_LABELS[status]}
+                                    </option>
+                                ))}
+                            </select>
+                        </div>
+
+                        <div className="flex items-center gap-2">
+                            <label
+                                htmlFor="admin-payment-filter"
+                                className="text-xs font-medium text-zinc-600"
+                            >
+                                Payment
+                            </label>
+                            <select
+                                id="admin-payment-filter"
+                                aria-label="Filter by payment status"
+                                value={paymentFilter}
+                                onChange={(e) => handlePaymentFilterChange(e.target.value)}
+                                className="px-3 py-1.5 text-sm rounded-xl border border-app-border bg-white text-zinc-800 focus:border-app-green outline-none"
+                            >
+                                <option value="">All Payment Statuses</option>
+                                {PAYMENT_STATUS_VALUES.map((status) => (
+                                    <option key={status} value={status}>
+                                        {PAYMENT_LABELS[status]}
+                                    </option>
+                                ))}
+                            </select>
+                        </div>
+
+                        {hasActiveFilters && (
+                            <button
+                                type="button"
+                                onClick={handleClearFilters}
+                                className="px-3 py-1.5 text-xs font-medium text-zinc-600 bg-zinc-100 rounded-xl hover:bg-zinc-200 transition-colors"
+                            >
+                                Clear filters
+                            </button>
+                        )}
+                    </div>
                 </div>
 
                 {pageError && (
-                    <div role="alert" className="mx-6 mt-4 rounded-xl bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">
-                        {pageError}
+                    <div
+                        role="alert"
+                        className="mx-6 mt-4 rounded-xl bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700 flex items-center justify-between gap-4"
+                    >
+                        <span>{pageError}</span>
+                        <button
+                            type="button"
+                            onClick={handleRetry}
+                            className="px-3 py-1 text-xs font-medium bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors shrink-0"
+                        >
+                            Retry
+                        </button>
                     </div>
                 )}
 
@@ -210,7 +344,9 @@ export default function AdminOrders() {
                             {orders.length === 0 ? (
                                 <tr>
                                     <td colSpan={5} className="px-6 py-8 text-center text-zinc-500">
-                                        No orders found.
+                                        {hasActiveFilters
+                                            ? "No orders match the selected filters."
+                                            : "No orders found."}
                                     </td>
                                 </tr>
                             ) : (
@@ -252,7 +388,8 @@ export default function AdminOrders() {
                                             <td className="px-6 py-4 font-medium text-zinc-900">
                                                 {formatNairaFromKobo(order.totalKobo)}
                                                 <p className="text-[11px] font-normal text-zinc-500">
-                                                    {order.paymentStatus}
+                                                    {PAYMENT_LABELS[order.paymentStatus] ||
+                                                        order.paymentStatus}
                                                 </p>
                                             </td>
                                             <td className="px-6 py-4">

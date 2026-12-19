@@ -264,6 +264,25 @@ export interface AdminOrder extends OrderDetail {
     };
 }
 
+export interface AdminDashboardStats {
+    totalOrders: number;
+    totalUsers: number;
+    totalProducts: number;
+    outOfStockCount: number;
+    lowStockCount: number;
+    paymentExceptionCount: number;
+}
+
+export interface AdminDashboardResponse {
+    stats: AdminDashboardStats;
+    recentOrders: AdminOrder[];
+}
+
+export interface AdminOrderFilters {
+    fulfillmentStatus?: FulfillmentStatus;
+    paymentStatus?: PaymentStatus;
+}
+
 export interface CourierOrder extends OrderDetail {
     customer: {
         name: string;

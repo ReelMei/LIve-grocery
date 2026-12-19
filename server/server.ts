@@ -14,6 +14,7 @@ import checkoutRouter from "./routes/checkoutRoutes.js";
 import paymentWebhookRouter from "./routes/paymentWebhookRoutes.js";
 import deliverySettingsRouter from "./routes/deliverySettingsRoutes.js";
 import adminDeliverySettingsRouter from "./routes/adminDeliverySettingsRoutes.js";
+import adminRouter from "./routes/adminRoutes.js";
 import { serve } from "inngest/express";
 import { inngest, functions } from "./inngest/index.js"
 
@@ -53,6 +54,7 @@ app.use('/api/checkout', checkoutRouter)
 app.use('/api/delivery-settings', deliverySettingsRouter)
 app.use('/api/admin/delivery-settings', adminDeliverySettingsRouter)
 app.use('/api/admin/couriers', courierRouter)
+app.use('/api/admin', adminRouter)
 app.use('/api/courier', courierDeliveryRouter)
 app.use("/api/inngest", serve({ client: inngest, functions }));
 

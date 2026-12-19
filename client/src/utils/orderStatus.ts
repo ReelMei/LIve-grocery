@@ -1,0 +1,48 @@
+import type { FulfillmentStatus, PaymentStatus } from "../Types";
+
+export const FULFILLMENT_STATUS_VALUES: FulfillmentStatus[] = [
+    "AWAITING_PAYMENT",
+    "CONFIRMED",
+    "ADMIN_REVIEW",
+    "ASSIGNED",
+    "PACKED",
+    "OUT_FOR_DELIVERY",
+    "DELIVERED",
+    "CANCELLED",
+];
+
+export const PAYMENT_STATUS_VALUES: PaymentStatus[] = [
+    "PENDING",
+    "PAID",
+    "FAILED",
+    "EXPIRED",
+];
+
+export const FULFILLMENT_LABELS: Record<FulfillmentStatus, string> = {
+    AWAITING_PAYMENT: "Awaiting Payment",
+    CONFIRMED: "Confirmed",
+    ADMIN_REVIEW: "Admin Review",
+    ASSIGNED: "Assigned",
+    PACKED: "Packed",
+    OUT_FOR_DELIVERY: "Out for Delivery",
+    DELIVERED: "Delivered",
+    CANCELLED: "Cancelled",
+};
+
+export const FULFILLMENT_COLORS: Record<FulfillmentStatus, string> = {
+    AWAITING_PAYMENT: "bg-zinc-100 text-zinc-700",
+    CONFIRMED: "bg-amber-100 text-amber-800",
+    ADMIN_REVIEW: "bg-orange-100 text-orange-800",
+    ASSIGNED: "bg-indigo-100 text-indigo-800",
+    PACKED: "bg-cyan-100 text-cyan-800",
+    OUT_FOR_DELIVERY: "bg-purple-100 text-purple-800",
+    DELIVERED: "bg-green-100 text-green-800",
+    CANCELLED: "bg-red-100 text-red-800",
+};
+
+export const PAYMENT_LABELS: Record<PaymentStatus, string> = {
+    PENDING: "Pending",
+    PAID: "Paid",
+    FAILED: "Failed",
+    EXPIRED: "Expired",
+};
