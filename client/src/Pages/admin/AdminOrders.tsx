@@ -35,7 +35,9 @@ export default function AdminOrders() {
     const [couriers, setCouriers] = useState<AdminCourier[]>([]);
     const [initialLoading, setInitialLoading] = useState(true);
     const [ordersLoading, setOrdersLoading] = useState(false);
-    const [pageError, setPageError] = useState("");
+    const [ordersError, setOrdersError] = useState("");
+    const [couriersError, setCouriersError] = useState("");
+    const [actionError, setActionError] = useState("");
     const [fulfillmentFilter, setFulfillmentFilter] = useState<FulfillmentStatus | "">("");
     const [paymentFilter, setPaymentFilter] = useState<PaymentStatus | "">("");
     const [reloadKey, setReloadKey] = useState(0);
@@ -61,6 +63,7 @@ export default function AdminOrders() {
             .then((fetchedCouriers) => {
                 if (controller.signal.aborted) return;
                 setCouriers(fetchedCouriers.filter((c) => c.isActive));
+                setCouriersError("");
             })
             .catch((err: unknown) => {
                 if (controller.signal.aborted) return;
@@ -69,9 +72,9 @@ export default function AdminOrders() {
                         expireSession(token);
                         return;
                     }
-                    setPageError(err.message);
+                    setCouriersError(err.message);
                 } else {
-                    setPageError("Could not load delivery partners.");
+                    setCouriersError("Could not load delivery partners.");
                 }
             });
 
@@ -90,7 +93,7 @@ export default function AdminOrders() {
             .then((fetchedOrders) => {
                 if (controller.signal.aborted) return;
                 setOrders(fetchedOrders);
-                setPageError("");
+                setOrdersError("");
             })
             .catch((err: unknown) => {
                 if (controller.signal.aborted) return;
@@ -99,9 +102,9 @@ export default function AdminOrders() {
                         expireSession(token);
                         return;
                     }
-                    setPageError(err.message);
+                    setOrdersError(err.message);
                 } else {
-                    setPageError("Could not load orders.");
+                    setOrdersError("Could not load orders.");
                 }
             })
             .finally(() => {
@@ -116,7 +119,9 @@ export default function AdminOrders() {
 
     const handleRetry = () => {
         setOrdersLoading(true);
-        setPageError("");
+        setOrdersError("");
+        setCouriersError("");
+        setActionError("");
         setReloadKey((k) => k + 1);
     };
 
@@ -213,7 +218,7 @@ export default function AdminOrders() {
     const handleResolveReview = async (orderId: string) => {
         if (!token || resolvingOrderId) return;
         setResolvingOrderId(orderId);
-        setPageError("");
+        setActionError("");
         try {
             const updated = await updateAdminOrderStatus(orderId, "CONFIRMED", token);
             setOrders((prev) =>
@@ -228,9 +233,9 @@ export default function AdminOrders() {
                     expireSession(token);
                     return;
                 }
-                setPageError(err.message);
+                setActionError(err.message);
             } else {
-                setPageError("Could not update order status.");
+                setActionError("Could not update order status.");
             }
         } finally {
             setResolvingOrderId(null);
@@ -239,6 +244,7 @@ export default function AdminOrders() {
 
     if (initialLoading) return <Loading />;
 
+    const displayError = ordersError || couriersError || actionError;
     const hasActiveFilters = Boolean(fulfillmentFilter || paymentFilter);
 
     return (
@@ -313,12 +319,12 @@ export default function AdminOrders() {
                     </div>
                 </div>
 
-                {pageError && (
+                {displayError && (
                     <div
                         role="alert"
                         className="mx-6 mt-4 rounded-xl bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700 flex items-center justify-between gap-4"
                     >
-                        <span>{pageError}</span>
+                        <span>{displayError}</span>
                         <button
                             type="button"
                             onClick={handleRetry}
