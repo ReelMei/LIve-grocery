@@ -16,9 +16,14 @@ const customerName = `Ops Shopper ${runId}`;
 const categorySlug = `e2e-admin-ops-cat-${runId}`;
 const oosSku = `E2E-OPS-OOS-${runId}`;
 const lowSku = `E2E-OPS-LOW-${runId}`;
+const inactiveOosSku = `E2E-OPS-INACT-${runId}`;
+const dupAttemptRef1 = `E2E-PAY-DUP-1-${runId}`;
+const dupAttemptRef2 = `E2E-PAY-DUP-2-${runId}`;
+const cancelledAttemptRef = `E2E-PAY-CANC-${runId}`;
 
 let confirmedOrderId = "";
 let adminReviewOrderId = "";
+let paidCancelledOrderId = "";
 let pendingOrderId = "";
 
 test.beforeAll(() => {
@@ -99,6 +104,26 @@ test.beforeAll(() => {
            },
          });
 
+         await prisma.product.create({
+           data: {
+             name: ${JSON.stringify(`E2E Inactive OOS Yam ${runId}`)},
+             sku: ${JSON.stringify(inactiveOosSku)},
+             description: "Inactive out of stock test product",
+             price: 2200,
+             priceKobo: 220000,
+             unit: "pack",
+             portionUnit: "pack",
+             basePortionSize: 1,
+             inventoryMode: "PREPACKED",
+             image: "https://example.com/yam.png",
+             stock: 0,
+             isActive: false,
+             category: category.name,
+             categoryId: category.id,
+             inventoryBalance: { create: { onHand: 0, reserved: 0 } },
+           },
+         });
+
          const baseTime = Date.now() + 120_000;
          const address = {
            label: "Home",
@@ -110,7 +135,23 @@ test.beforeAll(() => {
            lng: null,
          };
 
-         const makeOrder = async (paymentStatus: "PAID" | "PENDING", fulfillmentStatus: "CONFIRMED" | "ADMIN_REVIEW" | "AWAITING_PAYMENT", totalKobo: number, offsetMs: number) => {
+         const makeOrder = async (
+           paymentStatus: "PAID" | "PENDING",
+           fulfillmentStatus: "CONFIRMED" | "ADMIN_REVIEW" | "AWAITING_PAYMENT" | "CANCELLED",
+           totalKobo: number,
+           offsetMs: number,
+           extra?: {
+             adminReviewReason?: string | null;
+             paymentAttempts?: Array<{
+               reference: string;
+               amountKobo: number;
+               status: "SUCCEEDED" | "FAILED";
+               providerStatus?: string | null;
+               failureReason?: string | null;
+               createdAtOffsetMs?: number;
+             }>;
+           },
+         ) => {
            const createdAt = new Date(baseTime + offsetMs);
            return prisma.order.create({
              data: {
@@ -124,6 +165,7 @@ test.beforeAll(() => {
                totalKobo,
                paymentStatus,
                fulfillmentStatus,
+               adminReviewReason: extra?.adminReviewReason ?? null,
                idempotencyKey: randomUUID(),
                requestFingerprint: randomUUID(),
                retryExpiresAt: new Date(createdAt.getTime() + 86400000),
@@ -137,16 +179,67 @@ test.beforeAll(() => {
                    timestamp: createdAt.toISOString(),
                  },
                ],
+               ...(extra?.paymentAttempts && extra.paymentAttempts.length > 0
+                 ? {
+                     paymentAttempts: {
+                       create: extra.paymentAttempts.map((a) => ({
+                         idempotencyKey: randomUUID(),
+                         requestFingerprint: randomUUID(),
+                         provider: "PAYSTACK",
+                         reference: a.reference,
+                         amountKobo: a.amountKobo,
+                         currency: "NGN",
+                         status: a.status,
+                         providerStatus: a.providerStatus ?? null,
+                         failureReason: a.failureReason ?? null,
+                         reconcileUntil: new Date(createdAt.getTime() + 86400000),
+                         verifiedAt: a.status === "SUCCEEDED" ? createdAt : null,
+                         createdAt: new Date(createdAt.getTime() + (a.createdAtOffsetMs ?? 0)),
+                       })),
+                     },
+                   }
+                 : {}),
              },
            });
          };
 
          const pendingOrder = await makeOrder("PENDING", "AWAITING_PAYMENT", 195000, 1000);
-         const adminReviewOrder = await makeOrder("PAID", "ADMIN_REVIEW", 325000, 2000);
+         const paidCancelledOrder = await makeOrder("PAID", "CANCELLED", 285000, 1500, {
+           adminReviewReason: null,
+           paymentAttempts: [
+             {
+               reference: ${JSON.stringify(cancelledAttemptRef)},
+               amountKobo: 285000,
+               status: "SUCCEEDED",
+               providerStatus: "success",
+             },
+           ],
+         });
+         const adminReviewOrder = await makeOrder("PAID", "ADMIN_REVIEW", 325000, 2000, {
+           adminReviewReason: "DUPLICATE_PAYMENT_ATTEMPT",
+           paymentAttempts: [
+             {
+               reference: ${JSON.stringify(dupAttemptRef1)},
+               amountKobo: 325000,
+               status: "FAILED",
+               providerStatus: "failed",
+               failureReason: "Declined by bank",
+               createdAtOffsetMs: 100,
+             },
+             {
+               reference: ${JSON.stringify(dupAttemptRef2)},
+               amountKobo: 325000,
+               status: "SUCCEEDED",
+               providerStatus: "success",
+               createdAtOffsetMs: 200,
+             },
+           ],
+         });
          const confirmedOrder = await makeOrder("PAID", "CONFIRMED", 475000, 3000);
 
          console.log("CONFIRMED_ORDER_ID=" + confirmedOrder.id);
          console.log("ADMIN_REVIEW_ORDER_ID=" + adminReviewOrder.id);
+         console.log("PAID_CANCELLED_ORDER_ID=" + paidCancelledOrder.id);
          console.log("PENDING_ORDER_ID=" + pendingOrder.id);
          await prisma.$disconnect();
        })();`,
@@ -160,12 +253,14 @@ test.beforeAll(() => {
 
   const confirmedMatch = output.match(/CONFIRMED_ORDER_ID=([^\s]+)/);
   const reviewMatch = output.match(/ADMIN_REVIEW_ORDER_ID=([^\s]+)/);
+  const cancelledMatch = output.match(/PAID_CANCELLED_ORDER_ID=([^\s]+)/);
   const pendingMatch = output.match(/PENDING_ORDER_ID=([^\s]+)/);
-  if (!confirmedMatch || !reviewMatch || !pendingMatch) {
+  if (!confirmedMatch || !reviewMatch || !cancelledMatch || !pendingMatch) {
     throw new Error(`Failed to seed orders: ${output}`);
   }
   confirmedOrderId = confirmedMatch[1];
   adminReviewOrderId = reviewMatch[1];
+  paidCancelledOrderId = cancelledMatch[1];
   pendingOrderId = pendingMatch[1];
 });
 
@@ -179,11 +274,11 @@ test.afterAll(() => {
       "-e",
       `import { prisma } from "./config/prisma.ts";
        (async () => {
-         const orderIds = ${JSON.stringify([confirmedOrderId, adminReviewOrderId, pendingOrderId].filter(Boolean))};
+         const orderIds = ${JSON.stringify([confirmedOrderId, adminReviewOrderId, paidCancelledOrderId, pendingOrderId].filter(Boolean))};
          if (orderIds.length > 0) {
            await prisma.order.deleteMany({ where: { id: { in: orderIds } } });
          }
-         await prisma.product.deleteMany({ where: { sku: { in: [${JSON.stringify(oosSku)}, ${JSON.stringify(lowSku)}] } } });
+         await prisma.product.deleteMany({ where: { sku: { in: [${JSON.stringify(oosSku)}, ${JSON.stringify(lowSku)}, ${JSON.stringify(inactiveOosSku)}] } } });
          await prisma.category.deleteMany({ where: { slug: ${JSON.stringify(categorySlug)} } });
          await prisma.user.deleteMany({ where: { email: ${JSON.stringify(customerEmail)} } });
          await prisma.$disconnect();
@@ -278,4 +373,110 @@ test("E05-REQ-05: admin views live NGN dashboard metrics and filters the order q
   await expect(page.locator("tr", { hasText: confirmedCode })).toBeVisible();
   await expect(page.locator("tr", { hasText: reviewCode })).toBeVisible();
   await expect(page.locator("tr", { hasText: pendingCode })).toBeVisible();
+});
+
+test("E05-REQ-10: admin reviews stock warnings and payment exceptions across /admin, /admin/products, and /admin/orders", async ({
+  page,
+}) => {
+  await page.goto("/login");
+  await page.getByLabel("Email").fill(adminEmail);
+  await page.getByLabel("Password").fill(adminPassword);
+  await page.getByRole("button", { name: "Login", exact: true }).click();
+  await expect(page).toHaveURL(/\/$/);
+
+  const oosName = `E2E OOS Rice ${runId}`;
+  const lowName = `E2E Low Beans ${runId}`;
+  const inactiveOosName = `E2E Inactive OOS Yam ${runId}`;
+  const confirmedCode = `#${confirmedOrderId.slice(-8).toUpperCase()}`;
+  const reviewCode = `#${adminReviewOrderId.slice(-8).toUpperCase()}`;
+  const cancelledCode = `#${paidCancelledOrderId.slice(-8).toUpperCase()}`;
+  const pendingCode = `#${pendingOrderId.slice(-8).toUpperCase()}`;
+
+  // 1. Verify /admin summary sections
+  await page.goto("/admin");
+  const stockSection = page.getByRole("region", { name: "Stock Warnings" });
+  await expect(stockSection).toBeVisible();
+  await expect(stockSection).toContainText(oosName);
+  await expect(stockSection).toContainText(lowName);
+  await expect(stockSection).not.toContainText(inactiveOosName);
+
+  const exceptionsSection = page.getByRole("region", { name: "Payment Exception Queue" });
+  await expect(exceptionsSection).toBeVisible();
+  await expect(exceptionsSection).toContainText(reviewCode);
+  await expect(exceptionsSection).toContainText("Duplicate Payment Attempt");
+  await expect(exceptionsSection).toContainText(cancelledCode);
+  await expect(exceptionsSection).toContainText("Paid After Cancellation (Refund Review)");
+  await expect(exceptionsSection).not.toContainText(confirmedCode);
+
+  // 2. Navigate via Manage Stock -> /admin/products?stock=warnings
+  await stockSection.getByRole("link", { name: /Manage Stock/i }).click();
+  await expect(page).toHaveURL(/\/admin\/products\?stock=warnings$/);
+
+  const oosRow = page.locator("tr", { hasText: oosName });
+  const lowRow = page.locator("tr", { hasText: lowName });
+  await expect(oosRow).toBeVisible();
+  await expect(oosRow).toHaveAttribute("data-warning-level", "OUT_OF_STOCK");
+  await expect(oosRow).toContainText("Out of stock");
+
+  await expect(lowRow).toBeVisible();
+  await expect(lowRow).toHaveAttribute("data-warning-level", "LOW_STOCK");
+  await expect(lowRow).toContainText("Low stock");
+
+  // Inactive OOS product must not appear in stock warnings filter
+  await expect(page.locator("tr", { hasText: inactiveOosName })).toHaveCount(0);
+
+  // Filter to Out of Stock only
+  await page.getByRole("button", { name: /^Out of Stock \(/ }).click();
+  await expect(page).toHaveURL(/\/admin\/products\?stock=out$/);
+  await expect(oosRow).toBeVisible();
+  await expect(lowRow).toHaveCount(0);
+
+  // Filter to Low Stock only
+  await page.getByRole("button", { name: /^Low Stock \(/ }).click();
+  await expect(page).toHaveURL(/\/admin\/products\?stock=low$/);
+  await expect(lowRow).toBeVisible();
+  await expect(oosRow).toHaveCount(0);
+
+  // Switch to All Products and confirm inactive product is visible without warning highlight
+  await page.getByRole("button", { name: /^All Products \(/ }).click();
+  const inactiveRow = page.locator("tr", { hasText: inactiveOosName });
+  await expect(inactiveRow).toBeVisible();
+  await expect(inactiveRow).toHaveAttribute("data-warning-level", "NONE");
+  await expect(inactiveRow).toContainText("Inactive");
+  await expect(inactiveRow).not.toContainText("Out of stock");
+
+  // 3. Navigate via /admin -> Review Queue -> /admin/orders?queue=exceptions
+  await page.goto("/admin");
+  await page
+    .getByRole("region", { name: "Payment Exception Queue" })
+    .getByRole("link", { name: /Review Queue/i })
+    .click();
+  await expect(page).toHaveURL(/\/admin\/orders\?queue=exceptions$/);
+
+  const reviewExRow = page.locator("tr", { hasText: reviewCode });
+  await expect(reviewExRow).toBeVisible();
+  await expect(reviewExRow).toContainText("Duplicate Payment Attempt");
+  await expect(reviewExRow).toContainText(dupAttemptRef1);
+  await expect(reviewExRow).toContainText(dupAttemptRef2);
+  await expect(reviewExRow).toContainText("Declined by bank");
+
+  const cancelledExRow = page.locator("tr", { hasText: cancelledCode });
+  await expect(cancelledExRow).toBeVisible();
+  await expect(cancelledExRow).toContainText("Paid After Cancellation (Refund Review)");
+  await expect(cancelledExRow).toContainText(cancelledAttemptRef);
+
+  await expect(page.locator("tr", { hasText: confirmedCode })).toHaveCount(0);
+  await expect(page.locator("tr", { hasText: pendingCode })).toHaveCount(0);
+
+  // Clear filters restores normal orders; Payment Exceptions button re-applies exceptions queue
+  await page.getByRole("button", { name: "Clear filters" }).click();
+  await expect(page).toHaveURL(/\/admin\/orders$/);
+  await expect(page.locator("tr", { hasText: confirmedCode })).toBeVisible();
+  await expect(page.locator("tr", { hasText: pendingCode })).toBeVisible();
+
+  await page.getByRole("button", { name: "Payment Exceptions" }).click();
+  await expect(page).toHaveURL(/\/admin\/orders\?queue=exceptions$/);
+  await expect(page.locator("tr", { hasText: reviewCode })).toBeVisible();
+  await expect(page.locator("tr", { hasText: cancelledCode })).toBeVisible();
+  await expect(page.locator("tr", { hasText: confirmedCode })).toHaveCount(0);
 });

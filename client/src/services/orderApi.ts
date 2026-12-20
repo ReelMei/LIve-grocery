@@ -4,6 +4,9 @@ import type {
   AdminDashboardResponse,
   AdminOrder,
   AdminOrderFilters,
+  AdminPaymentExceptionOrder,
+  AdminPaymentExceptionsResponse,
+  AdminStockWarningsResponse,
   CheckoutPayload,
   CheckoutResponse,
   CourierOrder,
@@ -175,6 +178,29 @@ export async function fetchAdminOrders(
   const query = params.toString();
   const { orders } = await apiRequest<{ orders: AdminOrder[] }>(
     `/admin/orders${query ? `?${query}` : ""}`,
+    { signal },
+    token,
+  );
+  return orders;
+}
+
+export async function fetchAdminStockWarnings(
+  token: string,
+  signal?: AbortSignal,
+): Promise<AdminStockWarningsResponse> {
+  return apiRequest<AdminStockWarningsResponse>(
+    "/admin/stock-warnings",
+    { signal },
+    token,
+  );
+}
+
+export async function fetchAdminPaymentExceptions(
+  token: string,
+  signal?: AbortSignal,
+): Promise<AdminPaymentExceptionOrder[]> {
+  const { orders } = await apiRequest<AdminPaymentExceptionsResponse>(
+    "/admin/payment-exceptions",
     { signal },
     token,
   );

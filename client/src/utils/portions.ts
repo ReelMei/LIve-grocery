@@ -114,6 +114,35 @@ export function calculatePortionSummary(
   };
 }
 
+export const LOW_STOCK_PORTION_THRESHOLD = 5;
+
+export function getAvailablePortions(
+  product: Pick<Product, "inventory" | "stock" | "inventoryMode" | "basePortionSize">,
+): number {
+  const rawAvailable = product.inventory?.available ?? product.stock ?? 0;
+  const availableUnits = Math.max(0, rawAvailable);
+  const mode = product.inventory?.mode ?? product.inventoryMode ?? "PREPACKED";
+
+  if (mode === "BULK") {
+    const basePortionSize = Math.max(1, product.basePortionSize ?? 1);
+    return Math.floor(availableUnits / basePortionSize);
+  }
+
+  return availableUnits;
+}
+
+export function getActiveStockWarningLevel(
+  product: Pick<Product, "isActive" | "inventory" | "stock" | "inventoryMode" | "basePortionSize">,
+): "OUT_OF_STOCK" | "LOW_STOCK" | null {
+  if (product.isActive === false) return null;
+  const availablePortions = getAvailablePortions(product);
+  if (availablePortions === 0) return "OUT_OF_STOCK";
+  if (availablePortions >= 1 && availablePortions <= LOW_STOCK_PORTION_THRESHOLD) {
+    return "LOW_STOCK";
+  }
+  return null;
+}
+
 export function formatAvailableStock(product: Pick<Product, "inventory" | "stock" | "inventoryMode" | "portionUnit">): string {
   const available = product.inventory?.available ?? product.stock ?? 0;
   const mode = product.inventory?.mode ?? product.inventoryMode ?? "PREPACKED";

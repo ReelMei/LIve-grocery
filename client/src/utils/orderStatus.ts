@@ -46,3 +46,35 @@ export const PAYMENT_LABELS: Record<PaymentStatus, string> = {
     FAILED: "Failed",
     EXPIRED: "Expired",
 };
+
+export const EXCEPTION_REASON_LABELS: Record<string, string> = {
+    DUPLICATE_PAYMENT_ATTEMPT: "Duplicate Payment Attempt",
+    LATE_PAYMENT_INSUFFICIENT_STOCK: "Late Payment (Insufficient Stock)",
+    PAID_AFTER_CANCELLATION_REFUND_REVIEW: "Paid After Cancellation (Refund Review)",
+    ADMIN_REVIEW_REQUIRED: "Admin Review Required",
+    AMOUNT_MISMATCH: "Payment Amount Mismatch",
+    CURRENCY_MISMATCH: "Payment Currency Mismatch",
+    PAYMENT_EXCEPTION: "Payment Exception",
+};
+
+export function formatExceptionReason(reason: string | null | undefined): string {
+    if (!reason) return "Payment Exception";
+    if (EXCEPTION_REASON_LABELS[reason]) {
+        return EXCEPTION_REASON_LABELS[reason];
+    }
+    return reason
+        .split("_")
+        .filter(Boolean)
+        .map((part) => part.charAt(0).toUpperCase() + part.slice(1).toLowerCase())
+        .join(" ");
+}
+
+export function isPaymentExceptionOrder(order: {
+    paymentStatus: PaymentStatus;
+    fulfillmentStatus: FulfillmentStatus;
+}): boolean {
+    return (
+        order.fulfillmentStatus === "ADMIN_REVIEW" ||
+        (order.paymentStatus === "PAID" && order.fulfillmentStatus === "CANCELLED")
+    );
+}

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { TruckIcon } from "lucide-react";
+import { useSearchParams } from "react-router-dom";
+import { ShieldAlertIcon, TruckIcon } from "lucide-react";
 import toast from "react-hot-toast";
 import { ApiError } from "../../api";
 import Loading from "../../Components/Loading";
@@ -8,6 +9,7 @@ import {
     assignOrderToCourier,
     fetchAdminCouriers,
     fetchAdminOrders,
+    fetchAdminPaymentExceptions,
     reassignOrderToCourier,
     updateAdminOrderStatus,
 } from "../../services/orderApi";
@@ -15,23 +17,35 @@ import type {
     AdminCourier,
     AdminOrder,
     AdminOrderFilters,
+    AdminPaymentAttemptDetail,
+    AdminPaymentExceptionOrder,
     FulfillmentStatus,
     PaymentStatus,
 } from "../../Types";
 import {
+    formatExceptionReason,
     FULFILLMENT_COLORS,
     FULFILLMENT_LABELS,
     FULFILLMENT_STATUS_VALUES,
+    isPaymentExceptionOrder,
     PAYMENT_LABELS,
     PAYMENT_STATUS_VALUES,
 } from "../../utils/orderStatus";
 import { formatNairaFromKobo } from "../../utils/portions";
 
+type AdminOrderRow = AdminOrder & {
+    exceptionCategory?: string;
+    exceptionReason?: string;
+    paymentAttempts?: AdminPaymentAttemptDetail[];
+};
+
 export default function AdminOrders() {
     const { state, expireSession } = useAuth();
     const token = state.status === "authenticated" ? state.session.token : undefined;
+    const [searchParams, setSearchParams] = useSearchParams();
+    const isExceptionsQueue = searchParams.get("queue") === "exceptions";
 
-    const [orders, setOrders] = useState<AdminOrder[]>([]);
+    const [orders, setOrders] = useState<AdminOrderRow[]>([]);
     const [couriers, setCouriers] = useState<AdminCourier[]>([]);
     const [initialLoading, setInitialLoading] = useState(true);
     const [ordersLoading, setOrdersLoading] = useState(false);
@@ -84,12 +98,18 @@ export default function AdminOrders() {
     useEffect(() => {
         if (!token) return;
         const controller = new AbortController();
-        const filters: AdminOrderFilters = {
-            ...(fulfillmentFilter ? { fulfillmentStatus: fulfillmentFilter } : {}),
-            ...(paymentFilter ? { paymentStatus: paymentFilter } : {}),
-        };
+        const request: Promise<AdminOrderRow[]> = isExceptionsQueue
+            ? fetchAdminPaymentExceptions(token, controller.signal)
+            : fetchAdminOrders(
+                  token,
+                  {
+                      ...(fulfillmentFilter ? { fulfillmentStatus: fulfillmentFilter } : {}),
+                      ...(paymentFilter ? { paymentStatus: paymentFilter } : {}),
+                  },
+                  controller.signal,
+              );
 
-        fetchAdminOrders(token, filters, controller.signal)
+        request
             .then((fetchedOrders) => {
                 if (controller.signal.aborted) return;
                 setOrders(fetchedOrders);
@@ -104,7 +124,11 @@ export default function AdminOrders() {
                     }
                     setOrdersError(err.message);
                 } else {
-                    setOrdersError("Could not load orders.");
+                    setOrdersError(
+                        isExceptionsQueue
+                            ? "Could not load payment exceptions."
+                            : "Could not load orders.",
+                    );
                 }
             })
             .finally(() => {
@@ -115,7 +139,7 @@ export default function AdminOrders() {
             });
 
         return () => controller.abort();
-    }, [token, expireSession, fulfillmentFilter, paymentFilter, reloadKey]);
+    }, [token, expireSession, isExceptionsQueue, fulfillmentFilter, paymentFilter, reloadKey]);
 
     const handleRetry = () => {
         setOrdersLoading(true);
@@ -125,18 +149,42 @@ export default function AdminOrders() {
         setReloadKey((k) => k + 1);
     };
 
+    const setExceptionsQueueParam = (enabled: boolean) => {
+        const nextParams = new URLSearchParams(searchParams);
+        if (enabled) {
+            nextParams.set("queue", "exceptions");
+        } else {
+            nextParams.delete("queue");
+        }
+        setSearchParams(nextParams, { replace: true });
+    };
+
+    const handleToggleExceptionsQueue = () => {
+        setOrdersLoading(true);
+        if (!isExceptionsQueue) {
+            setFulfillmentFilter("");
+            setPaymentFilter("");
+            setExceptionsQueueParam(true);
+        } else {
+            setExceptionsQueueParam(false);
+        }
+    };
+
     const handleFulfillmentFilterChange = (value: string) => {
         setOrdersLoading(true);
+        if (isExceptionsQueue) setExceptionsQueueParam(false);
         setFulfillmentFilter(value as FulfillmentStatus | "");
     };
 
     const handlePaymentFilterChange = (value: string) => {
         setOrdersLoading(true);
+        if (isExceptionsQueue) setExceptionsQueueParam(false);
         setPaymentFilter(value as PaymentStatus | "");
     };
 
     const handleClearFilters = () => {
         setOrdersLoading(true);
+        if (isExceptionsQueue) setExceptionsQueueParam(false);
         setFulfillmentFilter("");
         setPaymentFilter("");
     };
@@ -224,7 +272,12 @@ export default function AdminOrders() {
             setOrders((prev) =>
                 prev
                     .map((o) => (o.id === updated.id ? { ...o, ...updated } : o))
-                    .filter((o) => !fulfillmentFilter || o.fulfillmentStatus === fulfillmentFilter),
+                    .filter((o) => {
+                        if (isExceptionsQueue) {
+                            return isPaymentExceptionOrder(o);
+                        }
+                        return !fulfillmentFilter || o.fulfillmentStatus === fulfillmentFilter;
+                    }),
             );
             toast.success("Order confirmed for dispatch.");
         } catch (err) {
@@ -245,7 +298,7 @@ export default function AdminOrders() {
     if (initialLoading) return <Loading />;
 
     const displayError = ordersError || couriersError || actionError;
-    const hasActiveFilters = Boolean(fulfillmentFilter || paymentFilter);
+    const hasActiveFilters = Boolean(isExceptionsQueue || fulfillmentFilter || paymentFilter);
 
     return (
         <>
@@ -261,6 +314,20 @@ export default function AdminOrders() {
                     </div>
 
                     <div className="flex flex-wrap items-center gap-3">
+                        <button
+                            type="button"
+                            aria-pressed={isExceptionsQueue}
+                            onClick={handleToggleExceptionsQueue}
+                            className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl border transition-colors ${
+                                isExceptionsQueue
+                                    ? "bg-purple-700 text-white border-purple-700"
+                                    : "bg-purple-50 text-purple-800 border-purple-200 hover:bg-purple-100"
+                            }`}
+                        >
+                            <ShieldAlertIcon className="size-3.5" />
+                            Payment Exceptions
+                        </button>
+
                         <div className="flex items-center gap-2">
                             <label
                                 htmlFor="admin-fulfillment-filter"
@@ -372,16 +439,85 @@ export default function AdminOrders() {
                                     const canResolveReview =
                                         order.paymentStatus === "PAID" &&
                                         order.fulfillmentStatus === "ADMIN_REVIEW";
+                                    const isException = isPaymentExceptionOrder(order);
+                                    const exceptionCode =
+                                        order.exceptionCategory ??
+                                        order.exceptionReason ??
+                                        order.adminReviewReason ??
+                                        (order.paymentStatus === "PAID" &&
+                                        order.fulfillmentStatus === "CANCELLED"
+                                            ? "PAID_AFTER_CANCELLATION_REFUND_REVIEW"
+                                            : "ADMIN_REVIEW_REQUIRED");
+                                    const attempts: AdminPaymentAttemptDetail[] =
+                                        (order as AdminPaymentExceptionOrder).paymentAttempts ?? [];
 
                                     return (
-                                        <tr key={order.id} className="hover:bg-zinc-50/50 transition-colors">
-                                            <td className="px-6 py-4">
+                                        <tr
+                                            key={order.id}
+                                            className={`transition-colors ${
+                                                isException
+                                                    ? "bg-purple-50/30 hover:bg-purple-50/60"
+                                                    : "hover:bg-zinc-50/50"
+                                            }`}
+                                        >
+                                            <td className="px-6 py-4 align-top">
                                                 <p className="font-semibold text-zinc-900">
                                                     #{order.id.slice(-8).toUpperCase()}
                                                 </p>
                                                 <p className="text-xs text-zinc-500">
                                                     {new Date(order.createdAt).toLocaleString()}
                                                 </p>
+                                                {isException && (
+                                                    <div className="mt-2 space-y-1.5 whitespace-normal max-w-xs">
+                                                        <span
+                                                            title={exceptionCode}
+                                                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-purple-100 text-purple-800"
+                                                        >
+                                                            {formatExceptionReason(exceptionCode)}
+                                                        </span>
+                                                        {attempts.length > 0 && (
+                                                            <div className="space-y-1 pt-0.5">
+                                                                <p className="text-[11px] font-semibold text-zinc-600">
+                                                                    Payment Attempts ({attempts.length})
+                                                                </p>
+                                                                <ul className="space-y-1">
+                                                                    {attempts.map((attempt) => (
+                                                                        <li
+                                                                            key={attempt.id}
+                                                                            className="text-[11px] text-zinc-600 bg-white border border-app-border rounded-lg px-2 py-1"
+                                                                        >
+                                                                            <div className="flex items-center justify-between gap-2">
+                                                                                <span className="font-mono text-[10px] text-zinc-800 break-all">
+                                                                                    {attempt.reference}
+                                                                                </span>
+                                                                                <span className="font-semibold text-zinc-700 shrink-0">
+                                                                                    {attempt.status}
+                                                                                </span>
+                                                                            </div>
+                                                                            <div className="text-[10px] text-zinc-500 flex items-center justify-between gap-2 mt-0.5">
+                                                                                <span>
+                                                                                    {formatNairaFromKobo(
+                                                                                        attempt.amountKobo,
+                                                                                    )}
+                                                                                </span>
+                                                                                {attempt.providerStatus && (
+                                                                                    <span>
+                                                                                        {attempt.providerStatus}
+                                                                                    </span>
+                                                                                )}
+                                                                            </div>
+                                                                            {attempt.failureReason && (
+                                                                                <p className="text-[10px] text-red-600 mt-0.5">
+                                                                                    {attempt.failureReason}
+                                                                                </p>
+                                                                            )}
+                                                                        </li>
+                                                                    ))}
+                                                                </ul>
+                                                            </div>
+                                                        )}
+                                                    </div>
+                                                )}
                                             </td>
                                             <td className="px-6 py-4">
                                                 <p className="font-medium text-zinc-900">

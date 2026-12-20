@@ -6,6 +6,7 @@ import bcrypt from "bcrypt";
 import {
   FulfillmentStatus,
   InventoryMode,
+  PaymentAttemptStatus,
   PaymentStatus,
 } from "../generated/prisma/client.js";
 
@@ -110,7 +111,18 @@ async function seedOrder(params: {
   totalKobo?: number;
   deliveryPartnerId?: string | null;
   deliveryOtp?: string | null;
+  adminReviewReason?: string | null;
   createdAt?: Date;
+  paymentAttempts?: Array<{
+    reference: string;
+    amountKobo: number;
+    status: PaymentAttemptStatus;
+    provider?: string;
+    providerStatus?: string | null;
+    failureReason?: string | null;
+    verifiedAt?: Date | null;
+    createdAt?: Date;
+  }>;
 }) {
   const createdAt = params.createdAt ?? new Date();
   const totalKobo = params.totalKobo ?? 350000;
@@ -138,6 +150,7 @@ async function seedOrder(params: {
       requestFingerprint: randomUUID(),
       retryExpiresAt: new Date(createdAt.getTime() + 24 * 60 * 60 * 1000),
       paidAt: params.paymentStatus === PaymentStatus.PAID ? createdAt : null,
+      adminReviewReason: params.adminReviewReason ?? null,
       deliveryPartnerId: params.deliveryPartnerId ?? null,
       assignedAt: params.deliveryPartnerId ? createdAt : null,
       deliveryOtp: params.deliveryOtp ?? "",
@@ -150,6 +163,26 @@ async function seedOrder(params: {
           timestamp: createdAt.toISOString(),
         },
       ],
+      ...(params.paymentAttempts && params.paymentAttempts.length > 0
+        ? {
+            paymentAttempts: {
+              create: params.paymentAttempts.map((attempt) => ({
+                idempotencyKey: randomUUID(),
+                requestFingerprint: randomUUID(),
+                provider: attempt.provider ?? "PAYSTACK",
+                reference: attempt.reference,
+                amountKobo: attempt.amountKobo,
+                currency: "NGN",
+                status: attempt.status,
+                providerStatus: attempt.providerStatus ?? null,
+                failureReason: attempt.failureReason ?? null,
+                reconcileUntil: new Date(createdAt.getTime() + 24 * 60 * 60 * 1000),
+                verifiedAt: attempt.verifiedAt ?? null,
+                createdAt: attempt.createdAt ?? createdAt,
+              })),
+            },
+          }
+        : {}),
     },
   });
   createdOrderIds.push(order.id);
@@ -623,4 +656,290 @@ test("E05-REQ-04: GET /api/admin/orders rejects invalid or duplicate filter valu
   assert.equal(duplicatePayment.status, 400);
   assert.equal(typeof duplicatePayment.data?.message, "string");
   assert.ok(duplicatePayment.data?.fieldErrors?.paymentStatus);
+});
+
+test("INV-1: /api/admin/stock-warnings and /api/admin/payment-exceptions enforce 401/403 access control", async () => {
+  for (const path of ["/api/admin/stock-warnings", "/api/admin/payment-exceptions"]) {
+    const noToken = await api("GET", path);
+    assert.equal(noToken.status, 401, `${path} without token should return 401`);
+    assert.equal(typeof noToken.data?.message, "string");
+
+    const badToken = await api("GET", path, { token: "not-a-valid-jwt" });
+    assert.equal(badToken.status, 401, `${path} with invalid token should return 401`);
+    assert.equal(typeof badToken.data?.message, "string");
+
+    const custRes = await api("GET", path, { token: customerToken });
+    assert.equal(custRes.status, 403, `${path} as customer should return 403`);
+    assert.equal(typeof custRes.data?.message, "string");
+
+    const courierRes = await api("GET", path, { token: courierToken });
+    assert.equal(courierRes.status, 403, `${path} as courier should return 403`);
+    assert.equal(typeof courierRes.data?.message, "string");
+  }
+});
+
+test("E05-REQ-06, E05-REQ-07, INV-2: GET /api/admin/stock-warnings classifies active PREPACKED/BULK products and excludes inactive/healthy ones", async () => {
+  const activeOosPrepacked = await seedProduct({
+    name: `SW Active OOS Prepacked ${runId}`,
+    isActive: true,
+    basePortionSize: 1,
+    onHand: 2,
+    reserved: 2,
+    inventoryMode: InventoryMode.PREPACKED,
+  });
+  const activeLowBulk5 = await seedProduct({
+    name: `SW Active Low Bulk 5 ${runId}`,
+    isActive: true,
+    basePortionSize: 500,
+    onHand: 2500,
+    reserved: 0,
+    inventoryMode: InventoryMode.BULK,
+  });
+  const activeLowBulk2 = await seedProduct({
+    name: `SW Active Low Bulk 2 ${runId}`,
+    isActive: true,
+    basePortionSize: 500,
+    onHand: 1200,
+    reserved: 200,
+    inventoryMode: InventoryMode.BULK,
+  });
+  const activeHealthyPrepacked6 = await seedProduct({
+    name: `SW Active Healthy 6 ${runId}`,
+    isActive: true,
+    basePortionSize: 1,
+    onHand: 6,
+    reserved: 0,
+    inventoryMode: InventoryMode.PREPACKED,
+  });
+  const inactiveOos = await seedProduct({
+    name: `SW Inactive OOS ${runId}`,
+    isActive: false,
+    basePortionSize: 1,
+    onHand: 0,
+    reserved: 0,
+    inventoryMode: InventoryMode.PREPACKED,
+  });
+  const inactiveLow = await seedProduct({
+    name: `SW Inactive Low ${runId}`,
+    isActive: false,
+    basePortionSize: 1,
+    onHand: 2,
+    reserved: 0,
+    inventoryMode: InventoryMode.PREPACKED,
+  });
+
+  const [warningsRes, dashboardRes] = await Promise.all([
+    api("GET", "/api/admin/stock-warnings", { token: adminToken }),
+    api("GET", "/api/admin/dashboard", { token: adminToken }),
+  ]);
+
+  assert.equal(warningsRes.status, 200);
+  assert.equal(dashboardRes.status, 200);
+
+  const { outOfStock, lowStock, outOfStockCount, lowStockCount } = warningsRes.data!;
+  assert.equal(outOfStockCount, outOfStock.length);
+  assert.equal(lowStockCount, lowStock.length);
+  assert.equal(outOfStockCount, dashboardRes.data!.stats.outOfStockCount);
+  assert.equal(lowStockCount, dashboardRes.data!.stats.lowStockCount);
+
+  const foundOos = outOfStock.find((p: any) => p.id === activeOosPrepacked.id);
+  assert.ok(foundOos, "active 0-portion PREPACKED product should be in outOfStock");
+  assert.equal(foundOos.availablePortions, 0);
+  assert.equal(foundOos.availableUnits, 0);
+  assert.equal(foundOos.warningLevel, "OUT_OF_STOCK");
+
+  const foundLow2Idx = lowStock.findIndex((p: any) => p.id === activeLowBulk2.id);
+  const foundLow5Idx = lowStock.findIndex((p: any) => p.id === activeLowBulk5.id);
+  assert.ok(foundLow2Idx >= 0, "active 2-portion BULK product should be in lowStock");
+  assert.ok(foundLow5Idx >= 0, "active 5-portion BULK product should be in lowStock");
+  assert.ok(
+    foundLow2Idx < foundLow5Idx,
+    "lowStock should be sorted by availablePortions ascending",
+  );
+  assert.equal(lowStock[foundLow5Idx].availablePortions, 5);
+  assert.equal(lowStock[foundLow5Idx].availableUnits, 2500);
+  assert.equal(lowStock[foundLow5Idx].warningLevel, "LOW_STOCK");
+
+  const allWarningIds = new Set([
+    ...outOfStock.map((p: any) => p.id),
+    ...lowStock.map((p: any) => p.id),
+  ]);
+  assert.equal(
+    allWarningIds.has(activeHealthyPrepacked6.id),
+    false,
+    "6-portion active product must be omitted",
+  );
+  assert.equal(
+    allWarningIds.has(inactiveOos.id),
+    false,
+    "inactive OOS product must be omitted",
+  );
+  assert.equal(
+    allWarningIds.has(inactiveLow.id),
+    false,
+    "inactive low-stock product must be omitted",
+  );
+});
+
+test("E05-REQ-08, E05-REQ-09, INV-2, INV-3: GET /api/admin/payment-exceptions returns exception reasons, all payment attempts, omits deliveryOtp and resolved/confirmed orders", async () => {
+  const baseTime = Date.now() + 900_000;
+
+  const duplicateAttemptOrder = await seedOrder({
+    userId: customerId,
+    paymentStatus: PaymentStatus.PAID,
+    fulfillmentStatus: FulfillmentStatus.ADMIN_REVIEW,
+    adminReviewReason: "DUPLICATE_PAYMENT_ATTEMPT",
+    deliveryOtp: "112233",
+    totalKobo: 360000,
+    createdAt: new Date(baseTime + 1000),
+    paymentAttempts: [
+      {
+        reference: `PAY-DUP-1-${runId}`,
+        amountKobo: 360000,
+        status: PaymentAttemptStatus.FAILED,
+        provider: "PAYSTACK",
+        providerStatus: "failed",
+        failureReason: "Insufficient funds",
+        createdAt: new Date(baseTime + 1100),
+      },
+      {
+        reference: `PAY-DUP-2-${runId}`,
+        amountKobo: 360000,
+        status: PaymentAttemptStatus.SUCCEEDED,
+        provider: "PAYSTACK",
+        providerStatus: "success",
+        verifiedAt: new Date(baseTime + 1200),
+        createdAt: new Date(baseTime + 1200),
+      },
+    ],
+  });
+
+  const lateStockOrder = await seedOrder({
+    userId: customerId,
+    paymentStatus: PaymentStatus.PAID,
+    fulfillmentStatus: FulfillmentStatus.ADMIN_REVIEW,
+    adminReviewReason: "LATE_PAYMENT_INSUFFICIENT_STOCK",
+    deliveryOtp: "445566",
+    totalKobo: 480000,
+    createdAt: new Date(baseTime + 2000),
+    paymentAttempts: [
+      {
+        reference: `PAY-LATE-${runId}`,
+        amountKobo: 480000,
+        status: PaymentAttemptStatus.SUCCEEDED,
+        provider: "PAYSTACK",
+        providerStatus: "success",
+        verifiedAt: new Date(baseTime + 2100),
+        createdAt: new Date(baseTime + 2100),
+      },
+    ],
+  });
+
+  const paidCancelledOrder = await seedOrder({
+    userId: customerId,
+    paymentStatus: PaymentStatus.PAID,
+    fulfillmentStatus: FulfillmentStatus.CANCELLED,
+    adminReviewReason: null,
+    deliveryOtp: "778899",
+    totalKobo: 590000,
+    createdAt: new Date(baseTime + 3000),
+    paymentAttempts: [
+      {
+        reference: `PAY-CANC-${runId}`,
+        amountKobo: 590000,
+        status: PaymentAttemptStatus.SUCCEEDED,
+        provider: "PAYSTACK",
+        providerStatus: "success",
+        verifiedAt: new Date(baseTime + 3100),
+        createdAt: new Date(baseTime + 3100),
+      },
+    ],
+  });
+
+  const confirmedNormalOrder = await seedOrder({
+    userId: customerId,
+    paymentStatus: PaymentStatus.PAID,
+    fulfillmentStatus: FulfillmentStatus.CONFIRMED,
+    deliveryOtp: "990011",
+    totalKobo: 610000,
+    createdAt: new Date(baseTime + 4000),
+  });
+
+  const [beforeExRes, beforeDashRes] = await Promise.all([
+    api("GET", "/api/admin/payment-exceptions", { token: adminToken }),
+    api("GET", "/api/admin/dashboard", { token: adminToken }),
+  ]);
+
+  assert.equal(beforeExRes.status, 200);
+  assert.equal(beforeDashRes.status, 200);
+  const orders = beforeExRes.data!.orders as any[];
+  assert.equal(orders.length, beforeDashRes.data!.stats.paymentExceptionCount);
+
+  // Newest-first ordering among our 3 seeded exceptions
+  const cancelledIdx = orders.findIndex((o) => o.id === paidCancelledOrder.id);
+  const lateIdx = orders.findIndex((o) => o.id === lateStockOrder.id);
+  const dupIdx = orders.findIndex((o) => o.id === duplicateAttemptOrder.id);
+  assert.ok(cancelledIdx >= 0 && lateIdx >= 0 && dupIdx >= 0);
+  assert.ok(cancelledIdx < lateIdx && lateIdx < dupIdx, "exceptions must be ordered newest first");
+
+  // Normal PAID CONFIRMED order must be omitted
+  assert.equal(
+    orders.some((o) => o.id === confirmedNormalOrder.id),
+    false,
+    "PAID CONFIRMED order must not appear in payment exceptions",
+  );
+
+  // Check derived category & reason for PAID + CANCELLED
+  const cancelledRow = orders[cancelledIdx];
+  assert.equal(cancelledRow.exceptionCategory, "PAID_AFTER_CANCELLATION_REFUND_REVIEW");
+  assert.equal(cancelledRow.exceptionReason, "PAID_AFTER_CANCELLATION_REFUND_REVIEW");
+  assert.equal(cancelledRow.user?.email, customerEmail);
+  assert.equal(cancelledRow.paymentAttempts.length, 1);
+  assert.equal(cancelledRow.paymentAttempts[0].reference, `PAY-CANC-${runId}`);
+
+  // Check ADMIN_REVIEW orders & all paymentAttempts
+  const dupRow = orders[dupIdx];
+  assert.equal(dupRow.exceptionCategory, "DUPLICATE_PAYMENT_ATTEMPT");
+  assert.equal(dupRow.exceptionReason, "DUPLICATE_PAYMENT_ATTEMPT");
+  assert.equal(dupRow.paymentAttempts.length, 2);
+  assert.equal(dupRow.paymentAttempts[0].reference, `PAY-DUP-2-${runId}`);
+  assert.equal(dupRow.paymentAttempts[0].provider, "PAYSTACK");
+  assert.equal(dupRow.paymentAttempts[0].providerStatus, "success");
+  assert.equal(dupRow.paymentAttempts[1].reference, `PAY-DUP-1-${runId}`);
+  assert.equal(dupRow.paymentAttempts[1].failureReason, "Insufficient funds");
+
+  const lateRow = orders[lateIdx];
+  assert.equal(lateRow.exceptionCategory, "LATE_PAYMENT_INSUFFICIENT_STOCK");
+  assert.equal(lateRow.exceptionReason, "LATE_PAYMENT_INSUFFICIENT_STOCK");
+
+  // INV-3: No deliveryOtp leaked on any payment exception order
+  for (const order of orders) {
+    assert.equal("deliveryOtp" in order, false, `deliveryOtp leaked on exception order ${order.id}`);
+    assert.equal(order.deliveryOtp, undefined);
+  }
+
+  // E05-REQ-09: Transitioning ADMIN_REVIEW -> CONFIRMED removes it from exceptions and decrements dashboard count
+  const beforeCount = beforeDashRes.data!.stats.paymentExceptionCount;
+  const confirmRes = await api("PUT", `/api/orders/${lateStockOrder.id}/status`, {
+    token: adminToken,
+    body: { fulfillmentStatus: "CONFIRMED", note: "Stock verified and confirmed" },
+  });
+  assert.equal(confirmRes.status, 200);
+
+  const [afterExRes, afterDashRes] = await Promise.all([
+    api("GET", "/api/admin/payment-exceptions", { token: adminToken }),
+    api("GET", "/api/admin/dashboard", { token: adminToken }),
+  ]);
+  assert.equal(afterExRes.status, 200);
+  assert.equal(afterDashRes.status, 200);
+  assert.equal(
+    afterExRes.data!.orders.some((o: any) => o.id === lateStockOrder.id),
+    false,
+    "resolved ADMIN_REVIEW order must be omitted from payment exceptions",
+  );
+  assert.equal(
+    afterDashRes.data!.stats.paymentExceptionCount,
+    beforeCount - 1,
+    "dashboard paymentExceptionCount must decrement by 1",
+  );
 });

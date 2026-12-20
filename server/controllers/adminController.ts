@@ -8,9 +8,40 @@ import {
   Prisma,
 } from "../generated/prisma/client.js";
 import { invalidFields } from "../middleware/validation.js";
-import { ORDER_DETAIL_INCLUDE, serializeOrderDetail } from "../services/checkoutService.js";
+import {
+  ORDER_DETAIL_INCLUDE,
+  serializeOrderDetail,
+  serializePaymentAttempt,
+} from "../services/checkoutService.js";
 
 export const LOW_STOCK_PORTION_THRESHOLD = 5;
+
+export const PAYMENT_EXCEPTION_ORDER_WHERE: Prisma.OrderWhereInput = {
+  OR: [
+    { fulfillmentStatus: FulfillmentStatus.ADMIN_REVIEW },
+    {
+      paymentStatus: PaymentStatus.PAID,
+      fulfillmentStatus: FulfillmentStatus.CANCELLED,
+    },
+  ],
+};
+
+export function derivePaymentExceptionCategory(order: {
+  fulfillmentStatus: FulfillmentStatus;
+  paymentStatus: PaymentStatus;
+  adminReviewReason: string | null;
+}): string {
+  if (order.fulfillmentStatus === FulfillmentStatus.ADMIN_REVIEW) {
+    return order.adminReviewReason ?? "ADMIN_REVIEW_REQUIRED";
+  }
+  if (
+    order.paymentStatus === PaymentStatus.PAID &&
+    order.fulfillmentStatus === FulfillmentStatus.CANCELLED
+  ) {
+    return order.adminReviewReason ?? "PAID_AFTER_CANCELLATION_REFUND_REVIEW";
+  }
+  return order.adminReviewReason ?? "PAYMENT_EXCEPTION";
+}
 
 export interface ProductStockSnapshot {
   inventoryMode: InventoryMode;
@@ -79,15 +110,7 @@ export const getAdminDashboard = async (_req: Request, res: Response, next: Next
         },
       }),
       prisma.order.count({
-        where: {
-          OR: [
-            { fulfillmentStatus: FulfillmentStatus.ADMIN_REVIEW },
-            {
-              paymentStatus: PaymentStatus.PAID,
-              fulfillmentStatus: FulfillmentStatus.CANCELLED,
-            },
-          ],
-        },
+        where: PAYMENT_EXCEPTION_ORDER_WHERE,
       }),
       prisma.order.findMany({
         include: {
@@ -150,6 +173,139 @@ export const getAdminOrders = async (req: Request, res: Response, next: NextFunc
         ...serializeOrderDetail(order, { includeOtp: false }),
         user: order.user,
       })),
+    });
+  } catch (error) {
+    return next(error);
+  }
+};
+
+export interface AdminStockWarningProduct {
+  id: string;
+  sku: string | null;
+  name: string;
+  category: string;
+  inventoryMode: InventoryMode;
+  basePortionSize: number;
+  portionUnit: string;
+  availableUnits: number;
+  availablePortions: number;
+  warningLevel: "OUT_OF_STOCK" | "LOW_STOCK";
+}
+
+// GET /api/admin/stock-warnings
+export const getAdminStockWarnings = async (
+  _req: Request,
+  res: Response,
+  next: NextFunction,
+) => {
+  try {
+    const activeProducts = await prisma.product.findMany({
+      where: { isActive: true },
+      select: {
+        id: true,
+        sku: true,
+        name: true,
+        category: true,
+        inventoryMode: true,
+        basePortionSize: true,
+        portionUnit: true,
+        inventoryBalance: { select: { onHand: true, reserved: true } },
+      },
+    });
+
+    const outOfStock: AdminStockWarningProduct[] = [];
+    const lowStock: AdminStockWarningProduct[] = [];
+
+    for (const product of activeProducts) {
+      const onHand = product.inventoryBalance?.onHand ?? 0;
+      const reserved = product.inventoryBalance?.reserved ?? 0;
+      const availableUnits = Math.max(0, onHand - reserved);
+      const availablePortions = computeAvailablePortions(product);
+
+      if (availablePortions === 0) {
+        outOfStock.push({
+          id: product.id,
+          sku: product.sku,
+          name: product.name,
+          category: product.category,
+          inventoryMode: product.inventoryMode,
+          basePortionSize: product.basePortionSize,
+          portionUnit: product.portionUnit,
+          availableUnits,
+          availablePortions,
+          warningLevel: "OUT_OF_STOCK",
+        });
+      } else if (
+        availablePortions >= 1 &&
+        availablePortions <= LOW_STOCK_PORTION_THRESHOLD
+      ) {
+        lowStock.push({
+          id: product.id,
+          sku: product.sku,
+          name: product.name,
+          category: product.category,
+          inventoryMode: product.inventoryMode,
+          basePortionSize: product.basePortionSize,
+          portionUnit: product.portionUnit,
+          availableUnits,
+          availablePortions,
+          warningLevel: "LOW_STOCK",
+        });
+      }
+    }
+
+    const sortWarnings = (a: AdminStockWarningProduct, b: AdminStockWarningProduct) =>
+      a.availablePortions - b.availablePortions || a.name.localeCompare(b.name);
+
+    outOfStock.sort(sortWarnings);
+    lowStock.sort(sortWarnings);
+
+    return res.json({
+      outOfStock,
+      lowStock,
+      outOfStockCount: outOfStock.length,
+      lowStockCount: lowStock.length,
+    });
+  } catch (error) {
+    return next(error);
+  }
+};
+
+// GET /api/admin/payment-exceptions
+export const getAdminPaymentExceptions = async (
+  _req: Request,
+  res: Response,
+  next: NextFunction,
+) => {
+  try {
+    const orders = await prisma.order.findMany({
+      where: PAYMENT_EXCEPTION_ORDER_WHERE,
+      include: {
+        ...ORDER_DETAIL_INCLUDE,
+        paymentAttempts: { orderBy: { createdAt: "desc" } },
+        user: { select: { name: true, email: true, phone: true } },
+      },
+      orderBy: { createdAt: "desc" },
+    });
+
+    return res.json({
+      orders: orders.map((order) => {
+        const exceptionCategory = derivePaymentExceptionCategory(order);
+        const exceptionReason = order.adminReviewReason ?? exceptionCategory;
+
+        return {
+          ...serializeOrderDetail(order, { includeOtp: false }),
+          user: order.user,
+          exceptionCategory,
+          exceptionReason,
+          paymentAttempts: order.paymentAttempts.map((attempt) => ({
+            ...serializePaymentAttempt(attempt),
+            provider: attempt.provider,
+            providerStatus: attempt.providerStatus,
+            failureReason: attempt.failureReason,
+          })),
+        };
+      }),
     });
   } catch (error) {
     return next(error);

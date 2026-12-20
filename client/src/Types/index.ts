@@ -283,6 +283,42 @@ export interface AdminOrderFilters {
     paymentStatus?: PaymentStatus;
 }
 
+export interface AdminStockWarningProduct {
+    id: string;
+    sku: string | null;
+    name: string;
+    category: string;
+    inventoryMode: InventoryMode;
+    basePortionSize: number;
+    portionUnit: string;
+    availableUnits: number;
+    availablePortions: number;
+    warningLevel: "OUT_OF_STOCK" | "LOW_STOCK";
+}
+
+export interface AdminStockWarningsResponse {
+    outOfStock: AdminStockWarningProduct[];
+    lowStock: AdminStockWarningProduct[];
+    outOfStockCount: number;
+    lowStockCount: number;
+}
+
+export interface AdminPaymentAttemptDetail extends PaymentAttemptSummary {
+    provider: string;
+    providerStatus: string | null;
+    failureReason: string | null;
+}
+
+export interface AdminPaymentExceptionOrder extends AdminOrder {
+    exceptionCategory: string;
+    exceptionReason: string;
+    paymentAttempts: AdminPaymentAttemptDetail[];
+}
+
+export interface AdminPaymentExceptionsResponse {
+    orders: AdminPaymentExceptionOrder[];
+}
+
 export interface CourierOrder extends OrderDetail {
     customer: {
         name: string;

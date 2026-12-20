@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { PlusIcon, PackagePlusIcon, PencilIcon, XIcon } from "lucide-react";
 import type { Product } from "../../Types";
 import Loading from "../../Components/Loading";
@@ -9,8 +9,19 @@ import { adjustProductStock, getProducts, updateProduct } from "../../services/p
 import {
   calculatePortionSummary,
   formatAvailableStock,
+  getActiveStockWarningLevel,
+  getAvailablePortions,
   getProductId,
 } from "../../utils/portions";
+
+type StockFilter = "all" | "warnings" | "out" | "low";
+
+function parseStockFilter(value: string | null): StockFilter {
+  if (value === "warnings" || value === "out" || value === "low") {
+    return value;
+  }
+  return "all";
+}
 
 function errorMessage(error: unknown) {
   if (error instanceof ApiError) {
@@ -23,6 +34,8 @@ function errorMessage(error: unknown) {
 export default function AdminProducts() {
   const { state, expireSession } = useAuth();
   const token = state.status === "authenticated" ? state.session.token : undefined;
+  const [searchParams, setSearchParams] = useSearchParams();
+  const stockFilter = parseStockFilter(searchParams.get("stock"));
 
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
@@ -117,6 +130,16 @@ export default function AdminProducts() {
     }
   };
 
+  const handleStockFilterChange = (next: StockFilter) => {
+    const nextParams = new URLSearchParams(searchParams);
+    if (next === "all") {
+      nextParams.delete("stock");
+    } else {
+      nextParams.set("stock", next);
+    }
+    setSearchParams(nextParams, { replace: true });
+  };
+
   if (loading) return <Loading />;
 
   if (listError) {
@@ -140,6 +163,30 @@ export default function AdminProducts() {
     );
   }
 
+  let outOfStockCount = 0;
+  let lowStockCount = 0;
+  for (const product of products) {
+    const level = getActiveStockWarningLevel(product);
+    if (level === "OUT_OF_STOCK") outOfStockCount += 1;
+    else if (level === "LOW_STOCK") lowStockCount += 1;
+  }
+  const warningCount = outOfStockCount + lowStockCount;
+
+  const filteredProducts = products.filter((product) => {
+    if (stockFilter === "all") return true;
+    const level = getActiveStockWarningLevel(product);
+    if (stockFilter === "warnings") return level !== null;
+    if (stockFilter === "out") return level === "OUT_OF_STOCK";
+    return level === "LOW_STOCK";
+  });
+
+  const stockFilterOptions: { key: StockFilter; label: string; count: number }[] = [
+    { key: "all", label: "All Products", count: products.length },
+    { key: "warnings", label: "Stock Warnings", count: warningCount },
+    { key: "out", label: "Out of Stock", count: outOfStockCount },
+    { key: "low", label: "Low Stock", count: lowStockCount },
+  ];
+
   return (
     <>
       <div className="bg-white rounded-2xl shadow-sm border border-app-border overflow-hidden">
@@ -151,6 +198,30 @@ export default function AdminProducts() {
           >
             <PlusIcon className="size-4" /> Add Product
           </Link>
+        </div>
+        <div
+          className="px-6 py-3 border-b border-app-border bg-app-cream/30 flex items-center gap-2 flex-wrap"
+          role="group"
+          aria-label="Filter products by stock warning"
+        >
+          {stockFilterOptions.map((option) => {
+            const activeOption = stockFilter === option.key;
+            return (
+              <button
+                key={option.key}
+                type="button"
+                aria-pressed={activeOption}
+                onClick={() => handleStockFilterChange(option.key)}
+                className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors ${
+                  activeOption
+                    ? "bg-app-green text-white"
+                    : "bg-white text-zinc-700 border border-app-border hover:bg-zinc-50"
+                }`}
+              >
+                {option.label} ({option.count})
+              </button>
+            );
+          })}
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm whitespace-nowrap">
@@ -164,23 +235,34 @@ export default function AdminProducts() {
               </tr>
             </thead>
             <tbody className="divide-y divide-app-border">
-              {products.length === 0 ? (
+              {filteredProducts.length === 0 ? (
                 <tr>
                   <td colSpan={5} className="px-6 py-8 text-center text-zinc-500">
-                    No products found.
+                    {stockFilter === "all"
+                      ? "No products found."
+                      : "No active products match this stock filter."}
                   </td>
                 </tr>
               ) : (
-                products.map((product) => {
+                filteredProducts.map((product) => {
                   const productId = getProductId(product);
                   const summary = calculatePortionSummary(product, 1);
-                  const available = product.inventory?.available ?? product.stock ?? 0;
                   const active = product.isActive ?? true;
+                  const availablePortions = getAvailablePortions(product);
+                  const warningLevel = getActiveStockWarningLevel(product);
+
+                  const rowClass =
+                    warningLevel === "OUT_OF_STOCK"
+                      ? "bg-red-50/40 hover:bg-red-50/70 transition-colors"
+                      : warningLevel === "LOW_STOCK"
+                        ? "bg-amber-50/40 hover:bg-amber-50/70 transition-colors"
+                        : "hover:bg-zinc-50/50 transition-colors";
 
                   return (
                     <tr
                       key={productId}
-                      className="hover:bg-zinc-50/50 transition-colors"
+                      data-warning-level={warningLevel ?? "NONE"}
+                      className={rowClass}
                     >
                       <td className="px-6 py-4">
                         <div className="flex items-center gap-3">
@@ -214,17 +296,45 @@ export default function AdminProducts() {
                         {summary.formattedUnitPrice} / {summary.basePortionLabel}
                       </td>
                       <td className="px-6 py-4">
-                        <span
-                          className={`px-2.5 py-1 rounded-full text-xs font-semibold ${
-                            available > 0
-                              ? "bg-green-100 text-green-700"
-                              : "bg-red-100 text-red-700"
-                          }`}
-                        >
-                          {available > 0
-                            ? `${formatAvailableStock(product)} in stock`
-                            : "Out of stock"}
-                        </span>
+                        {!active ? (
+                          <div>
+                            <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-zinc-100 text-zinc-600">
+                              {formatAvailableStock(product)}
+                            </span>
+                            <p className="text-[11px] text-zinc-400 mt-1">
+                              Excluded from warnings
+                            </p>
+                          </div>
+                        ) : warningLevel === "OUT_OF_STOCK" ? (
+                          <div>
+                            <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-red-100 text-red-700">
+                              Out of stock
+                            </span>
+                            <p className="text-[11px] text-red-600 mt-1">
+                              0 portions available
+                            </p>
+                          </div>
+                        ) : warningLevel === "LOW_STOCK" ? (
+                          <div>
+                            <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">
+                              Low stock
+                            </span>
+                            <p className="text-[11px] text-amber-700 mt-1">
+                              {availablePortions}{" "}
+                              {availablePortions === 1 ? "portion" : "portions"} (
+                              {formatAvailableStock(product)})
+                            </p>
+                          </div>
+                        ) : (
+                          <div>
+                            <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-green-100 text-green-700">
+                              {formatAvailableStock(product)} in stock
+                            </span>
+                            <p className="text-[11px] text-zinc-500 mt-1">
+                              {availablePortions} portions available
+                            </p>
+                          </div>
+                        )}
                       </td>
                       <td className="px-6 py-4">
                         <span
