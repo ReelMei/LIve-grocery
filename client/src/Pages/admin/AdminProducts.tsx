@@ -172,13 +172,20 @@ export default function AdminProducts() {
   }
   const warningCount = outOfStockCount + lowStockCount;
 
-  const filteredProducts = products.filter((product) => {
-    if (stockFilter === "all") return true;
-    const level = getActiveStockWarningLevel(product);
-    if (stockFilter === "warnings") return level !== null;
-    if (stockFilter === "out") return level === "OUT_OF_STOCK";
-    return level === "LOW_STOCK";
-  });
+  const filteredProducts = products
+    .filter((product) => {
+      if (stockFilter === "all") return true;
+      const level = getActiveStockWarningLevel(product);
+      if (stockFilter === "warnings") return level !== null;
+      if (stockFilter === "out") return level === "OUT_OF_STOCK";
+      return level === "LOW_STOCK";
+    })
+    .sort((a, b) => {
+      if (stockFilter === "all") return 0;
+      const portionsDiff = getAvailablePortions(a) - getAvailablePortions(b);
+      if (portionsDiff !== 0) return portionsDiff;
+      return a.name.localeCompare(b.name);
+    });
 
   const stockFilterOptions: { key: StockFilter; label: string; count: number }[] = [
     { key: "all", label: "All Products", count: products.length },

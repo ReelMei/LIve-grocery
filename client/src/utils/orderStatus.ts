@@ -58,15 +58,17 @@ export const EXCEPTION_REASON_LABELS: Record<string, string> = {
 };
 
 export function formatExceptionReason(reason: string | null | undefined): string {
-    if (!reason) return "Payment Exception";
-    if (EXCEPTION_REASON_LABELS[reason]) {
-        return EXCEPTION_REASON_LABELS[reason];
+    const trimmed = reason?.trim();
+    if (!trimmed) return "Payment Exception";
+    if (Object.prototype.hasOwnProperty.call(EXCEPTION_REASON_LABELS, trimmed)) {
+        return EXCEPTION_REASON_LABELS[trimmed];
     }
-    return reason
+    const formatted = trimmed
         .split("_")
         .filter(Boolean)
         .map((part) => part.charAt(0).toUpperCase() + part.slice(1).toLowerCase())
         .join(" ");
+    return formatted || "Payment Exception";
 }
 
 export function isPaymentExceptionOrder(order: {

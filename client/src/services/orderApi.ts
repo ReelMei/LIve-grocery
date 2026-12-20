@@ -4,6 +4,7 @@ import type {
   AdminDashboardResponse,
   AdminOrder,
   AdminOrderFilters,
+  AdminOrdersResponse,
   AdminPaymentExceptionOrder,
   AdminPaymentExceptionsResponse,
   AdminStockWarningsResponse,
@@ -171,17 +172,18 @@ export async function fetchAdminOrders(
   token: string,
   filters?: AdminOrderFilters,
   signal?: AbortSignal,
-): Promise<AdminOrder[]> {
+): Promise<AdminOrdersResponse> {
   const params = new URLSearchParams();
   if (filters?.fulfillmentStatus) params.set("fulfillmentStatus", filters.fulfillmentStatus);
   if (filters?.paymentStatus) params.set("paymentStatus", filters.paymentStatus);
+  if (filters?.limit !== undefined) params.set("limit", String(filters.limit));
+  if (filters?.offset !== undefined) params.set("offset", String(filters.offset));
   const query = params.toString();
-  const { orders } = await apiRequest<{ orders: AdminOrder[] }>(
+  return apiRequest<AdminOrdersResponse>(
     `/admin/orders${query ? `?${query}` : ""}`,
     { signal },
     token,
   );
-  return orders;
 }
 
 export async function fetchAdminStockWarnings(
@@ -198,9 +200,13 @@ export async function fetchAdminStockWarnings(
 export async function fetchAdminPaymentExceptions(
   token: string,
   signal?: AbortSignal,
+  options?: { limit?: number },
 ): Promise<AdminPaymentExceptionOrder[]> {
+  const params = new URLSearchParams();
+  if (options?.limit !== undefined) params.set("limit", String(options.limit));
+  const query = params.toString();
   const { orders } = await apiRequest<AdminPaymentExceptionsResponse>(
-    "/admin/payment-exceptions",
+    `/admin/payment-exceptions${query ? `?${query}` : ""}`,
     { signal },
     token,
   );

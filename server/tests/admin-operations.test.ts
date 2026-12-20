@@ -67,6 +67,7 @@ let courierToken = "";
 let categoryId = "";
 const createdProductIds: string[] = [];
 const createdOrderIds: string[] = [];
+const createdExtraUserIds: string[] = [];
 
 async function seedProduct(params: {
   name: string;
@@ -252,7 +253,7 @@ after(async () => {
   if (courierId) {
     await prisma.deliveryPartner.deleteMany({ where: { id: courierId } });
   }
-  const userIds = [adminUserId, customerId].filter(Boolean);
+  const userIds = [adminUserId, customerId, ...createdExtraUserIds].filter(Boolean);
   if (userIds.length > 0) {
     await prisma.user.deleteMany({ where: { id: { in: userIds } } });
   }
@@ -363,6 +364,18 @@ test("E05-REQ-02, INV-2, INV-3: GET /api/admin/dashboard returns live persisted 
   assert.equal(baselineRes.status, 200);
   const baselineStats = baselineRes.data!.stats;
 
+  // Seed 1 extra persisted user so stats.totalUsers proves a live +1 DB delta
+  const extraUserPasswordHash = await bcrypt.hash("extra-user-password", 10);
+  const extraUser = await prisma.user.create({
+    data: {
+      name: `Dashboard Count User ${runId}`,
+      email: `admin-ops-extra-${runId}@example.com`,
+      password: extraUserPasswordHash,
+      phone: "08033334444",
+    },
+  });
+  createdExtraUserIds.push(extraUser.id);
+
   // Seed active & inactive products (BULK + PREPACKED with basePortionSize > 1)
   await seedProduct({
     name: `OOS Reserved ${runId}`,
@@ -442,6 +455,15 @@ test("E05-REQ-02, INV-2, INV-3: GET /api/admin/dashboard returns live persisted 
     });
   }
 
+  // Unpaid cancelled order must NOT count as a payment exception
+  await seedOrder({
+    userId: customerId,
+    paymentStatus: PaymentStatus.EXPIRED,
+    fulfillmentStatus: FulfillmentStatus.CANCELLED,
+    totalKobo: 405000,
+    createdAt: new Date(baseTime + 7500),
+  });
+
   const adminReviewOrder = await seedOrder({
     userId: customerId,
     paymentStatus: PaymentStatus.PAID,
@@ -480,8 +502,8 @@ test("E05-REQ-02, INV-2, INV-3: GET /api/admin/dashboard returns live persisted 
   assert.equal(res.status, 200);
   const { stats, recentOrders } = res.data!;
 
-  assert.equal(stats.totalOrders, baselineStats.totalOrders + 11);
-  assert.equal(stats.totalUsers, baselineStats.totalUsers);
+  assert.equal(stats.totalOrders, baselineStats.totalOrders + 12);
+  assert.equal(stats.totalUsers, baselineStats.totalUsers + 1);
   assert.equal(stats.totalProducts, baselineStats.totalProducts + 8);
   assert.equal(stats.outOfStockCount, baselineStats.outOfStockCount + 2);
   assert.equal(stats.lowStockCount, baselineStats.lowStockCount + 2);
@@ -547,14 +569,34 @@ test("E05-REQ-03 & INV-3: GET /api/admin/orders filters by fulfillmentStatus and
     totalKobo: 530000,
   });
 
-  // Unfiltered
+  // Unfiltered + pagination metadata
   const allRes = await api("GET", "/api/admin/orders", { token: adminToken });
   assert.equal(allRes.status, 200);
   assert.ok(Array.isArray(allRes.data!.orders));
+  assert.equal(typeof allRes.data!.pagination?.total, "number");
+  assert.equal(allRes.data!.pagination.limit, 50);
+  assert.equal(allRes.data!.pagination.offset, 0);
+  assert.equal(
+    allRes.data!.pagination.hasMore,
+    allRes.data!.orders.length < allRes.data!.pagination.total,
+  );
   const allIds = new Set(allRes.data!.orders.map((o: any) => o.id));
   assert.ok(allIds.has(confirmedOrder.id));
   assert.ok(allIds.has(assignedOrder.id));
   assert.ok(allIds.has(pendingOrder.id));
+
+  // Explicit limit/offset pagination returns non-overlapping slices
+  const page1 = await api("GET", "/api/admin/orders?limit=1&offset=0", { token: adminToken });
+  const page2 = await api("GET", "/api/admin/orders?limit=1&offset=1", { token: adminToken });
+  assert.equal(page1.status, 200);
+  assert.equal(page2.status, 200);
+  assert.equal(page1.data!.orders.length, 1);
+  assert.equal(page2.data!.orders.length, 1);
+  assert.notEqual(page1.data!.orders[0].id, page2.data!.orders[0].id);
+  assert.equal(page1.data!.pagination.limit, 1);
+  assert.equal(page1.data!.pagination.offset, 0);
+  assert.equal(page1.data!.pagination.hasMore, true);
+  assert.equal(page2.data!.pagination.offset, 1);
 
   for (const order of allRes.data!.orders) {
     assert.equal("deliveryOtp" in order, false, `deliveryOtp leaked on order ${order.id}`);
@@ -648,6 +690,36 @@ test("E05-REQ-04: GET /api/admin/orders rejects invalid or duplicate filter valu
   assert.equal(typeof duplicateFulfillment.data?.message, "string");
   assert.ok(duplicateFulfillment.data?.fieldErrors?.fulfillmentStatus);
 
+  // Unknown query param (e.g., misspelled filter) must be rejected with HTTP 400
+  const unknownParam = await api(
+    "GET",
+    "/api/admin/orders?fulfilmentStatus=CONFIRMED",
+    { token: adminToken },
+  );
+  assert.equal(unknownParam.status, 400);
+  assert.equal(typeof unknownParam.data?.message, "string");
+
+  // Invalid pagination query params must be rejected with HTTP 400 (including INT4 overflow)
+  for (const query of [
+    "limit=0",
+    "limit=101",
+    "limit=abc",
+    "offset=-1",
+    "offset=",
+    "offset=2147483648",
+  ]) {
+    const invalidPage = await api("GET", `/api/admin/orders?${query}`, { token: adminToken });
+    assert.equal(invalidPage.status, 400, `Expected 400 for query ${query}`);
+  }
+
+  // Offset beyond total returns empty page with hasMore=false
+  const pastEnd = await api("GET", "/api/admin/orders?limit=10&offset=999999", {
+    token: adminToken,
+  });
+  assert.equal(pastEnd.status, 200);
+  assert.deepEqual(pastEnd.data!.orders, []);
+  assert.equal(pastEnd.data!.pagination.hasMore, false);
+
   const duplicatePayment = await api(
     "GET",
     "/api/admin/orders?paymentStatus=PAID&paymentStatus=PENDING",
@@ -686,6 +758,14 @@ test("E05-REQ-06, E05-REQ-07, INV-2: GET /api/admin/stock-warnings classifies ac
     onHand: 2,
     reserved: 2,
     inventoryMode: InventoryMode.PREPACKED,
+  });
+  const activeOosBulkPartial = await seedProduct({
+    name: `SW Active OOS Bulk Partial ${runId}`,
+    isActive: true,
+    basePortionSize: 500,
+    onHand: 400,
+    reserved: 0,
+    inventoryMode: InventoryMode.BULK,
   });
   const activeLowBulk5 = await seedProduct({
     name: `SW Active Low Bulk 5 ${runId}`,
@@ -747,6 +827,15 @@ test("E05-REQ-06, E05-REQ-07, INV-2: GET /api/admin/stock-warnings classifies ac
   assert.equal(foundOos.availablePortions, 0);
   assert.equal(foundOos.availableUnits, 0);
   assert.equal(foundOos.warningLevel, "OUT_OF_STOCK");
+
+  const foundBulkPartialOos = outOfStock.find((p: any) => p.id === activeOosBulkPartial.id);
+  assert.ok(
+    foundBulkPartialOos,
+    "active BULK product with 0 < availableUnits < basePortionSize should be in outOfStock",
+  );
+  assert.equal(foundBulkPartialOos.availablePortions, 0);
+  assert.equal(foundBulkPartialOos.availableUnits, 400);
+  assert.equal(foundBulkPartialOos.warningLevel, "OUT_OF_STOCK");
 
   const foundLow2Idx = lowStock.findIndex((p: any) => p.id === activeLowBulk2.id);
   const foundLow5Idx = lowStock.findIndex((p: any) => p.id === activeLowBulk5.id);
@@ -812,6 +901,16 @@ test("E05-REQ-08, E05-REQ-09, INV-2, INV-3: GET /api/admin/payment-exceptions re
         createdAt: new Date(baseTime + 1200),
       },
     ],
+  });
+
+  const nullReasonReviewOrder = await seedOrder({
+    userId: customerId,
+    paymentStatus: PaymentStatus.PAID,
+    fulfillmentStatus: FulfillmentStatus.ADMIN_REVIEW,
+    adminReviewReason: "   ",
+    deliveryOtp: "223344",
+    totalKobo: 410000,
+    createdAt: new Date(baseTime + 1500),
   });
 
   const lateStockOrder = await seedOrder({
@@ -911,6 +1010,25 @@ test("E05-REQ-08, E05-REQ-09, INV-2, INV-3: GET /api/admin/payment-exceptions re
   const lateRow = orders[lateIdx];
   assert.equal(lateRow.exceptionCategory, "LATE_PAYMENT_INSUFFICIENT_STOCK");
   assert.equal(lateRow.exceptionReason, "LATE_PAYMENT_INSUFFICIENT_STOCK");
+
+  const nullReasonRow = orders.find((o) => o.id === nullReasonReviewOrder.id);
+  assert.ok(nullReasonRow, "ADMIN_REVIEW order with whitespace reason must appear");
+  assert.equal(nullReasonRow.exceptionCategory, "ADMIN_REVIEW_REQUIRED");
+  assert.equal(nullReasonRow.exceptionReason, "ADMIN_REVIEW_REQUIRED");
+
+  // Optional bounded limit query parameter caps returned rows and rejects invalid values
+  const limitedRes = await api("GET", "/api/admin/payment-exceptions?limit=2", {
+    token: adminToken,
+  });
+  assert.equal(limitedRes.status, 200);
+  assert.equal(limitedRes.data!.orders.length, 2);
+
+  for (const query of ["limit=0", "limit=101", "limit=abc", "unknown=1"]) {
+    const invalidExRes = await api("GET", `/api/admin/payment-exceptions?${query}`, {
+      token: adminToken,
+    });
+    assert.equal(invalidExRes.status, 400, `Expected 400 for payment-exceptions?${query}`);
+  }
 
   // INV-3: No deliveryOtp leaked on any payment exception order
   for (const order of orders) {

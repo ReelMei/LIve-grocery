@@ -5,10 +5,11 @@ import { expect, test } from "@playwright/test";
 
 const tsxCli = path.resolve("../server/node_modules/tsx/dist/cli.mjs");
 
-const adminEmail = (process.env.ADMIN_EMAILS ?? "playwright-admin@example.com")
-  .split(",")[0]
-  .trim()
-  .toLowerCase();
+const adminEmail = (
+  process.env.ADMIN_EMAILS?.split(",")
+    .map((entry) => entry.trim())
+    .find(Boolean) ?? "playwright-admin@example.com"
+).toLowerCase();
 const adminPassword = "admin-browser-password";
 const runId = randomUUID().slice(0, 8);
 const customerEmail = `e2e-admin-ops-cust-${runId}@example.com`;
@@ -25,6 +26,56 @@ let confirmedOrderId = "";
 let adminReviewOrderId = "";
 let paidCancelledOrderId = "";
 let pendingOrderId = "";
+const extraOrderIds: string[] = [];
+
+function seedIsolatedAdminReviewOrder(reason = "DUPLICATE_PAYMENT_ATTEMPT"): string {
+  const databaseUrl = process.env.TEST_DATABASE_URL;
+  if (!databaseUrl) throw new Error("Set TEST_DATABASE_URL");
+  const output = execFileSync(
+    process.execPath,
+    [
+      tsxCli,
+      "-e",
+      `import { randomUUID } from "node:crypto";
+       import { prisma } from "./config/prisma.ts";
+       (async () => {
+         const customer = await prisma.user.findUniqueOrThrow({ where: { email: ${JSON.stringify(customerEmail)} } });
+         const order = await prisma.order.create({
+           data: {
+             userId: customer.id,
+             shippingAddress: { label: "Home", street: "10 Ops Road", city: "Lagos", state: "Lagos", phone: "08011112222" },
+             currency: "NGN",
+             paymentMethod: "card",
+             subtotalKobo: 250000,
+             deliveryFeeKobo: 50000,
+             taxKobo: 0,
+             totalKobo: 300000,
+             paymentStatus: "PAID",
+             fulfillmentStatus: "ADMIN_REVIEW",
+             adminReviewReason: ${JSON.stringify(reason)},
+             idempotencyKey: randomUUID(),
+             requestFingerprint: randomUUID(),
+             retryExpiresAt: new Date(Date.now() + 86400000),
+             paidAt: new Date(),
+             createdAt: new Date(Date.now() + 950_000),
+             statusHistory: [{ paymentStatus: "PAID", fulfillmentStatus: "ADMIN_REVIEW", note: "Isolated E2E review order", timestamp: new Date().toISOString() }],
+           },
+         });
+         console.log("ISOLATED_ORDER_ID=" + order.id);
+         await prisma.$disconnect();
+       })();`,
+    ],
+    {
+      cwd: "../server",
+      env: { ...process.env, DATABASE_URL: databaseUrl },
+      encoding: "utf8",
+    },
+  );
+  const match = output.match(/ISOLATED_ORDER_ID=([^\s]+)/);
+  if (!match) throw new Error(`Failed to seed isolated review order: ${output}`);
+  extraOrderIds.push(match[1]);
+  return match[1];
+}
 
 test.beforeAll(() => {
   const databaseUrl = process.env.TEST_DATABASE_URL;
@@ -274,7 +325,7 @@ test.afterAll(() => {
       "-e",
       `import { prisma } from "./config/prisma.ts";
        (async () => {
-         const orderIds = ${JSON.stringify([confirmedOrderId, adminReviewOrderId, paidCancelledOrderId, pendingOrderId].filter(Boolean))};
+         const orderIds = ${JSON.stringify([confirmedOrderId, adminReviewOrderId, paidCancelledOrderId, pendingOrderId, ...extraOrderIds].filter(Boolean))};
          if (orderIds.length > 0) {
            await prisma.order.deleteMany({ where: { id: { in: orderIds } } });
          }
@@ -302,14 +353,44 @@ test("E05-REQ-05: admin views live NGN dashboard metrics and filters the order q
   await page.getByRole("button", { name: "Login", exact: true }).click();
   await expect(page).toHaveURL(/\/$/);
 
-  // 2. Open /admin and verify live metric cards + recent NGN orders
+  // 2. Open /admin and verify live metric cards (labels + exact persisted counts) + recent NGN orders
+  const dashboardResponsePromise = page.waitForResponse(
+    (res) => res.url().includes("/api/admin/dashboard") && res.request().method() === "GET",
+  );
   await page.goto("/admin");
-  await expect(page.getByText("Total Orders")).toBeVisible();
-  await expect(page.getByText("Total Users")).toBeVisible();
-  await expect(page.getByText("Total Products")).toBeVisible();
-  await expect(page.getByText("Out of Stock")).toBeVisible();
-  await expect(page.getByText("Low Stock")).toBeVisible();
-  await expect(page.getByText("Payment Exceptions")).toBeVisible();
+  const dashboardResponse = await dashboardResponsePromise;
+  expect(dashboardResponse.status()).toBe(200);
+  const dashboardPayload = (await dashboardResponse.json()) as {
+    stats: {
+      totalOrders: number;
+      totalUsers: number;
+      totalProducts: number;
+      outOfStockCount: number;
+      lowStockCount: number;
+      paymentExceptionCount: number;
+    };
+  };
+
+  expect(dashboardPayload.stats.totalOrders).toBeGreaterThanOrEqual(4);
+  expect(dashboardPayload.stats.totalUsers).toBeGreaterThanOrEqual(2);
+  expect(dashboardPayload.stats.totalProducts).toBeGreaterThanOrEqual(3);
+  expect(dashboardPayload.stats.outOfStockCount).toBeGreaterThanOrEqual(1);
+  expect(dashboardPayload.stats.lowStockCount).toBeGreaterThanOrEqual(1);
+  expect(dashboardPayload.stats.paymentExceptionCount).toBeGreaterThanOrEqual(2);
+
+  const expectedCards: Array<[string, number]> = [
+    ["Total Orders", dashboardPayload.stats.totalOrders],
+    ["Total Users", dashboardPayload.stats.totalUsers],
+    ["Total Products", dashboardPayload.stats.totalProducts],
+    ["Out of Stock", dashboardPayload.stats.outOfStockCount],
+    ["Low Stock", dashboardPayload.stats.lowStockCount],
+    ["Payment Exceptions", dashboardPayload.stats.paymentExceptionCount],
+  ];
+  for (const [label, value] of expectedCards) {
+    const labelEl = page.locator("p", { hasText: new RegExp(`^${label}$`) });
+    await expect(labelEl).toBeVisible();
+    await expect(labelEl.locator("..").locator("p.text-2xl")).toHaveText(String(value));
+  }
 
   const confirmedCode = `#${confirmedOrderId.slice(-8).toUpperCase()}`;
   const reviewCode = `#${adminReviewOrderId.slice(-8).toUpperCase()}`;
@@ -479,4 +560,127 @@ test("E05-REQ-10: admin reviews stock warnings and payment exceptions across /ad
   await expect(page.locator("tr", { hasText: reviewCode })).toBeVisible();
   await expect(page.locator("tr", { hasText: cancelledCode })).toBeVisible();
   await expect(page.locator("tr", { hasText: confirmedCode })).toHaveCount(0);
+});
+
+test("E05-REQ-05: /admin shows error alert on dashboard failure and recovers on Retry", async ({
+  page,
+}) => {
+  await page.goto("/login");
+  await page.getByLabel("Email").fill(adminEmail);
+  await page.getByLabel("Password").fill(adminPassword);
+  await page.getByRole("button", { name: "Login", exact: true }).click();
+  await expect(page).toHaveURL(/\/$/);
+
+  let failedOnce = false;
+  await page.route("**/api/admin/dashboard", async (route) => {
+    if (!failedOnce) {
+      failedOnce = true;
+      await route.fulfill({
+        status: 500,
+        contentType: "application/json",
+        body: JSON.stringify({ message: "Simulated dashboard outage" }),
+      });
+      return;
+    }
+    await route.continue();
+  });
+
+  await page.goto("/admin");
+  const alert = page.getByRole("alert");
+  await expect(alert).toBeVisible();
+  await expect(alert).toContainText("Failed to load dashboard");
+  await expect(alert).toContainText("The server is unavailable. Please try again.");
+
+  await alert.getByRole("button", { name: "Retry" }).click();
+  await expect(page.getByText("Total Orders")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Recent Orders" })).toBeVisible();
+});
+
+test("E05-REQ-10: /admin isolates Stock Warnings panel failure and recovers on panel Retry", async ({
+  page,
+}) => {
+  await page.goto("/login");
+  await page.getByLabel("Email").fill(adminEmail);
+  await page.getByLabel("Password").fill(adminPassword);
+  await page.getByRole("button", { name: "Login", exact: true }).click();
+  await expect(page).toHaveURL(/\/$/);
+
+  let failedOnce = false;
+  await page.route("**/api/admin/stock-warnings", async (route) => {
+    if (!failedOnce) {
+      failedOnce = true;
+      await route.fulfill({
+        status: 500,
+        contentType: "application/json",
+        body: JSON.stringify({ message: "Simulated stock warnings outage" }),
+      });
+      return;
+    }
+    await route.continue();
+  });
+
+  await page.goto("/admin");
+
+  // Dashboard metric cards stay visible while Stock Warnings panel shows inline alert
+  await expect(page.getByText("Total Orders")).toBeVisible();
+  const stockPanel = page.getByRole("region", { name: "Stock Warnings" });
+  const panelAlert = stockPanel.getByRole("alert");
+  await expect(panelAlert).toBeVisible();
+  await expect(stockPanel).not.toContainText("All active products have healthy stock.");
+
+  await panelAlert.getByRole("button", { name: "Retry" }).click();
+  await expect(stockPanel.getByText(`E2E OOS Rice ${runId}`)).toBeVisible();
+});
+
+test("E05-REQ-05: confirming an ADMIN_REVIEW order prunes it from the active fulfillment filter", async ({
+  page,
+}) => {
+  const isolatedOrderId = seedIsolatedAdminReviewOrder("DUPLICATE_PAYMENT_ATTEMPT");
+  const reviewCode = `#${isolatedOrderId.slice(-8).toUpperCase()}`;
+
+  await page.goto("/login");
+  await page.getByLabel("Email").fill(adminEmail);
+  await page.getByLabel("Password").fill(adminPassword);
+  await page.getByRole("button", { name: "Login", exact: true }).click();
+  await expect(page).toHaveURL(/\/$/);
+
+  await page.goto("/admin/orders");
+  const fulfillmentSelect = page.getByLabel("Filter by fulfillment status");
+  await fulfillmentSelect.selectOption("ADMIN_REVIEW");
+
+  const reviewRow = page.locator("tr", { hasText: reviewCode });
+  await expect(reviewRow).toBeVisible();
+  await reviewRow.getByRole("button", { name: "Confirm" }).click();
+
+  // Order must be pruned immediately from the ADMIN_REVIEW filtered view
+  await expect(page.locator("tr", { hasText: reviewCode })).toHaveCount(0);
+
+  // Switching to CONFIRMED filter shows the newly confirmed order
+  await fulfillmentSelect.selectOption("CONFIRMED");
+  await expect(page.locator("tr", { hasText: reviewCode })).toBeVisible();
+});
+
+test("E05-REQ-09 & E05-REQ-10: confirming an ADMIN_REVIEW order from ?queue=exceptions prunes it immediately", async ({
+  page,
+}) => {
+  const isolatedOrderId = seedIsolatedAdminReviewOrder("LATE_PAYMENT_INSUFFICIENT_STOCK");
+  const reviewCode = `#${isolatedOrderId.slice(-8).toUpperCase()}`;
+  const cancelledCode = `#${paidCancelledOrderId.slice(-8).toUpperCase()}`;
+
+  await page.goto("/login");
+  await page.getByLabel("Email").fill(adminEmail);
+  await page.getByLabel("Password").fill(adminPassword);
+  await page.getByRole("button", { name: "Login", exact: true }).click();
+  await expect(page).toHaveURL(/\/$/);
+
+  await page.goto("/admin/orders?queue=exceptions");
+  const reviewRow = page.locator("tr", { hasText: reviewCode });
+  await expect(reviewRow).toBeVisible();
+  await expect(page.locator("tr", { hasText: cancelledCode })).toBeVisible();
+
+  await reviewRow.getByRole("button", { name: "Confirm" }).click();
+
+  // Confirmed order drops out of Payment Exceptions immediately while PAID CANCELLED stays
+  await expect(page.locator("tr", { hasText: reviewCode })).toHaveCount(0);
+  await expect(page.locator("tr", { hasText: cancelledCode })).toBeVisible();
 });

@@ -27,7 +27,9 @@ import {
     FULFILLMENT_LABELS,
     PAYMENT_LABELS,
 } from "../../utils/orderStatus";
-import { formatNairaFromKobo } from "../../utils/portions";
+import { formatNairaFromKobo, LOW_STOCK_PORTION_THRESHOLD } from "../../utils/portions";
+
+const DASHBOARD_PANEL_PREVIEW_LIMIT = 6;
 
 export default function AdminDashboard() {
     const { state, expireSession } = useAuth();
@@ -40,6 +42,8 @@ export default function AdminDashboard() {
     const [error, setError] = useState("");
     const [stockWarningsError, setStockWarningsError] = useState("");
     const [paymentExceptionsError, setPaymentExceptionsError] = useState("");
+    const [retryingStockWarnings, setRetryingStockWarnings] = useState(false);
+    const [retryingPaymentExceptions, setRetryingPaymentExceptions] = useState(false);
     const [reloadKey, setReloadKey] = useState(0);
 
     useEffect(() => {
@@ -49,7 +53,9 @@ export default function AdminDashboard() {
         Promise.allSettled([
             fetchAdminDashboard(token, controller.signal),
             fetchAdminStockWarnings(token, controller.signal),
-            fetchAdminPaymentExceptions(token, controller.signal),
+            fetchAdminPaymentExceptions(token, controller.signal, {
+                limit: DASHBOARD_PANEL_PREVIEW_LIMIT,
+            }),
         ])
             .then(([dashboardResult, stockResult, exceptionsResult]) => {
                 if (controller.signal.aborted) return;
@@ -117,9 +123,53 @@ export default function AdminDashboard() {
         setReloadKey((k) => k + 1);
     };
 
+    const handleRetryStockWarnings = async () => {
+        if (!token || retryingStockWarnings) return;
+        setRetryingStockWarnings(true);
+        try {
+            const result = await fetchAdminStockWarnings(token);
+            setStockWarnings(result);
+            setStockWarningsError("");
+        } catch (err) {
+            if (err instanceof ApiError && err.status === 401) {
+                expireSession(token);
+                return;
+            }
+            setStockWarningsError(
+                err instanceof ApiError ? err.message : "Could not load stock warnings.",
+            );
+        } finally {
+            setRetryingStockWarnings(false);
+        }
+    };
+
+    const handleRetryPaymentExceptions = async () => {
+        if (!token || retryingPaymentExceptions) return;
+        setRetryingPaymentExceptions(true);
+        try {
+            const result = await fetchAdminPaymentExceptions(token, undefined, {
+                limit: DASHBOARD_PANEL_PREVIEW_LIMIT,
+            });
+            setPaymentExceptions(result);
+            setPaymentExceptionsError("");
+        } catch (err) {
+            if (err instanceof ApiError && err.status === 401) {
+                expireSession(token);
+                return;
+            }
+            setPaymentExceptionsError(
+                err instanceof ApiError ? err.message : "Could not load payment exceptions.",
+            );
+        } finally {
+            setRetryingPaymentExceptions(false);
+        }
+    };
+
     if (loading) return <Loading />;
 
-    if (error && !dashboard) {
+    const hasSiblingData = Boolean(stockWarnings) || paymentExceptions.length > 0;
+
+    if (error && !dashboard && !hasSiblingData) {
         return (
             <div
                 role="alert"
@@ -192,23 +242,38 @@ export default function AdminDashboard() {
           ]
         : [];
 
+    const totalStockWarningsCount = stockWarnings
+        ? stockWarnings.outOfStockCount + stockWarnings.lowStockCount
+        : 0;
     const combinedStockWarnings = stockWarnings
-        ? [...stockWarnings.outOfStock, ...stockWarnings.lowStock].slice(0, 6)
+        ? [...stockWarnings.outOfStock, ...stockWarnings.lowStock].slice(
+              0,
+              DASHBOARD_PANEL_PREVIEW_LIMIT,
+          )
         : [];
-    const topPaymentExceptions = paymentExceptions.slice(0, 6);
+    const topPaymentExceptions = paymentExceptions.slice(0, DASHBOARD_PANEL_PREVIEW_LIMIT);
+    const totalPaymentExceptionsCount = Math.max(
+        stats?.paymentExceptionCount ?? 0,
+        paymentExceptions.length,
+    );
 
     return (
         <div className="space-y-6">
             {error && (
                 <div
                     role="alert"
-                    className="rounded-xl bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700 flex items-center justify-between gap-4"
+                    className="rounded-2xl bg-red-50 border border-red-200 px-6 py-4 text-sm text-red-700 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
                 >
-                    <span>{error}</span>
+                    <div>
+                        <h2 className="text-sm font-semibold text-red-800">
+                            Failed to load dashboard
+                        </h2>
+                        <p className="text-sm text-red-700 mt-0.5">{error}</p>
+                    </div>
                     <button
                         type="button"
                         onClick={handleRetry}
-                        className="px-3 py-1 text-xs font-medium bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors"
+                        className="px-4 py-2 text-xs font-medium bg-red-600 text-white rounded-xl hover:bg-red-700 transition-colors self-start sm:self-auto shrink-0"
                     >
                         Retry
                     </button>
@@ -266,7 +331,11 @@ export default function AdminDashboard() {
                                 Stock Warnings
                             </h2>
                             <p className="text-xs text-zinc-500">
-                                Active products needing restock (0–5 portions)
+                                Active products needing restock (0–{LOW_STOCK_PORTION_THRESHOLD}{" "}
+                                portions)
+                                {totalStockWarningsCount > combinedStockWarnings.length
+                                    ? ` · Showing ${combinedStockWarnings.length} of ${totalStockWarningsCount}`
+                                    : ""}
                             </p>
                         </div>
                         <Link
@@ -285,10 +354,11 @@ export default function AdminDashboard() {
                                 <span>{stockWarningsError}</span>
                                 <button
                                     type="button"
-                                    onClick={handleRetry}
-                                    className="px-3 py-1 text-xs font-medium bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors shrink-0"
+                                    disabled={retryingStockWarnings}
+                                    onClick={() => void handleRetryStockWarnings()}
+                                    className="px-3 py-1 text-xs font-medium bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors shrink-0 disabled:opacity-50"
                                 >
-                                    Retry
+                                    {retryingStockWarnings ? "Retrying..." : "Retry"}
                                 </button>
                             </div>
                         ) : combinedStockWarnings.length === 0 ? (
@@ -347,6 +417,9 @@ export default function AdminDashboard() {
                             </h2>
                             <p className="text-xs text-zinc-500">
                                 Admin review and paid cancelled orders
+                                {totalPaymentExceptionsCount > topPaymentExceptions.length
+                                    ? ` · Showing ${topPaymentExceptions.length} of ${totalPaymentExceptionsCount}`
+                                    : ""}
                             </p>
                         </div>
                         <Link
@@ -365,10 +438,11 @@ export default function AdminDashboard() {
                                 <span>{paymentExceptionsError}</span>
                                 <button
                                     type="button"
-                                    onClick={handleRetry}
-                                    className="px-3 py-1 text-xs font-medium bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors shrink-0"
+                                    disabled={retryingPaymentExceptions}
+                                    onClick={() => void handleRetryPaymentExceptions()}
+                                    className="px-3 py-1 text-xs font-medium bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors shrink-0 disabled:opacity-50"
                                 >
-                                    Retry
+                                    {retryingPaymentExceptions ? "Retrying..." : "Retry"}
                                 </button>
                             </div>
                         ) : topPaymentExceptions.length === 0 ? (

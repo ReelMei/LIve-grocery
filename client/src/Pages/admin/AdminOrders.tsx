@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { ShieldAlertIcon, TruckIcon } from "lucide-react";
 import toast from "react-hot-toast";
@@ -16,7 +16,7 @@ import {
 import type {
     AdminCourier,
     AdminOrder,
-    AdminOrderFilters,
+    AdminOrdersPagination,
     AdminPaymentAttemptDetail,
     AdminPaymentExceptionOrder,
     FulfillmentStatus,
@@ -39,6 +39,8 @@ type AdminOrderRow = AdminOrder & {
     paymentAttempts?: AdminPaymentAttemptDetail[];
 };
 
+const ORDERS_PAGE_SIZE = 50;
+
 export default function AdminOrders() {
     const { state, expireSession } = useAuth();
     const token = state.status === "authenticated" ? state.session.token : undefined;
@@ -46,7 +48,15 @@ export default function AdminOrders() {
     const isExceptionsQueue = searchParams.get("queue") === "exceptions";
 
     const [orders, setOrders] = useState<AdminOrderRow[]>([]);
+    const [pagination, setPagination] = useState<AdminOrdersPagination>({
+        total: 0,
+        limit: ORDERS_PAGE_SIZE,
+        offset: 0,
+        hasMore: false,
+    });
+    const [offset, setOffset] = useState(0);
     const [couriers, setCouriers] = useState<AdminCourier[]>([]);
+    const [couriersLoading, setCouriersLoading] = useState(true);
     const [initialLoading, setInitialLoading] = useState(true);
     const [ordersLoading, setOrdersLoading] = useState(false);
     const [ordersError, setOrdersError] = useState("");
@@ -56,6 +66,20 @@ export default function AdminOrders() {
     const [paymentFilter, setPaymentFilter] = useState<PaymentStatus | "">("");
     const [reloadKey, setReloadKey] = useState(0);
 
+    const effectiveFulfillmentFilter: FulfillmentStatus | "" = isExceptionsQueue
+        ? ""
+        : fulfillmentFilter;
+    const effectivePaymentFilter: PaymentStatus | "" = isExceptionsQueue ? "" : paymentFilter;
+    const effectiveOffset = isExceptionsQueue ? 0 : offset;
+
+    const fulfillmentFilterRef = useRef(effectiveFulfillmentFilter);
+    const isExceptionsQueueRef = useRef(isExceptionsQueue);
+
+    useEffect(() => {
+        fulfillmentFilterRef.current = effectiveFulfillmentFilter;
+        isExceptionsQueueRef.current = isExceptionsQueue;
+    }, [effectiveFulfillmentFilter, isExceptionsQueue]);
+
     const [assignOrderId, setAssignOrderId] = useState<string | null>(null);
     const [modalMode, setModalMode] = useState<"assign" | "reassign">("assign");
     const [selectedCourierId, setSelectedCourierId] = useState("");
@@ -63,11 +87,6 @@ export default function AdminOrders() {
     const [assigning, setAssigning] = useState(false);
     const [assignError, setAssignError] = useState("");
     const [resolvingOrderId, setResolvingOrderId] = useState<string | null>(null);
-
-    const activeFilters: AdminOrderFilters = {
-        ...(fulfillmentFilter ? { fulfillmentStatus: fulfillmentFilter } : {}),
-        ...(paymentFilter ? { paymentStatus: paymentFilter } : {}),
-    };
 
     useEffect(() => {
         if (!token) return;
@@ -90,6 +109,9 @@ export default function AdminOrders() {
                 } else {
                     setCouriersError("Could not load delivery partners.");
                 }
+            })
+            .finally(() => {
+                if (!controller.signal.aborted) setCouriersLoading(false);
             });
 
         return () => controller.abort();
@@ -98,21 +120,35 @@ export default function AdminOrders() {
     useEffect(() => {
         if (!token) return;
         const controller = new AbortController();
-        const request: Promise<AdminOrderRow[]> = isExceptionsQueue
-            ? fetchAdminPaymentExceptions(token, controller.signal)
+
+        const loadOrders = isExceptionsQueue
+            ? fetchAdminPaymentExceptions(token, controller.signal).then((fetchedOrders) => ({
+                  orders: fetchedOrders as AdminOrderRow[],
+                  pagination: {
+                      total: fetchedOrders.length,
+                      limit: fetchedOrders.length || ORDERS_PAGE_SIZE,
+                      offset: 0,
+                      hasMore: false,
+                  },
+              }))
             : fetchAdminOrders(
                   token,
                   {
-                      ...(fulfillmentFilter ? { fulfillmentStatus: fulfillmentFilter } : {}),
-                      ...(paymentFilter ? { paymentStatus: paymentFilter } : {}),
+                      ...(effectiveFulfillmentFilter
+                          ? { fulfillmentStatus: effectiveFulfillmentFilter }
+                          : {}),
+                      ...(effectivePaymentFilter ? { paymentStatus: effectivePaymentFilter } : {}),
+                      limit: ORDERS_PAGE_SIZE,
+                      offset: effectiveOffset,
                   },
                   controller.signal,
               );
 
-        request
-            .then((fetchedOrders) => {
+        loadOrders
+            .then(({ orders: fetchedOrders, pagination: nextPagination }) => {
                 if (controller.signal.aborted) return;
                 setOrders(fetchedOrders);
+                setPagination(nextPagination);
                 setOrdersError("");
             })
             .catch((err: unknown) => {
@@ -122,8 +158,22 @@ export default function AdminOrders() {
                         expireSession(token);
                         return;
                     }
+                    setOrders([]);
+                    setPagination({
+                        total: 0,
+                        limit: ORDERS_PAGE_SIZE,
+                        offset: 0,
+                        hasMore: false,
+                    });
                     setOrdersError(err.message);
                 } else {
+                    setOrders([]);
+                    setPagination({
+                        total: 0,
+                        limit: ORDERS_PAGE_SIZE,
+                        offset: 0,
+                        hasMore: false,
+                    });
                     setOrdersError(
                         isExceptionsQueue
                             ? "Could not load payment exceptions."
@@ -139,13 +189,21 @@ export default function AdminOrders() {
             });
 
         return () => controller.abort();
-    }, [token, expireSession, isExceptionsQueue, fulfillmentFilter, paymentFilter, reloadKey]);
+    }, [
+        token,
+        expireSession,
+        isExceptionsQueue,
+        effectiveFulfillmentFilter,
+        effectivePaymentFilter,
+        effectiveOffset,
+        reloadKey,
+    ]);
 
     const handleRetry = () => {
         setOrdersLoading(true);
+        setCouriersLoading(true);
         setOrdersError("");
         setCouriersError("");
-        setActionError("");
         setReloadKey((k) => k + 1);
     };
 
@@ -161,6 +219,7 @@ export default function AdminOrders() {
 
     const handleToggleExceptionsQueue = () => {
         setOrdersLoading(true);
+        setOffset(0);
         if (!isExceptionsQueue) {
             setFulfillmentFilter("");
             setPaymentFilter("");
@@ -172,18 +231,21 @@ export default function AdminOrders() {
 
     const handleFulfillmentFilterChange = (value: string) => {
         setOrdersLoading(true);
+        setOffset(0);
         if (isExceptionsQueue) setExceptionsQueueParam(false);
         setFulfillmentFilter(value as FulfillmentStatus | "");
     };
 
     const handlePaymentFilterChange = (value: string) => {
         setOrdersLoading(true);
+        setOffset(0);
         if (isExceptionsQueue) setExceptionsQueueParam(false);
         setPaymentFilter(value as PaymentStatus | "");
     };
 
     const handleClearFilters = () => {
         setOrdersLoading(true);
+        setOffset(0);
         if (isExceptionsQueue) setExceptionsQueueParam(false);
         setFulfillmentFilter("");
         setPaymentFilter("");
@@ -219,11 +281,24 @@ export default function AdminOrders() {
                           reassignReason,
                       )
                     : await assignOrderToCourier(assignOrderId, selectedCourierId, token);
+            const currentFilter = fulfillmentFilterRef.current;
+            const pruned = Boolean(currentFilter && updated.fulfillmentStatus !== currentFilter);
             setOrders((prev) =>
                 prev
                     .map((o) => (o.id === updated.id ? updated : o))
-                    .filter((o) => !fulfillmentFilter || o.fulfillmentStatus === fulfillmentFilter),
+                    .filter((o) => !currentFilter || o.fulfillmentStatus === currentFilter),
             );
+            if (pruned) {
+                setPagination((prev) => {
+                    const nextTotal = Math.max(0, prev.total - 1);
+                    const nextPageLength = Math.max(0, orders.length - 1);
+                    return {
+                        ...prev,
+                        total: nextTotal,
+                        hasMore: prev.offset + nextPageLength < nextTotal,
+                    };
+                });
+            }
             toast.success(
                 modalMode === "reassign"
                     ? "Delivery partner reassigned!"
@@ -241,15 +316,9 @@ export default function AdminOrders() {
                 setAssignError(err.message);
                 if (err.status === 409) {
                     setSelectedCourierId("");
-                    Promise.all([
-                        fetchAdminOrders(token, activeFilters),
-                        fetchAdminCouriers(token),
-                    ])
-                        .then(([refreshedOrders, refreshedCouriers]) => {
-                            setOrders(refreshedOrders);
-                            setCouriers(refreshedCouriers.filter((c) => c.isActive));
-                        })
-                        .catch(() => undefined);
+                    setOrdersLoading(true);
+                    setCouriersLoading(true);
+                    setReloadKey((k) => k + 1);
                 }
             } else {
                 setAssignError(
@@ -269,16 +338,32 @@ export default function AdminOrders() {
         setActionError("");
         try {
             const updated = await updateAdminOrderStatus(orderId, "CONFIRMED", token);
+            const inExceptionsQueue = isExceptionsQueueRef.current;
+            const currentFilter = fulfillmentFilterRef.current;
+            const pruned = inExceptionsQueue
+                ? !isPaymentExceptionOrder(updated)
+                : Boolean(currentFilter && updated.fulfillmentStatus !== currentFilter);
             setOrders((prev) =>
                 prev
                     .map((o) => (o.id === updated.id ? { ...o, ...updated } : o))
                     .filter((o) => {
-                        if (isExceptionsQueue) {
+                        if (inExceptionsQueue) {
                             return isPaymentExceptionOrder(o);
                         }
-                        return !fulfillmentFilter || o.fulfillmentStatus === fulfillmentFilter;
+                        return !currentFilter || o.fulfillmentStatus === currentFilter;
                     }),
             );
+            if (!inExceptionsQueue && pruned) {
+                setPagination((prev) => {
+                    const nextTotal = Math.max(0, prev.total - 1);
+                    const nextPageLength = Math.max(0, orders.length - 1);
+                    return {
+                        ...prev,
+                        total: nextTotal,
+                        hasMore: prev.offset + nextPageLength < nextTotal,
+                    };
+                });
+            }
             toast.success("Order confirmed for dispatch.");
         } catch (err) {
             if (err instanceof ApiError) {
@@ -297,8 +382,12 @@ export default function AdminOrders() {
 
     if (initialLoading) return <Loading />;
 
-    const displayError = ordersError || couriersError || actionError;
-    const hasActiveFilters = Boolean(isExceptionsQueue || fulfillmentFilter || paymentFilter);
+    const loadError = ordersError || couriersError;
+    const hasActiveFilters = Boolean(
+        isExceptionsQueue || effectiveFulfillmentFilter || effectivePaymentFilter,
+    );
+    const totalCount = isExceptionsQueue ? orders.length : pagination.total;
+    const showPagination = !isExceptionsQueue && (pagination.offset > 0 || pagination.hasMore);
 
     return (
         <>
@@ -309,7 +398,9 @@ export default function AdminOrders() {
                         <span className="text-xs text-zinc-500">
                             {ordersLoading
                                 ? "Updating..."
-                                : `${orders.length} ${orders.length === 1 ? "order" : "orders"}`}
+                                : showPagination && orders.length > 0
+                                  ? `Showing ${pagination.offset + 1}–${pagination.offset + orders.length} of ${totalCount} orders`
+                                  : `${totalCount} ${totalCount === 1 ? "order" : "orders"}`}
                         </span>
                     </div>
 
@@ -338,7 +429,7 @@ export default function AdminOrders() {
                             <select
                                 id="admin-fulfillment-filter"
                                 aria-label="Filter by fulfillment status"
-                                value={fulfillmentFilter}
+                                value={effectiveFulfillmentFilter}
                                 onChange={(e) => handleFulfillmentFilterChange(e.target.value)}
                                 className="px-3 py-1.5 text-sm rounded-xl border border-app-border bg-white text-zinc-800 focus:border-app-green outline-none"
                             >
@@ -361,7 +452,7 @@ export default function AdminOrders() {
                             <select
                                 id="admin-payment-filter"
                                 aria-label="Filter by payment status"
-                                value={paymentFilter}
+                                value={effectivePaymentFilter}
                                 onChange={(e) => handlePaymentFilterChange(e.target.value)}
                                 className="px-3 py-1.5 text-sm rounded-xl border border-app-border bg-white text-zinc-800 focus:border-app-green outline-none"
                             >
@@ -386,18 +477,34 @@ export default function AdminOrders() {
                     </div>
                 </div>
 
-                {displayError && (
+                {loadError && (
                     <div
                         role="alert"
                         className="mx-6 mt-4 rounded-xl bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700 flex items-center justify-between gap-4"
                     >
-                        <span>{displayError}</span>
+                        <span>{loadError}</span>
                         <button
                             type="button"
                             onClick={handleRetry}
                             className="px-3 py-1 text-xs font-medium bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors shrink-0"
                         >
                             Retry
+                        </button>
+                    </div>
+                )}
+
+                {actionError && (
+                    <div
+                        role="alert"
+                        className="mx-6 mt-4 rounded-xl bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700 flex items-center justify-between gap-4"
+                    >
+                        <span>{actionError}</span>
+                        <button
+                            type="button"
+                            onClick={() => setActionError("")}
+                            className="px-3 py-1 text-xs font-medium bg-red-100 text-red-800 rounded-lg hover:bg-red-200 transition-colors shrink-0"
+                        >
+                            Dismiss
                         </button>
                     </div>
                 )}
@@ -413,7 +520,10 @@ export default function AdminOrders() {
                                 <th className="px-6 py-4">Status</th>
                             </tr>
                         </thead>
-                        <tbody className="divide-y divide-app-border">
+                        <tbody
+                            aria-busy={ordersLoading}
+                            className={`divide-y divide-app-border transition-opacity ${ordersLoading ? "opacity-50 pointer-events-none" : ""}`}
+                        >
                             {orders.length === 0 ? (
                                 <tr>
                                     <td colSpan={5} className="px-6 py-8 text-center text-zinc-500">
@@ -555,6 +665,7 @@ export default function AdminOrders() {
                                                         {canReassign && (
                                                             <button
                                                                 type="button"
+                                                                disabled={ordersLoading}
                                                                 onClick={() => {
                                                                     setModalMode("reassign");
                                                                     setAssignOrderId(order.id);
@@ -562,7 +673,7 @@ export default function AdminOrders() {
                                                                     setReassignReason("");
                                                                     setAssignError("");
                                                                 }}
-                                                                className="px-2.5 py-1 text-xs font-medium bg-amber-50 text-amber-800 rounded-lg hover:bg-amber-100 transition-colors"
+                                                                className="px-2.5 py-1 text-xs font-medium bg-amber-50 text-amber-800 rounded-lg hover:bg-amber-100 transition-colors disabled:opacity-50"
                                                             >
                                                                 Reassign
                                                             </button>
@@ -581,6 +692,7 @@ export default function AdminOrders() {
                                                 ) : canAssign ? (
                                                     <button
                                                         type="button"
+                                                        disabled={ordersLoading}
                                                         onClick={() => {
                                                             setModalMode("assign");
                                                             setAssignOrderId(order.id);
@@ -588,7 +700,7 @@ export default function AdminOrders() {
                                                             setReassignReason("");
                                                             setAssignError("");
                                                         }}
-                                                        className="px-3 py-1.5 text-xs font-medium bg-indigo-50 text-indigo-700 rounded-lg hover:bg-indigo-100 transition-colors flex items-center gap-1"
+                                                        className="px-3 py-1.5 text-xs font-medium bg-indigo-50 text-indigo-700 rounded-lg hover:bg-indigo-100 transition-colors flex items-center gap-1 disabled:opacity-50"
                                                     >
                                                         <TruckIcon className="size-3" /> Assign
                                                     </button>
@@ -606,7 +718,7 @@ export default function AdminOrders() {
                                                     {canResolveReview && (
                                                         <button
                                                             type="button"
-                                                            disabled={resolvingOrderId === order.id}
+                                                            disabled={ordersLoading || resolvingOrderId === order.id}
                                                             onClick={() => void handleResolveReview(order.id)}
                                                             className="px-2.5 py-1 text-xs font-medium bg-app-green/10 text-app-green rounded-lg hover:bg-app-green/20 transition-colors disabled:opacity-50"
                                                         >
@@ -622,6 +734,45 @@ export default function AdminOrders() {
                         </tbody>
                     </table>
                 </div>
+
+                {showPagination && (() => {
+                    const totalPages = Math.max(1, Math.ceil(pagination.total / pagination.limit));
+                    const currentPage = Math.min(
+                        totalPages,
+                        Math.floor(pagination.offset / pagination.limit) + 1,
+                    );
+                    return (
+                    <div className="px-6 py-4 border-t border-app-border flex items-center justify-between gap-4">
+                        <span className="text-xs text-zinc-500">
+                            Page {currentPage} of {totalPages}
+                        </span>
+                        <div className="flex items-center gap-2">
+                            <button
+                                type="button"
+                                disabled={ordersLoading || pagination.offset === 0}
+                                onClick={() => {
+                                    setOrdersLoading(true);
+                                    setOffset((prev) => Math.max(0, prev - ORDERS_PAGE_SIZE));
+                                }}
+                                className="px-3 py-1.5 text-xs font-medium text-zinc-700 bg-zinc-100 rounded-lg hover:bg-zinc-200 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                            >
+                                Previous
+                            </button>
+                            <button
+                                type="button"
+                                disabled={ordersLoading || !pagination.hasMore}
+                                onClick={() => {
+                                    setOrdersLoading(true);
+                                    setOffset((prev) => prev + ORDERS_PAGE_SIZE);
+                                }}
+                                className="px-3 py-1.5 text-xs font-medium text-zinc-700 bg-zinc-100 rounded-lg hover:bg-zinc-200 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                            >
+                                Next
+                            </button>
+                        </div>
+                    </div>
+                    );
+                })()}
             </div>
 
             {assignOrderId && (
@@ -649,7 +800,11 @@ export default function AdminOrders() {
                                 </p>
                             )}
 
-                            {modalCouriers.length === 0 ? (
+                            {couriersLoading ? (
+                                <p className="text-sm text-zinc-500 mb-4">
+                                    Loading delivery partners...
+                                </p>
+                            ) : modalCouriers.length === 0 ? (
                                 <p className="text-sm text-zinc-500 mb-4">
                                     {modalMode === "reassign"
                                         ? "No other active delivery partners are available for reassignment."

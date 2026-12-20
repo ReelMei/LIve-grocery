@@ -4,9 +4,12 @@ import {
   calculatePortionSummary,
   formatAvailableStock,
   formatNairaFromKobo,
+  getActiveStockWarningLevel,
+  getAvailablePortions,
   koboToNairaInput,
   parseNairaInputToKobo,
 } from "../src/utils/portions.ts";
+import { formatExceptionReason } from "../src/utils/orderStatus.ts";
 
 test("formatNairaFromKobo formats integer kobo amounts into NGN strings", () => {
   assert.equal(formatNairaFromKobo(0), "₦0");
@@ -116,4 +119,78 @@ test("handles singular portions and available stock labels", () => {
     }),
     "1 pack",
   );
+});
+
+test("E05-REQ-06 & E05-REQ-07: getAvailablePortions and getActiveStockWarningLevel classify BULK, PREPACKED, and inactive products", () => {
+  // BULK partial portion (< 1 portion) floors to 0 -> OUT_OF_STOCK
+  const bulkPartialOos = {
+    isActive: true,
+    inventoryMode: "BULK" as const,
+    basePortionSize: 500,
+    stock: 400,
+    inventory: { onHand: 400, reserved: 0, available: 400, mode: "BULK" as const, unit: "g" },
+  };
+  assert.equal(getAvailablePortions(bulkPartialOos), 0);
+  assert.equal(getActiveStockWarningLevel(bulkPartialOos), "OUT_OF_STOCK");
+
+  // BULK exact boundary 5 portions -> LOW_STOCK
+  const bulkLow5 = {
+    isActive: true,
+    inventoryMode: "BULK" as const,
+    basePortionSize: 500,
+    stock: 2500,
+    inventory: { onHand: 2700, reserved: 200, available: 2500, mode: "BULK" as const, unit: "g" },
+  };
+  assert.equal(getAvailablePortions(bulkLow5), 5);
+  assert.equal(getActiveStockWarningLevel(bulkLow5), "LOW_STOCK");
+
+  // BULK 6 portions -> healthy (null)
+  const bulkHealthy6 = {
+    isActive: true,
+    inventoryMode: "BULK" as const,
+    basePortionSize: 500,
+    stock: 3000,
+    inventory: { onHand: 3000, reserved: 0, available: 3000, mode: "BULK" as const, unit: "g" },
+  };
+  assert.equal(getAvailablePortions(bulkHealthy6), 6);
+  assert.equal(getActiveStockWarningLevel(bulkHealthy6), null);
+
+  // PREPACKED with basePortionSize > 1 uses pack count directly
+  const prepackedLow = {
+    isActive: true,
+    inventoryMode: "PREPACKED" as const,
+    basePortionSize: 500,
+    stock: 5,
+    inventory: { onHand: 5, reserved: 0, available: 5, mode: "PREPACKED" as const, unit: "pack" },
+  };
+  assert.equal(getAvailablePortions(prepackedLow), 5);
+  assert.equal(getActiveStockWarningLevel(prepackedLow), "LOW_STOCK");
+
+  // Inactive product is always excluded from warnings
+  assert.equal(
+    getActiveStockWarningLevel({
+      ...bulkPartialOos,
+      isActive: false,
+    }),
+    null,
+  );
+  assert.equal(
+    getActiveStockWarningLevel({
+      ...bulkLow5,
+      isActive: false,
+    }),
+    null,
+  );
+});
+
+test("formatExceptionReason handles known codes, whitespace, prototype keys, and underscore-only strings", () => {
+  assert.equal(
+    formatExceptionReason("PAID_AFTER_CANCELLATION_REFUND_REVIEW"),
+    "Paid After Cancellation (Refund Review)",
+  );
+  assert.equal(formatExceptionReason("CUSTOM_REVIEW_CODE"), "Custom Review Code");
+  assert.equal(formatExceptionReason(null), "Payment Exception");
+  assert.equal(formatExceptionReason("   "), "Payment Exception");
+  assert.equal(formatExceptionReason("___"), "Payment Exception");
+  assert.equal(formatExceptionReason("toString"), "Tostring");
 });

@@ -281,6 +281,20 @@ export interface AdminDashboardResponse {
 export interface AdminOrderFilters {
     fulfillmentStatus?: FulfillmentStatus;
     paymentStatus?: PaymentStatus;
+    limit?: number;
+    offset?: number;
+}
+
+export interface AdminOrdersPagination {
+    total: number;
+    limit: number;
+    offset: number;
+    hasMore: boolean;
+}
+
+export interface AdminOrdersResponse {
+    orders: AdminOrder[];
+    pagination: AdminOrdersPagination;
 }
 
 export interface AdminStockWarningProduct {
